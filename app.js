@@ -156,26 +156,6 @@ function ask(msg, ok = 'Excluir') {
   });
 }
 
-/* ---------- ilustração ---------- */
-const YARN_SVG = `<svg viewBox="0 0 260 180" aria-hidden="true">
-<defs><clipPath id="yb"><circle cx="104" cy="98" r="64"/></clipPath><clipPath id="ys"><circle cx="206" cy="146" r="30"/></clipPath></defs>
-<ellipse class="y-floor" cx="118" cy="172" rx="80" ry="8"/>
-<circle class="y-shade2" cx="206" cy="146" r="30"/>
-<g clip-path="url(#ys)"><circle class="y-ball2" cx="200" cy="140" r="29"/><path class="y-str2" d="M180 128c14-8 32-8 50 4M178 146c16-10 36-10 54 2M186 166c10-12 26-16 44-10" fill="none" stroke-width="2.5" stroke-linecap="round"/></g>
-<path class="y-thread" d="M156 136c24 22 40-8 54 6" fill="none" stroke-width="5" stroke-linecap="round"/>
-<circle class="y-shade" cx="104" cy="98" r="64"/>
-<g clip-path="url(#yb)">
-<circle class="y-ball" cx="94" cy="88" r="62"/>
-<g class="y-str" fill="none" stroke-width="3.2" stroke-linecap="round">
-<path d="M42 74c40-30 90-30 124 0"/><path d="M40 98c40-32 92-30 128 4"/><path d="M46 124c40-30 88-28 118 6"/><path d="M58 150c34-22 70-22 98 0"/>
-<path d="M74 36c-22 36-14 86 22 122"/><path d="M104 32c-22 40-14 90 26 124"/><path d="M134 40c-18 36-12 78 20 108"/>
-</g>
-<path class="y-hi" d="M58 60a64 64 0 0 1 52-26" fill="none" stroke-width="5" stroke-linecap="round"/>
-</g>
-<line class="y-hook" x1="152" y1="16" x2="226" y2="132" stroke-width="9" stroke-linecap="round"/>
-<line class="y-grip" x1="184" y1="66" x2="204" y2="98" stroke-width="12" stroke-linecap="round"/>
-<path class="y-hook" d="M152 16c-4-7-12-6-12 1" fill="none" stroke-width="6" stroke-linecap="round"/>
-</svg>`;
 
 /* ---------- roteamento ---------- */
 let lastHash = null, homeFilter = null;
@@ -254,7 +234,7 @@ function vToday() {
   return `<header class="today band">
     <div class="ttxt"><p class="brand">Anel Mágico</p><h1>${greeting()}${name ? `, ${esc(name)}` : ''}!</h1>
     <p class="tsub">${active.length ? `${active.length} ${active.length === 1 ? 'projeto' : 'projetos'} nas agulhas` : 'Que tal começar algo novo?'}</p></div>
-    ${mandalaSvg('m-hero')}
+    ${mandalaSvg('spin')}
   </header>
   ${timerBanner()}
   <section class="band tgrid">
@@ -277,7 +257,7 @@ function vToday() {
 function timerBanner() {
   const t = S.meta.timer; if (!t) return '';
   const p = proj(t.projectId); if (!p) return '';
-  return `<a class="tbanner" href="#p-${p.id}-contador"><span>Sessão em andamento: ${esc(p.name)}</span><strong class="tclock">${clock(Date.now() - t.startedAt)}</strong></a>`;
+  return `<a class="tbanner" href="#p-${p.id}-contador"><span class="tbt"><small>Sessão em andamento</small><b>${esc(p.name)}</b></span><strong class="tclock">${clock(Date.now() - t.startedAt)}</strong></a>`;
 }
 function vHome() {
   const active = S.projects.filter(p => p.status === 'andamento' || p.status === 'pausado');
@@ -292,7 +272,7 @@ function vHome() {
     const c = counters(p), min = minutesOf(p.id);
     return `<a class="pcard" href="#p-${p.id}">${coverHtml(p)}<div class="body"><h3>${esc(p.name)}</h3><div class="meta"><span class="pill ${p.status}">${STATUS[p.status] || ''}</span>${c.rows ? `<span>Carreira ${c.rows}</span>` : ''}${min ? `<span>${fmtMin(min)}</span>` : ''}</div></div></a>`;
   }).join('');
-  return `<header class="hero band"><h1>Meus projetos</h1>${YARN_SVG}
+  return `<header class="hero band"><h1>Meus projetos</h1>${mandalaSvg('spin')}
     <div class="stats"><div><b>${active.length}</b><span>em andamento</span></div><div><b>${fmtMin(minMonth)}</b><span>de crochê este mês</span></div><div><b>${doneYear}</b><span>finalizados em ${year}</span></div></div></header>
   ${timerBanner()}
   <section class="band">
@@ -314,7 +294,7 @@ function vProject(id, tab) {
   const body = { contador: tCounter, diario: tDiary, fotos: tPhotos, resumo: tSummary }[tab] || tSummary;
   const hasCover = !!coverOf(p);
   return `<header class="phead${hasCover ? '' : ' nophoto'}">${hasCover ? coverHtml(p) : ''}
-    <div class="top"><a class="icon-btn" href="#projetos" aria-label="Voltar">‹</a><a class="icon-btn" href="#editar-${id}" aria-label="Editar projeto">✎</a></div>
+    <div class="top"><a class="icon-btn" href="#projetos" aria-label="Voltar">‹</a>${mandalaSvg('spin tlogo')}<a class="icon-btn" href="#editar-${id}" aria-label="Editar projeto">✎</a></div>
     <div class="txt"><span class="pill ${p.status}">${STATUS[p.status] || ''}</span><h1>${esc(p.name)}</h1>${metaLine ? `<p class="meta">${metaLine}</p>` : ''}</div></header>
   <nav class="tabs scroll">${Object.entries(tabs).map(([k, l]) => `<a href="#p-${id}-${k}" ${k === tab ? 'aria-current="page"' : ''}>${l}</a>`).join('')}</nav>
   ${body(p)}`;
@@ -419,7 +399,7 @@ function vForm(id) {
   const pt = v.pattern || {};
   const back = p ? `#p-${p.id}-resumo` : '#projetos';
   return `<form class="band form" id="pform" data-id="${p?.id || ''}">
-    <div class="formhead"><a class="icon-btn" href="${back}" aria-label="Cancelar">‹</a><h1>${p ? 'Editar projeto' : 'Novo projeto'}</h1></div>
+    <div class="formhead"><a class="icon-btn" href="${back}" aria-label="Cancelar">‹</a><h1>${p ? 'Editar projeto' : 'Novo projeto'}</h1>${mandalaSvg('spin flogo')}</div>
     <label class="f">Nome do projeto<input name="name" id="f-name" required value="${esc(v.name)}" placeholder="Ex.: Cardigã granny square"></label>
     <div class="row2">
       <label class="f">Status<select name="status" id="f-status">${Object.entries(STATUS).map(([k, l]) => `<option value="${k}" ${k === v.status ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
@@ -471,8 +451,8 @@ async function submitProject(f) {
 let inspQuery = '', inspTag = '';
 function vInsp() {
   const tags = [...new Set(S.insp.flatMap(i => i.tags || []))].sort();
-  return `<header class="ihead band"><div><h1>Inspirações</h1><p>Pins, vídeos e ideias para os próximos projetos. No Pinterest, toque em Compartilhar e escolha este app.</p>
-    <button class="btn plum" data-act="iadd">+ Nova inspiração</button></div></header>
+  return `<header class="ihead band"><div class="ih"><h1>Inspirações</h1><p>Pins, vídeos e ideias para os próximos projetos. No Pinterest, toque em Compartilhar e escolha este app.</p>
+    <button class="btn plum" data-act="iadd">+ Nova inspiração</button></div>${mandalaSvg('spin')}</header>
   <section class="band">
     <input type="search" id="isearch" class="search" placeholder="Buscar por título, nota ou tag" value="${esc(inspQuery)}" aria-label="Buscar inspirações">
     ${tags.length ? `<div class="chips scroll" style="margin-top:12px"><button class="chip" data-act="itag" data-t="" aria-pressed="${!inspTag}">Todas</button>${tags.map(t => `<button class="chip" data-act="itag" data-t="${esc(t)}" aria-pressed="${t === inspTag}">${esc(t)}</button>`).join('')}</div>` : ''}
@@ -532,7 +512,7 @@ let installEvt = null;
 addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEvt = e; if (lastHash === 'ajustes') render(); });
 function vSettings() {
   const standalone = matchMedia('(display-mode: standalone)').matches;
-  return `<header class="sethead band"><h1>Ajustes</h1></header>
+  return `<header class="sethead band"><h1>Ajustes</h1>${mandalaSvg('spin')}</header>
   <section class="band set">
     <form class="card" id="nameform"><h2>Seu nome</h2><p>Aparece na saudação da página inicial.</p>
       <div class="crow"><input id="u-name" name="name" value="${esc(S.meta.user?.name)}" placeholder="Seu nome" aria-label="Seu nome" style="flex:1 1 180px"><button class="btn primary">Salvar</button></div></form>
