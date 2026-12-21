@@ -1,7 +1,7 @@
 // Mandalando: Crochê Track — diário de crochê (PWA pessoal). Dados ficam no próprio aparelho (IndexedDB).
 import { createSync } from './sync.js';
 import { pdfInfo, openReader } from './reader.js';
-const APP_VERSION = '0.9.0';
+const APP_VERSION = '0.9.1';
 
 /* ---------- utilidades ---------- */
 const $ = (s, r = document) => r.querySelector(s);
@@ -744,6 +744,18 @@ const recipe = id => id ? S.recipes.find(r => r.id === id) : null;
 const pdfTitle = n => (n || 'Receita').replace(/\.pdf$/i, '').replace(/[_]+/g, ' ').replace(/\s+/g, ' ').trim() || 'Receita';
 const fmtSize = b => b > 1e6 ? `${(b / 1e6).toFixed(1).replace('.', ',')} MB` : `${Math.max(1, Math.round(b / 1e3))} KB`;
 const recipeChip = (r, p) => `<a class="rchip" href="#ler-${r.id}${p ? '-' + p.id : ''}">${r.thumb ? `<img src="${imgUrl(r, 'thumb')}" alt="">` : '<span class="rph"></span>'}<span><b>${esc(r.title || 'Receita')}</b><small>${p ? 'Ler com o contador' : 'Ler receita'}</small></span></a>`;
+// nomes de arquivo que não dizem nada (aí vale mais o título gravado dentro do PDF)
+const genericName = n => /^(document|documento|download|arquivo|file|scan|scanned|digitaliza\S*|untitled|sem t[ií]tulo|img|image|screenshot|captura\S*|pdf|receita|pattern|samsung notes?|notes?|nota)?[\s_\-.()\d]*$/i.test(n) || /^[a-f0-9\-]{12,}$/i.test(n);
+// o que o PDF traz e ainda não está na receita
+function pdfFill(r, m) {
+  const d = {};
+  if (m.title && m.title !== r.title) d.title = m.title;
+  if (m.author && !r.author) d.author = m.author;
+  if (m.link && !r.link) { d.link = m.link; if (!r.source) d.source = guessSource(m.link); }
+  const tags = (m.keywords || []).filter(t => !(r.tags || []).includes(t)); if (tags.length) d.tags = tags;
+  if (m.subject && !(r.note || '').includes(m.subject)) d.note = m.subject;
+  return d;
+}
 async function addPdfs(files, opts = {}) {
   const added = [];
   for (const f of files) {
@@ -752,8 +764,9 @@ async function addPdfs(files, opts = {}) {
     let info;
     try { info = await pdfInfo(f); } catch (e) { toast(`Não consegui abrir ${f.name || 'o PDF'}: ${/password/i.test(e.name + e.message) ? 'ele tem senha' : 'arquivo com problema'}`); continue; }
     const V = VS.recipes;
-    const r = { id: uid(), createdAt: Date.now(), title: opts.title || pdfTitle(f.name), author: '', source: opts.source || '', link: opts.link || '',
-      category: opts.category ?? (V.cat && V.cat !== '*' ? V.cat : ''), tags: [], note: '', pdf: new Blob([f], { type: 'application/pdf' }), pdfName: f.name || 'receita.pdf', size: f.size, pages: info.pages, thumb: info.thumb };
+    const m = info.meta || {}, fileT = pdfTitle(f.name), link = opts.link || m.link || '';
+    const r = { id: uid(), createdAt: Date.now(), title: opts.title || (genericName(fileT) && m.title ? m.title : fileT), author: m.author || '', source: opts.source || (link ? guessSource(link) : ''), link,
+      category: opts.category ?? (V.cat && V.cat !== '*' ? V.cat : ''), tags: m.keywords || [], note: m.subject || '', pdfMeta: m, pdf: new Blob([f], { type: 'application/pdf' }), pdfName: f.name || 'receita.pdf', size: f.size, pages: info.pages, thumb: info.thumb };
     await save('recipes', r); added.push(r);
   }
   navigator.storage?.persist?.().catch(() => {});
@@ -788,7 +801,7 @@ function vRecipe(id) {
 }
 function recipeForm(r, fresh = false) {
   openDlg(`<form class="dform" id="rform"><h2>${fresh ? 'Receita adicionada' : 'Editar receita'}</h2>${fresh ? '<p class="muted">Complete o que quiser agora ou depois.</p>' : ''}
-    <label class="f">Nome<input name="title" id="r-title" value="${esc(r.title)}" required></label>
+    <label class="f">Nome<input name="title" id="r-title" value="${esc(r.title)}" required></label><div id="r-titlesug"></div>
     <label class="f">Categoria<select name="category" id="r-cat">${catOptions(r.category || '')}</select></label>
     <label class="f hidden" id="r-newcat-l">Nome da nova categoria<input id="i-newcat" placeholder="Ex.: Toucas"></label>
     <label class="f">Etiquetas<input name="tags" id="r-tags" value="${esc((r.tags || []).join(', '))}" placeholder="iniciante, gráfico, presente"><span class="tagsug" id="r-tagsug"></span></label>
@@ -796,6 +809,7 @@ function recipeForm(r, fresh = false) {
     <label class="f">Origem<select name="source" id="r-source"><option value="">—</option>${SOURCES.map(x => `<option ${x === r.source ? 'selected' : ''}>${x}</option>`).join('')}</select></label></div>
     <label class="f">Link<input type="url" name="link" id="r-link" value="${esc(r.link)}" placeholder="https://"></label>
     <label class="f">Notas<textarea name="note" id="r-note" placeholder="Tamanho, alterações, onde comprou…">${esc(r.note)}</textarea></label>
+    <div class="pdfmeta" id="r-pdfmeta">${!fresh && (r.pdf || r.pdfMeta) ? '<button type="button" class="btn small ghost" id="r-readmeta">Buscar dados no PDF</button>' : ''}</div>
     <div class="actions end"><button type="button" class="btn ghost" data-close>${fresh ? 'Depois' : 'Cancelar'}</button><button class="btn primary">Salvar</button></div></form>`,
     async fd => {
       const cur = recipe(r.id) || r;
@@ -804,6 +818,36 @@ function recipeForm(r, fresh = false) {
       toast('Receita salva'); render();
     });
   tagSuggest($('#r-tags'), $('#r-tagsug'), S.recipes);
+  // dados gravados dentro do PDF: completa o que está vazio e sugere o título
+  const box = $('#r-pdfmeta');
+  const offer = (m, fill) => {
+    const cur = { title: $('#r-title').value.trim(), author: $('#r-author').value.trim(), link: $('#r-link').value.trim(), source: $('#r-source').value,
+      tags: $('#r-tags').value.split(',').map(t => t.trim().toLowerCase()).filter(Boolean), note: $('#r-note').value.trim() };
+    const d = pdfFill(cur, m), got = [];
+    if (fill) {
+      if (d.author) { $('#r-author').value = d.author; got.push('autoria'); }
+      if (d.link) { $('#r-link').value = d.link; got.push('link'); if (d.source) $('#r-source').value = d.source; }
+      if (d.tags) { $('#r-tags').value = [...cur.tags, ...d.tags].join(', '); $('#r-tags').dispatchEvent(new Event('input')); got.push('etiquetas'); }
+      if (d.note) { $('#r-note').value = [cur.note, d.note].filter(Boolean).join('\n\n'); got.push('notas'); }
+    }
+    $('#r-titlesug').innerHTML = d.title ? `<p class="hint">Título gravado no PDF: <b>${esc(d.title)}</b> <button type="button" class="chip mini-chip" id="r-usetitle">Usar este</button></p>` : '';
+    box.innerHTML = (fill ? `<p class="hint">${got.length ? 'Preenchido com os dados do PDF: ' + got.join(', ') + '.' : d.title ? '' : 'O PDF não traz outros dados além dos que já estão aqui.'}</p>` : '');
+    $('#r-usetitle')?.addEventListener('click', () => { $('#r-title').value = d.title; $('#r-titlesug').innerHTML = ''; });
+  };
+  if (fresh && r.pdfMeta) offer(r.pdfMeta, false);
+  $('#r-readmeta')?.addEventListener('click', async e => {
+    e.target.disabled = true; e.target.textContent = 'Lendo o PDF…';
+    let m = (recipe(r.id) || r).pdfMeta;
+    try {
+      if (!m) {
+        const blob = (recipe(r.id) || r).pdf || (sync.connected() ? await sync.fetchRecipePdf(r.id) : null);
+        if (!blob) throw new Error('o PDF ainda não foi baixado');
+        m = (await pdfInfo(blob)).meta;
+        const cur = recipe(r.id); if (cur) save('recipes', { ...cur, pdfMeta: m }, { keepTime: true, remote: true });
+      }
+      offer(m, true);
+    } catch (err) { box.innerHTML = `<p class="hint">Não consegui ler o PDF: ${esc(err.message)}</p>`; }
+  });
   $('#r-cat').onchange = e => { const nw = e.target.value === '__new'; $('#r-newcat-l').classList.toggle('hidden', !nw); if (nw) $('#i-newcat').focus(); };
 }
 

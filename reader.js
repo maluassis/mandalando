@@ -26,8 +26,32 @@ export async function pdfInfo(blob, width = 480) {
     const ctx = cv.getContext('2d'); ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, cv.width, cv.height);
     await page.render({ canvasContext: ctx, viewport: vp }).promise;
     const thumb = await new Promise(r => cv.toBlob(r, 'image/jpeg', 0.8));
-    return { thumb, pages: doc.numPages };
+    return { thumb, pages: doc.numPages, meta: await pdfMeta(doc) };
   } finally { doc.destroy(); }
+}
+
+// Dados que o PDF traz (quando o autor preencheu): título, autoria, assunto, palavras-chave e o 1º link.
+const clean = v => String(v ?? '').replace(/\0/g, '').replace(/\s+/g, ' ').trim();
+async function pdfMeta(doc) {
+  const out = { title: '', author: '', subject: '', keywords: [], link: '' };
+  try {
+    const { info = {}, metadata } = await doc.getMetadata();
+    const x = k => { try { const v = metadata?.get(k); return Array.isArray(v) ? v.join(', ') : v; } catch { return ''; } };
+    let t = clean(info.Title || x('dc:title')).replace(/^microsoft (word|powerpoint) - /i, '').replace(/\.(docx?|pages|indd|odt|pdf|pptx?)$/i, '').trim();
+    if (t.length > 2 && t.length <= 120 && !/^(untitled|sem t[ií]tulo|documento?\s*\d*|title|t[ií]tulo|pdf|layout \d+|apresentação\d*)$/i.test(t)) out.title = t;
+    const a = clean(info.Author || x('dc:creator'));
+    if (a.length > 1 && a.length <= 80 && !/^(user|admin|administrator|owner|usu[aá]rio|unknown|microsoft|pc|dell|hp|lenovo|samsung)$/i.test(a)) out.author = a;
+    const sj = clean(info.Subject || x('dc:description'));
+    if (sj && sj.length <= 500 && sj.toLowerCase() !== out.title.toLowerCase()) out.subject = sj;
+    out.keywords = [...new Set(clean(info.Keywords || x('pdf:Keywords')).split(/[,;]+/).map(k => k.trim().toLowerCase()).filter(k => k && k.length <= 30))].slice(0, 8);
+  } catch { /* PDF sem dados: tudo bem */ }
+  try { // primeiro link clicável das 2 primeiras páginas (site da designer, Ravelry…)
+    for (let i = 1; i <= Math.min(2, doc.numPages) && !out.link; i++) {
+      const an = await (await doc.getPage(i)).getAnnotations();
+      out.link = an.map(a => a.url || '').find(u => /^https?:\/\//i.test(u)) || '';
+    }
+  } catch { /* sem links */ }
+  return out;
 }
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
