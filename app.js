@@ -2,7 +2,8 @@
 import { createSync } from './sync.js';
 import { pdfInfo, openReader } from './reader.js';
 import { recipeParts, pdfKey } from './md.js';
-const APP_VERSION = '0.10.3';
+import { illusSvg, ILLUS_KEYS } from './illus.js';
+const APP_VERSION = '0.11.0';
 
 /* ---------- utilidades ---------- */
 const $ = (s, r = document) => r.querySelector(s);
@@ -155,7 +156,7 @@ const counters = p => (p.counters ??= { rows: 0, stitches: 0, rowGoal: 0, stitch
 /* ---------- interface: diálogo, aviso ---------- */
 const app = $('#app'), dlg = $('#dlg');
 let toastT;
-function toast(msg) { const t = $('#toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('show'), 2200); }
+function toast(msg) { const t = $('#toast'); t.textContent = msg; t.classList.remove('act'); t.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('show'), 2200); }
 function openDlg(html, onSubmit) {
   if (dlg.open) dlg.close();
   dlg.innerHTML = html;
@@ -198,6 +199,7 @@ function render() {
   else if (h === 'receitas') { sec = 'receitas'; html = vCollection('recipes'); }
   else if ((m = h.match(/^rec-([a-z0-9]+)$/))) { sec = 'receitas'; html = vRecipe(m[1]); }
   else if ((m = h.match(/^ler-([a-z0-9]+)(?:-([a-z0-9]+))?$/))) { sec = 'receitas'; html = vReader(m[1], m[2]); }
+  else if (h === 'categorias') { sec = catFrom === 'recipes' ? 'receitas' : 'inspiracoes'; html = vCats(); }
   else if (h === 'ajustes') { sec = 'ajustes'; html = vSettings(); }
   else html = vToday();
   app.innerHTML = (storageOk ? '' : `<p class="warn">Este navegador não deixou salvar dados. O que você anotar agora some ao fechar a página. Instale o app para guardar tudo no aparelho.</p>`) + html;
@@ -244,6 +246,7 @@ function vToday() {
   const active = S.projects.filter(p => p.status === 'andamento' || p.status === 'pausado');
   const others = active.filter(p => p !== cur).slice(0, 6);
   const insp = [...S.insp].sort((a, b) => b.createdAt - a.createdAt).slice(0, 8);
+  const recs = [...S.recipes].sort((a, b) => b.createdAt - a.createdAt).slice(0, 8);
   let curHtml;
   if (cur) {
     const c = counters(cur), pct = c.rowGoal ? Math.min(100, c.rows / c.rowGoal * 100) : 0;
@@ -274,7 +277,10 @@ function vToday() {
     <div class="sec"><div class="sechead"><h2>Inspirações recentes</h2><a href="#inspiracoes">Ver todas</a></div>
       ${insp.length ? `<div class="hscroll">${insp.map(i => `<button class="mini" data-act="iview" data-id="${i.id}">${inspImg(i) ? `<img class="mcover" src="${esc(inspImg(i))}" alt="" referrerpolicy="no-referrer">` : `<div class="mcover ph" style="--c:${palColor(i.id)}"></div>`}<b>${esc(i.title || 'Sem título')}</b></button>`).join('')}</div>` : '<p class="muted">Salve pins e vídeos para os próximos projetos.</p>'}
     </div>
-    <div class="quick"><a class="btn" href="#novo">+ Novo projeto</a><button class="btn" data-act="iadd">+ Nova inspiração</button></div>
+    <div class="sec"><div class="sechead"><h2>Receitas recentes</h2><a href="#receitas">Ver todas</a></div>
+      ${recs.length ? `<div class="hscroll">${recs.map(r => `<a class="mini" href="#rec-${r.id}">${r.thumb ? `<img class="mcover rthumb" src="${imgUrl(r, 'thumb')}" alt="">` : `<span class="mcover illus">${catCoverHtml(r.category, 'recipes')}</span>`}<b>${esc(r.title || 'Sem título')}</b>${r.category ? `<span>${esc(r.category)}</span>` : ''}</a>`).join('')}</div>` : '<p class="muted">Guarde aqui os PDFs das suas receitas.</p>'}
+    </div>
+    <div class="quick"><a class="btn" href="#novo">+ Novo projeto</a><button class="btn" data-act="iadd">+ Nova inspiração</button><a class="btn" href="#receitas">+ Nova receita</a></div>
   </section>`;
 }
 
@@ -542,12 +548,11 @@ function vCollection(k) {
   const search = `<input type="search" id="csearch" data-k="${k}" class="search" placeholder="Buscar por título, nota ou etiqueta" value="${esc(V.q)}" aria-label="Buscar ${C.many}">`;
   if (V.cat === null && !V.q) {
     V.sel = null;
-    const cover = list => { const w = list.filter(C.img).sort((a, b) => b.createdAt - a.createdAt)[0]; return w ? `<img src="${esc(C.img(w))}" alt="" loading="lazy" referrerpolicy="no-referrer">` : '<div class="cph"></div>'; };
-    const card = (c, list, cls = '') => `<button class="catcard ${cls}" data-act="ccat" data-k="${k}" data-c="${esc(c)}">${cover(list)}<span><b>${esc(c === '*' ? `Todas as ${C.many}` : catLabel(c))}</b><small>${list.length} ${list.length === 1 ? C.one : C.many}</small></span></button>`;
+    const card = (c, list, cls = '') => `<button class="catcard ${cls}" data-act="ccat" data-k="${k}" data-c="${esc(c)}">${catCoverHtml(c === '*' || c === '' ? null : c, k, list)}<span><b>${esc(c === '*' ? `Todas as ${C.many}` : catLabel(c))}</b><small>${list.length} ${list.length === 1 ? C.one : C.many}</small></span></button>`;
     const none = items.filter(i => inCat(i, ''));
     return `${C.head()}<section class="band">${search}
       <div class="catgrid">${card('*', items, 'all')}${getCats().map(c => [c, items.filter(i => inCat(i, c))]).filter(([, l]) => l.length).map(([c, l]) => card(c, l)).join('')}${none.length ? card('', none) : ''}</div>
-      <button class="btn small ghost" data-act="icats" style="margin-top:14px">Organizar categorias</button>
+      <button class="btn small ghost" data-act="icats" data-k="${k}" style="margin-top:14px">Organizar categorias</button>
     </section>`;
   }
   const cat = V.q && V.cat === null ? '*' : (V.cat ?? '*');
@@ -717,30 +722,144 @@ async function pickedCategory(fd) {
   }
   return c;
 }
-function catsDialog() {
-  const cats = getCats();
-  openDlg(`<form class="dform" id="catform"><h2>Categorias</h2><p class="muted">Renomeie, apague ou crie categorias. Valem para ideias e receitas. O que estiver numa categoria apagada fica em “Sem categoria”.</p>
-    <div class="catrows">${cats.map((c, k) => `<div class="catrow"><input name="c${k}" data-old="${esc(c)}" value="${esc(c)}" aria-label="Nome da categoria ${esc(c)}"><small>${[...S.insp, ...S.recipes].filter(i => inCat(i, c)).length}</small><button type="button" class="btn small ghost" data-catoff aria-label="Apagar ${esc(c)}">Apagar</button></div>`).join('')}</div>
-    <label class="f">Nova categoria<input id="cat-new" placeholder="Ex.: Toucas"></label>
-    <div class="actions end"><button type="button" class="btn ghost" data-close>Cancelar</button><button class="btn primary">Salvar</button></div></form>`,
-    async (fd, f) => {
-      const next = [], moves = [];
-      for (const inp of $$('.catrow input', f)) {
-        const old = inp.dataset.old, nw = inp.value.trim(), gone = inp.closest('.catrow').classList.contains('gone');
-        if (gone || !nw) { moves.push([old, '']); continue; }
-        const dup = next.find(x => catKey(x) === catKey(nw));
-        if (!dup) next.push(nw);
-        if (old !== (dup || nw)) moves.push([old, dup || nw]);
-      }
-      const add = $('#cat-new', f).value.trim();
-      if (add && !next.some(x => catKey(x) === catKey(add))) next.push(add);
-      for (const [old, nw] of moves) for (const key of ['insp', 'recipes']) for (const i of S[key].filter(x => catKey(x.category) === catKey(old))) await save(key, { ...i, category: nw });
-      await saveCats(next);
-      for (const V of Object.values(VS)) if (V.cat && moves.some(([o]) => catKey(o) === catKey(V.cat))) V.cat = null;
-      toast('Categorias salvas'); render();
-    });
-  $$('[data-catoff]', dlg).forEach(b => b.onclick = () => { const r = b.closest('.catrow'); r.classList.toggle('gone'); b.textContent = r.classList.contains('gone') ? 'Desfazer' : 'Apagar'; });
+/* ---------- categorias: capas e página de organizar ---------- */
+let catFrom = 'insp'; // de onde a página foi aberta (para o botão Voltar)
+// capa escolhida, vale para ideias e receitas: {kind:'img', blob} · {kind:'insp', id} · {kind:'illus', key}
+const coverMap = () => S.meta.catcover?.map || {};
+const saveCovers = map => setMeta('catcover', { map });
+const ILLUS_NAMES = { casaco: 'Casaco', blusa: 'Blusinha', saia: 'Saia', vestido: 'Vestido', amigurumi: 'Amigurumi', mandala: 'Mandala', bolsa: 'Bolsa', touca: 'Touca', cachecol: 'Cachecol', manta: 'Manta', tapete: 'Tapete', sapatinho: 'Sapatinho', flor: 'Flor', novelo: 'Novelo' };
+// sem capa escolhida: nas ideias, a imagem mais nova; nas receitas (PDF), um desenho pelo nome da categoria
+function catCoverHtml(c, k, list) {
+  const ch = c ? coverMap()[catKey(c)] : null;
+  if (ch?.kind === 'img' && ch.blob) return `<img src="${imgUrl({ id: 'cc:' + catKey(c), blob: ch.blob })}" alt="" loading="lazy">`;
+  if (ch?.kind === 'insp') { const i = S.insp.find(x => x.id === ch.id); if (i && inspImg(i)) return `<img src="${esc(inspImg(i))}" alt="" loading="lazy" referrerpolicy="no-referrer">`; }
+  if (ch?.kind === 'illus') return `<div class="cph">${illusSvg(ch.key)}</div>`;
+  if (k === 'insp' && list) { const w = list.filter(inspImg).sort((a, b) => b.createdAt - a.createdAt)[0]; if (w) return `<img src="${esc(inspImg(w))}" alt="" loading="lazy" referrerpolicy="no-referrer">`; }
+  return `<div class="cph">${illusSvg(c || '')}</div>`;
 }
+function catCounts(c) {
+  const n = S.insp.filter(i => inCat(i, c)).length, r = S.recipes.filter(i => inCat(i, c)).length;
+  return [n && `${n} ${n === 1 ? 'ideia' : 'ideias'}`, r && `${r} ${r === 1 ? 'receita' : 'receitas'}`].filter(Boolean).join(' · ') || 'Vazia';
+}
+const catRowCover = c => catCoverHtml(c, catFrom, COL[catFrom].items().filter(i => inCat(i, c)));
+function vCats() {
+  const cats = getCats();
+  return `<header class="ihead band"><div class="ih"><h1>Categorias</h1><p>Valem para ideias e receitas. Toque numa categoria para renomear, trocar a capa, juntar ou apagar. Segure e arraste para mudar a ordem.</p>
+    <button class="btn plum" data-act="catnew">+ Nova categoria</button></div>${mandalaSvg('spin')}</header>
+  <section class="band"><div class="cathead"><button class="chip" data-act="catback">‹ ${catFrom === 'recipes' ? 'Receitas' : 'Ideias'}</button></div>
+    ${cats.length ? `<div class="clist" id="catlist">${cats.map(c => `<div class="crow2" data-c="${esc(c)}"><button class="crbody" data-act="catmenu" data-c="${esc(c)}"><span class="crcov">${catRowCover(c)}</span><span class="crt"><b>${esc(c)}</b><small>${catCounts(c)}</small></span></button><span class="cgrip" aria-hidden="true">☰</span></div>`).join('')}</div>` : '<p class="muted">Nenhuma categoria ainda. Crie a primeira no botão acima.</p>'}
+  </section>`;
+}
+// mudanças valem na hora; o aviso traz "Desfazer"
+function toastUndo(msg, undo) {
+  const t = $('#toast'); clearTimeout(toastT);
+  t.innerHTML = `<span>${esc(msg)}</span><button type="button">Desfazer</button>`; t.classList.add('show', 'act');
+  t.querySelector('button').onclick = () => { clearTimeout(toastT); t.classList.remove('show', 'act'); undo(); };
+  toastT = setTimeout(() => t.classList.remove('show', 'act'), 6000);
+}
+function catSnap() { return { list: S.meta.cats?.list ? [...S.meta.cats.list] : null, covers: { ...coverMap() }, items: ['insp', 'recipes'].flatMap(k => S[k].map(i => [k, i.id, i.category || ''])) }; }
+async function catUndo(sn) {
+  if (sn.list) await saveCats(sn.list); else await delMeta('cats');
+  await saveCovers(sn.covers);
+  for (const [k, id, c] of sn.items) { const i = S[k].find(x => x.id === id); if (i && (i.category || '') !== c) await save(k, { ...i, category: c }); }
+  toast('Desfeito'); render();
+}
+async function catDo(msg, fn) { const sn = catSnap(); await fn(); render(); toastUndo(msg, () => catUndo(sn)); }
+async function moveCat(from, to) { for (const k of ['insp', 'recipes']) for (const i of S[k].filter(x => catKey(x.category) === catKey(from))) await save(k, { ...i, category: to }); }
+function moveCover(from, to) {
+  const m = { ...coverMap() }, v = m[catKey(from)]; delete m[catKey(from)];
+  if (to && v && !m[catKey(to)]) m[catKey(to)] = v;
+  return saveCovers(m);
+}
+const forgetView = old => { for (const V of Object.values(VS)) if (V.cat && catKey(V.cat) === catKey(old)) V.cat = null; };
+function catMenu(c) {
+  if (!getCats().includes(c)) return;
+  openDlg(`<div class="dform"><div class="cmhead"><span class="crcov">${catRowCover(c)}</span><div><h2>${esc(c)}</h2><p class="muted">${catCounts(c)}</p></div></div>
+    <div class="srcs" id="catm">
+      <button type="button" class="src" data-m="ren"><b>Renomear</b></button>
+      <button type="button" class="src" data-m="cov"><b>Trocar capa</b><small>Foto do celular, imagem das ideias ou outro desenho</small></button>
+      <button type="button" class="src" data-m="mrg"><b>Juntar com…</b><small>Leva tudo para outra categoria</small></button>
+      <button type="button" class="src del" data-m="del"><b>Apagar</b><small>O que estiver nela fica em Sem categoria</small></button>
+    </div><div class="actions end"><button type="button" class="btn ghost" data-close>Fechar</button></div></div>`);
+  $('#catm').onclick = e => { const b = e.target.closest('[data-m]'); if (!b) return; dlg.close(); ({ ren: catRename, cov: catCoverDialog, mrg: catMergeDialog, del: catDelete })[b.dataset.m](c); };
+}
+function nameDialog(title, val, ok, done) {
+  openDlg(`<form class="dform"><h2>${title}</h2><label class="f">Nome<input name="n" value="${esc(val)}" required autocomplete="off" placeholder="Ex.: Toucas"></label>
+    <div class="actions end"><button type="button" class="btn ghost" data-close>Cancelar</button><button class="btn primary">${ok}</button></div></form>`, fd => done(String(fd.get('n') || '').trim()));
+  const i = $('input', dlg); i.focus(); i.select();
+}
+function catNewDialog() {
+  nameDialog('Nova categoria', '', 'Criar', async n => {
+    if (!n) return false;
+    if (getCats().some(x => catKey(x) === catKey(n))) { toast('Essa categoria já existe'); return false; }
+    await catDo(`Categoria “${n}” criada`, () => saveCats([...getCats(), n]));
+  });
+}
+function catRename(c) {
+  nameDialog('Renomear', c, 'Renomear', async n => {
+    if (!n || n === c) return;
+    const hit = getCats().find(x => x !== c && catKey(x) === catKey(n));
+    if (hit) return catMerge(c, hit);
+    await catDo(`Agora se chama “${n}”`, async () => { const list = getCats().map(x => x === c ? n : x); await moveCat(c, n); await moveCover(c, n); await saveCats(list); forgetView(c); });
+  });
+}
+const catMerge = (from, to) => catDo(`“${from}” foi juntada com “${to}”`, async () => { await moveCat(from, to); await moveCover(from, to); await saveCats(getCats().filter(x => x !== from)); forgetView(from); });
+function catMergeDialog(c) {
+  const others = getCats().filter(x => x !== c);
+  if (!others.length) return toast('Não há outra categoria para juntar');
+  openDlg(`<div class="dform"><h2>Juntar “${esc(c)}” com…</h2><p class="muted">Tudo o que está em “${esc(c)}” vai para a categoria escolhida, e “${esc(c)}” deixa de existir.</p>
+    <div class="clist pick" id="catmto">${others.map(x => `<button type="button" class="crbody" data-to="${esc(x)}"><span class="crcov">${catRowCover(x)}</span><span class="crt"><b>${esc(x)}</b><small>${catCounts(x)}</small></span></button>`).join('')}</div>
+    <div class="actions end"><button type="button" class="btn ghost" data-close>Cancelar</button></div></div>`);
+  $('#catmto').onclick = e => { const b = e.target.closest('[data-to]'); if (!b) return; dlg.close(); catMerge(c, b.dataset.to); };
+}
+const catDelete = c => catDo(`“${c}” apagada`, async () => { await moveCat(c, ''); await moveCover(c, null); await saveCats(getCats().filter(x => x !== c)); forgetView(c); });
+function catCoverDialog(c) {
+  const cur = coverMap()[catKey(c)], auto = illusSvg(c).match(/data-illus="(\w+)"/)[1];
+  const ideas = S.insp.filter(inspImg).sort((a, b) => (inCat(b, c) - inCat(a, c)) || b.createdAt - a.createdAt).slice(0, 60);
+  openDlg(`<div class="dform"><h2>Capa de “${esc(c)}”</h2>
+    <label class="btn upl">Foto do celular<input type="file" accept="image/*" id="ccfile"></label>
+    <h3>Desenhos</h3><div class="ccgrid">${ILLUS_KEYS.map(key => `<button type="button" class="ccopt" data-ill="${key}" aria-pressed="${cur ? cur.kind === 'illus' && cur.key === key : key === auto}" title="${ILLUS_NAMES[key]}" aria-label="Desenho: ${ILLUS_NAMES[key]}">${illusSvg(key)}</button>`).join('')}</div>
+    ${ideas.length ? `<h3>Das minhas ideias</h3><div class="ccgrid">${ideas.map(i => `<button type="button" class="ccopt" data-insp="${i.id}" aria-pressed="${cur?.kind === 'insp' && cur.id === i.id}" aria-label="${esc(i.title || 'Ideia')}"><img src="${esc(inspImg(i))}" alt="" loading="lazy" referrerpolicy="no-referrer"></button>`).join('')}</div>` : ''}
+    <div class="actions end">${cur ? '<button type="button" class="btn small ghost" id="ccauto">Voltar à capa automática</button>' : ''}<button type="button" class="btn ghost" data-close>Fechar</button></div></div>`);
+  const set = v => { dlg.close(); return catDo('Capa trocada', () => { const m = { ...coverMap() }; if (v) m[catKey(c)] = v; else delete m[catKey(c)]; return saveCovers(m); }); };
+  $('#ccfile', dlg).onchange = async e => { const f = e.target.files[0]; if (f) set({ kind: 'img', blob: await shrink(f, 800) }); };
+  $$('[data-ill]', dlg).forEach(b => b.onclick = () => set({ kind: 'illus', key: b.dataset.ill }));
+  $$('[data-insp]', dlg).forEach(b => b.onclick = () => set({ kind: 'insp', id: b.dataset.insp }));
+  const ra = $('#ccauto', dlg); if (ra) ra.onclick = () => set(null);
+}
+// segurar (ou pegar pela alça ☰) e arrastar muda a ordem; a ordem vale nas grades e nas listas de escolha
+let cdrag = null, clpT = null, clpXY = null, cdSkip = false;
+function cdStart(row, y, pid) { cdrag = { row, list: row.parentElement, y0: y, id: pid }; row.classList.add('lift'); navigator.vibrate?.(20); }
+document.addEventListener('pointerdown', e => {
+  const row = e.target.closest('#catlist .crow2'); if (!row || cdrag) return;
+  if (e.target.closest('.cgrip')) { e.preventDefault(); cdStart(row, e.clientY, e.pointerId); return; }
+  clpXY = [e.clientX, e.clientY]; clearTimeout(clpT);
+  const pid = e.pointerId;
+  clpT = setTimeout(() => { clpT = null; cdSkip = true; cdStart(row, clpXY[1], pid); }, 450);
+});
+document.addEventListener('pointermove', e => {
+  if (clpT && clpXY) { if (Math.hypot(e.clientX - clpXY[0], e.clientY - clpXY[1]) > 10) { clearTimeout(clpT); clpT = null; } else clpXY[1] = e.clientY; }
+  if (!cdrag || e.pointerId !== cdrag.id) return;
+  e.preventDefault();
+  const { row, list } = cdrag;
+  row.style.transform = `translateY(${e.clientY - cdrag.y0}px)`;
+  const mid = row.getBoundingClientRect().top + row.offsetHeight / 2, prev = row.previousElementSibling, next = row.nextElementSibling;
+  if (next && mid > next.getBoundingClientRect().top + next.offsetHeight / 2) { cdrag.y0 += next.offsetHeight + 8; list.insertBefore(next, row); }
+  else if (prev && mid < prev.getBoundingClientRect().top + prev.offsetHeight / 2) { cdrag.y0 -= prev.offsetHeight + 8; list.insertBefore(row, prev); }
+  row.style.transform = `translateY(${e.clientY - cdrag.y0}px)`;
+}, { passive: false });
+document.addEventListener('touchmove', e => { if (cdrag && e.cancelable) e.preventDefault(); }, { passive: false });
+['pointerup', 'pointercancel'].forEach(t => document.addEventListener(t, e => {
+  clearTimeout(clpT); clpT = null;
+  if (!cdrag || e.pointerId !== cdrag.id) return;
+  const { row } = cdrag; cdrag = null;
+  row.classList.remove('lift'); row.style.transform = '';
+  setTimeout(() => { cdSkip = false; }, 400);
+  const order = $$('#catlist .crow2').map(x => x.dataset.c), before = getCats();
+  if (order.join('\n') !== before.join('\n')) catDo('Ordem salva', () => saveCats(order));
+}));
+document.addEventListener('click', e => { if (cdSkip && e.target.closest('#catlist')) { cdSkip = false; e.stopPropagation(); e.preventDefault(); } }, true);
+document.addEventListener('contextmenu', e => { if (e.target.closest('#catlist')) e.preventDefault(); });
 function inspView(id) {
   const i = S.insp.find(x => x.id === id); if (!i) return;
   const link = safeUrl(i.url);
@@ -1441,7 +1560,10 @@ const ACT = {
     for (const id of ids) { const i = S[k].find(x => x.id === id); if (!i) continue; sync.onDelete(k, i); await removeRec(k, id, { remote: true }); }
     V.sel = null; toast('Excluídas'); render();
   },
-  icats: () => catsDialog(),
+  icats: el => { catFrom = el.dataset.k || colKind(); go('#categorias'); },
+  catnew: () => catNewDialog(),
+  catmenu: el => catMenu(el.dataset.c),
+  catback: () => go('#' + COL[catFrom].route),
   'ito-proj': async el => {
     const i = S.insp.find(x => x.id === el.dataset.id); dlg.close();
     const id = uid();
@@ -1504,7 +1626,7 @@ let refreshPending = false;
 function refresh() {
   fixDupParts().catch(() => {});
   // não redesenha no meio de um formulário ou diálogo aberto; espera fechar
-  if (dlg.open || /^(novo|editar-)/.test(lastHash || '') || VS.insp.sel || VS.recipes.sel || REORD) { refreshPending = true; return; }
+  if (dlg.open || /^(novo|editar-)/.test(lastHash || '') || VS.insp.sel || VS.recipes.sel || REORD || cdrag) { refreshPending = true; return; }
   refreshPending = false; render();
 }
 dlg.addEventListener('close', () => { if (refreshPending) setTimeout(refresh, 50); });
