@@ -2,7 +2,7 @@
 import { createSync } from './sync.js';
 import { pdfInfo, openReader } from './reader.js';
 import { recipeParts, pdfKey } from './md.js';
-const APP_VERSION = '0.10.0';
+const APP_VERSION = '0.10.1';
 
 /* ---------- utilidades ---------- */
 const $ = (s, r = document) => r.querySelector(s);
@@ -823,7 +823,14 @@ function joinDialog(ids) {
     <label class="f">Nome da receita<input name="title" id="j-title" value="${esc(prefix || order[0]?.title || '')}" required></label>
     <div class="rparts" id="j-list">${list()}</div>
     <div class="actions end"><button type="button" class="btn ghost" data-close>Cancelar</button><button class="btn primary">Juntar</button></div></form>`,
-    async fd => {
+    async fd => { await mergeRecipes(order, fd.get('title').trim()); VS.recipes.sel = null; toast('Receitas juntadas'); go(`#rec-${order[0].id}`); });
+  $('#j-list').onclick = e => {
+    const b = e.target.closest('[data-jm]'); if (!b) return;
+    const k = +b.dataset.jm, j = k + +b.dataset.d; [order[k], order[j]] = [order[j], order[k]]; $('#j-list').innerHTML = list();
+  };
+}
+// junta receitas numa só (a 1ª da lista fica, as outras viram partes dela)
+async function mergeRecipes(order, title) {
       const keep = order[0], parts = [], tags = new Set(), notes = [];
       for (const r of order) {
         for (const pt of recipeParts(r)) {
@@ -833,18 +840,42 @@ function joinDialog(ids) {
         }
         (r.tags || []).forEach(t => tags.add(t)); if (r.note && r !== keep) notes.push(r.note);
       }
-      const merged = withParts({ ...keep, title: fd.get('title').trim() || keep.title, tags: [...tags], category: keep.category || order.find(r => r.category)?.category || '',
+      const merged = withParts({ ...keep, title: title || keep.title, tags: [...tags], category: keep.category || order.find(r => r.category)?.category || '',
         author: keep.author || order.find(r => r.author)?.author || '', link: keep.link || order.find(r => r.link)?.link || '', note: [keep.note, ...notes].filter(Boolean).join('\n\n') }, parts);
       await save('recipes', merged);
       for (const r of order.slice(1)) {
         for (const pj of S.projects.filter(x => x.recipeId === r.id)) await save('projects', { ...pj, recipeId: keep.id });
         sync.onDelete('recipes', { ...r, parts: [] }); await removeRec('recipes', r.id, { remote: true });
       }
-      VS.recipes.sel = null; toast('Receitas juntadas'); go(`#rec-${keep.id}`);
-    });
-  $('#j-list').onclick = e => {
-    const b = e.target.closest('[data-jm]'); if (!b) return;
-    const k = +b.dataset.jm, j = k + +b.dataset.d; [order[k], order[j]] = [order[j], order[k]]; $('#j-list').innerHTML = list();
+}
+// "+ Adicionar parte": de onde vem o PDF
+function addPartDialog(rid) {
+  const others = S.recipes.filter(r => r.id !== rid);
+  openDlg(`<div class="dform"><h2>Adicionar parte</h2><p class="muted">De onde vem o PDF?</p>
+    <div class="srcs">
+      <label class="src upl"><input type="file" accept="application/pdf,.pdf" multiple data-addpart="${rid}"><span class="srci">📱</span><span><b>Do celular</b><small>Arquivos, Downloads, Google Drive e outros apps</small></span></label>
+      ${sync.connected() ? `<button type="button" class="src" data-src="od"><span class="srci">☁️</span><span><b>Do OneDrive</b><small>Navegar pelas pastas do OneDrive</small></span></button>` : ''}
+      ${others.length ? `<button type="button" class="src" data-src="app"><span class="srci">📚</span><span><b>Das minhas receitas</b><small>Uma receita que já está no app vira parte desta</small></span></button>` : ''}
+    </div>
+    <div class="actions end"><button type="button" class="btn ghost" data-close>Cancelar</button></div></div>`);
+  $$('.src input', dlg).forEach(i => i.addEventListener('change', () => setTimeout(() => dlg.close(), 0)));
+  $('[data-src=od]', dlg)?.addEventListener('click', () => odImportDialog({ into: rid }));
+  $('[data-src=app]', dlg)?.addEventListener('click', () => pickRecipesDialog(rid));
+}
+function pickRecipesDialog(rid) {
+  const base = recipe(rid); if (!base) return;
+  const list = S.recipes.filter(r => r.id !== rid).sort((a, b) => natCmp(a.title || '', b.title || ''));
+  const picked = new Set();
+  openDlg(`<div class="dform odimp"><h2>Das minhas receitas</h2><p class="muted">As receitas marcadas viram partes de <b>${esc(base.title || 'Receita')}</b>, depois das que já existem. Os projetos delas passam para esta receita.</p>
+    <input type="search" class="search" id="pr-q" placeholder="Buscar receita" aria-label="Buscar receita">
+    <div class="odlist" id="pr-list">${list.map(r => `<label class="odrow" data-t="${esc((r.title || '').toLowerCase())}"><input type="checkbox" data-rid="${r.id}"><span>📄</span><b>${esc(r.title || 'Receita')}</b><small>${recipeParts(r).length > 1 ? `${recipeParts(r).length} partes` : r.category ? esc(r.category) : ''}</small></label>`).join('')}</div>
+    <div class="actions end"><button type="button" class="btn ghost" data-close>Cancelar</button><button type="button" class="btn primary" id="pr-go" disabled>Adicionar</button></div></div>`);
+  const go1 = $('#pr-go');
+  $('#pr-list').onchange = e => { const c = e.target; if (c.checked) picked.add(c.dataset.rid); else picked.delete(c.dataset.rid); go1.disabled = !picked.size; go1.textContent = `Adicionar${picked.size ? ` (${picked.size})` : ''}`; };
+  $('#pr-q').oninput = e => { const q = e.target.value.trim().toLowerCase(); $$('#pr-list .odrow').forEach(l => l.classList.toggle('hidden', !!q && !l.dataset.t.includes(q))); };
+  go1.onclick = async () => {
+    const order = [recipe(rid), ...list.filter(r => picked.has(r.id))]; dlg.close();
+    await mergeRecipes(order, recipe(rid).title); toast(picked.size === 1 ? 'Parte adicionada' : `${picked.size} receitas viraram partes`); render();
   };
 }
 async function afterAdd(added) {
@@ -875,7 +906,7 @@ function vRecipe(id) {
       <button class="icon-btn mini" data-act="rpdel" data-id="${id}" data-part="${pt.id}" aria-label="Tirar esta parte">✕</button></div>`).join('')}</div></div>` : ''}
     ${projs.length ? `<div class="card"><h2>Projetos com esta receita</h2>${projs.map(p => `<div class="rprow"><a href="#p-${p.id}">${esc(p.name)}</a><span class="pill ${p.status}">${STATUS[p.status] || ''}</span><a class="btn small" href="#ler-${id}-${p.id}">Ler com o contador</a></div>`).join('')}</div>` : ''}
     ${r.note ? `<div class="card"><h2>Notas</h2><p class="notes">${esc(r.note)}</p></div>` : ''}
-    <div class="actions"><button class="btn small" data-act="redit" data-id="${id}">Editar</button><label class="btn small upl">+ Adicionar parte<input type="file" accept="application/pdf,.pdf" multiple data-addpart="${id}"></label><button class="btn small danger" data-act="rdel" data-id="${id}">Excluir</button></div>
+    <div class="actions"><button class="btn small" data-act="redit" data-id="${id}">Editar</button><button class="btn small" data-act="raddpart" data-id="${id}">+ Adicionar parte</button><button class="btn small danger" data-act="rdel" data-id="${id}">Excluir</button></div>
   </section>`;
 }
 function recipeForm(r, fresh = false) {
@@ -1020,11 +1051,11 @@ function closeReader() {
 }
 
 /* ---------- importar PDFs do OneDrive ---------- */
-async function odImportDialog() {
+async function odImportDialog(opts = {}) {
   const trail = [{ id: null, name: 'OneDrive' }], picked = new Map();
   const show = async () => {
     const at = trail[trail.length - 1];
-    openDlg(`<div class="dform odimp"><h2>Importar do OneDrive</h2>
+    openDlg(`<div class="dform odimp"><h2>${opts.into ? 'Adicionar parte do OneDrive' : 'Importar do OneDrive'}</h2>
       <div class="crumbs">${trail.map((t, k) => `<button type="button" class="chip mini-chip" data-crumb="${k}">${esc(t.name)}</button>`).join('<span>›</span>')}</div>
       <div class="odlist" id="odlist"><p class="muted">Carregando…</p></div>
       <div class="actions end"><button type="button" class="btn ghost" data-close>Cancelar</button><button type="button" class="btn primary" id="odgo" ${picked.size ? '' : 'disabled'}>Importar${picked.size ? ` (${picked.size})` : ''}</button></div></div>`);
@@ -1033,7 +1064,7 @@ async function odImportDialog() {
       const items = [...picked.values()]; dlg.close();
       const files = [];
       for (const it of items) { toast(`Baixando ${it.name}…`); try { files.push(new File([await sync.downloadItem(it.id)], it.name, { type: 'application/pdf' })); } catch (e) { toast(`Não consegui baixar ${it.name}: ${e.message}`); } }
-      afterAdd(await addPdfs(files));
+      if (opts.into) await addParts(opts.into, files); else afterAdd(await addPdfs(files));
     };
     let list;
     try { list = await sync.browse(at.id); } catch (e) { $('#odlist').innerHTML = `<p class="muted">Não consegui abrir: ${esc(e.message)}</p>`; return; }
@@ -1286,6 +1317,7 @@ const ACT = {
     if (!await ask(`Tirar a parte “${partLabel(pt, ps.indexOf(pt))}” desta receita?${sync.connected() ? ' O arquivo continua no OneDrive.' : ''}`, 'Tirar')) return;
     await save('recipes', withParts(r, ps.filter(x => x !== pt))); toast('Parte tirada'); render();
   },
+  raddpart: el => addPartDialog(el.dataset.id),
   cjoin: () => { const ids = [...(VS.recipes.sel || [])]; if (ids.length > 1) joinDialog(ids); },
   rruler: el => { if (!RD?.inst) return; const on = !RD.inst.state.ruler.on; RD.inst.setRuler(on); el.setAttribute('aria-pressed', on); if (on) toast('Arraste a régua até a linha. A alça embaixo muda a altura.'); },
   rstep: el => { if (!RD?.inst) return; if (!RD.inst.state.ruler.on) { RD.inst.setRuler(true); $('[data-act=rruler]')?.setAttribute('aria-pressed', true); } RD.inst.rulerStep(+el.dataset.d); },
