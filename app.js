@@ -1,7 +1,7 @@
 // Mandalando: Crochê Track — diário de crochê (PWA pessoal). Dados ficam no próprio aparelho (IndexedDB).
 import { createSync } from './sync.js';
 import { pdfInfo, openReader } from './reader.js';
-const APP_VERSION = '0.9.1';
+const APP_VERSION = '0.9.2';
 
 /* ---------- utilidades ---------- */
 const $ = (s, r = document) => r.querySelector(s);
@@ -544,7 +544,7 @@ function vCollection(k) {
     const card = (c, list, cls = '') => `<button class="catcard ${cls}" data-act="ccat" data-k="${k}" data-c="${esc(c)}">${cover(list)}<span><b>${esc(c === '*' ? `Todas as ${C.many}` : catLabel(c))}</b><small>${list.length} ${list.length === 1 ? C.one : C.many}</small></span></button>`;
     const none = items.filter(i => inCat(i, ''));
     return `${C.head()}<section class="band">${search}
-      <div class="catgrid">${card('*', items, 'all')}${getCats().map(c => card(c, items.filter(i => inCat(i, c)))).join('')}${none.length ? card('', none) : ''}</div>
+      <div class="catgrid">${card('*', items, 'all')}${getCats().map(c => [c, items.filter(i => inCat(i, c))]).filter(([, l]) => l.length).map(([c, l]) => card(c, l)).join('')}${none.length ? card('', none) : ''}</div>
       <button class="btn small ghost" data-act="icats" style="margin-top:14px">Organizar categorias</button>
     </section>`;
   }
