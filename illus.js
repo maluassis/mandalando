@@ -1,7 +1,7 @@
 // Ilustrações das categorias (traço simples, nas cores da paleta). Escolhidas pelo nome da categoria.
 // Cada desenho usa viewBox 0 0 120 120; "t" é uma textura de pontos de crochê (tracejado).
 const P = {
-  casaco: `<path d="M44 22 L30 28 L18 58 L26 62 L34 46 L34 100 L86 100 L86 46 L94 62 L102 58 L90 28 L76 22 Q60 38 44 22Z"/><path d="M60 34 V100"/><path class="t" d="M40 56 H54 M66 56 H80 M40 70 H54 M66 70 H80 M40 84 H54 M66 84 H80"/><circle cx="56" cy="50" r="2" class="f"/><circle cx="56" cy="64" r="2" class="f"/><circle cx="56" cy="78" r="2" class="f"/>`,
+  casaco: `<path d="M44 22 L30 28 L14 94 L28 97 L36 52 L36 100 L84 100 L84 52 L92 97 L106 94 L90 28 L76 22 Q60 38 44 22Z"/><path d="M60 34 V100"/><path class="t" d="M42 58 H54 M66 58 H78 M42 72 H54 M66 72 H78 M42 86 H54 M66 86 H78 M16 85 L30 88 M104 85 L90 88"/><circle cx="56" cy="50" r="2" class="f"/><circle cx="56" cy="64" r="2" class="f"/><circle cx="56" cy="78" r="2" class="f"/>`,
   blusa: `<path d="M46 26 Q60 36 74 26 L90 32 L98 50 L86 54 L84 46 L84 92 L36 92 L36 46 L34 54 L22 50 L30 32Z"/><path class="t" d="M42 58 Q60 66 78 58 M42 70 Q60 78 78 70 M42 82 Q60 90 78 82"/>`,
   saia: `<path d="M40 30 H80 L98 92 Q60 102 22 92Z"/><path d="M40 38 H80"/><path class="t" d="M44 52 L38 90 M60 52 V96 M76 52 L82 90"/><path class="t" d="M32 70 Q60 78 88 70"/>`,
   vestido: `<path d="M48 18 L52 32 Q60 36 68 32 L72 18"/><path d="M50 32 L44 52 Q60 58 76 52 L70 32"/><path d="M44 52 L26 100 Q60 108 94 100 L76 52"/><path class="t" d="M36 74 Q60 82 84 74 M30 88 Q60 96 90 88"/>`,
@@ -11,6 +11,7 @@ const P = {
   touca: `<circle cx="60" cy="24" r="9"/><path d="M28 80 Q26 36 60 34 Q94 36 92 80"/><rect x="24" y="80" width="72" height="16" rx="5"/><path class="t" d="M34 80 V96 M46 80 V96 M58 80 V96 M70 80 V96 M82 80 V96"/><path class="t" d="M40 66 Q60 58 80 66"/>`,
   cachecol: `<path d="M34 24 Q60 36 86 24 L86 38 Q60 50 34 38Z"/><path d="M40 40 L34 92 H52 L56 44"/><path class="t" d="M36 60 H54 M35 74 H53"/><path d="M34 92 L32 102 M40 92 L39 102 M46 92 L46 102 M52 92 L53 102"/>`,
   manta: `<rect x="20" y="24" width="80" height="72" rx="6"/><path class="t" d="M20 48 H100 M20 72 H100 M46 24 V96 M74 24 V96"/><circle cx="33" cy="36" r="5"/><circle cx="60" cy="60" r="5"/><circle cx="87" cy="84" r="5"/><circle cx="87" cy="36" r="5"/><circle cx="33" cy="84" r="5"/>`,
+  quadrado: `<rect x="20" y="20" width="80" height="80" rx="5"/><ellipse cx="44" cy="29" rx="2.6" ry="5"/><ellipse cx="44" cy="91" rx="2.6" ry="5"/><ellipse cx="29" cy="44" rx="5" ry="2.6"/><ellipse cx="91" cy="44" rx="5" ry="2.6"/><ellipse cx="60" cy="29" rx="2.6" ry="5"/><ellipse cx="60" cy="91" rx="2.6" ry="5"/><ellipse cx="29" cy="60" rx="5" ry="2.6"/><ellipse cx="91" cy="60" rx="5" ry="2.6"/><ellipse cx="76" cy="29" rx="2.6" ry="5"/><ellipse cx="76" cy="91" rx="2.6" ry="5"/><ellipse cx="29" cy="76" rx="5" ry="2.6"/><ellipse cx="91" cy="76" rx="5" ry="2.6"/><rect x="40" y="40" width="40" height="40" rx="3" class="t"/><circle cx="60" cy="60" r="7"/><path d="M27 27 L33 33 M93 27 L87 33 M27 93 L33 87 M93 93 L87 87"/>`,
   tapete: `<ellipse cx="60" cy="66" rx="46" ry="28"/><ellipse cx="60" cy="66" rx="32" ry="19" class="t"/><ellipse cx="60" cy="66" rx="18" ry="10"/><path d="M14 66 H8 M106 66 H112"/>`,
   sapatinho: `<path d="M38 26 H62 V66 Q84 64 96 78 Q100 92 84 94 H40 Q30 94 32 80Z"/><path class="t" d="M38 40 H62 M38 52 H62"/><path d="M36 26 Q50 18 64 26"/>`,
   flor: `<circle cx="60" cy="52" r="9"/><path d="M60 43 Q50 24 60 18 Q70 24 60 43Z M69 52 Q88 42 94 52 Q88 62 69 52Z M51 52 Q32 42 26 52 Q32 62 51 52Z M66 59 Q80 76 74 82 Q64 80 66 59Z M54 59 Q40 76 46 82 Q56 80 54 59Z"/><path d="M60 62 Q58 84 60 104"/><path d="M60 88 Q72 80 80 84 Q72 94 60 92"/>`,
@@ -27,7 +28,8 @@ const RULES = [
   [/bols|cest|necessair|sacol|carteira/, 'bolsa'],
   [/touca|gorro|chapeu|boina|bone|turbante/, 'touca'],
   [/cachecol|gola|echarpe|xale|poncho|cachen/, 'cachecol'],
-  [/manta|cobert|colcha|granny|quadrad|square/, 'manta'],
+  [/manta|cobert|colcha/, 'manta'],
+  [/quadrad|square|granny/, 'quadrado'],
   [/tapet|almofad|decor|\bcasa\b/, 'tapete'],
   [/sapat|meia|pantuf|chinel|bota|luva|bebe/, 'sapatinho'],
   [/flor|aplica|folha|broche/, 'flor'],

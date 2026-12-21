@@ -464,3 +464,7 @@ a.chip{display:inline-flex;align-items:center;text-decoration:none;color:var(--i
 .dform h3{margin:14px 0 4px;font-size:15px}
 #toast.act{pointer-events:auto;display:flex;align-items:center;gap:14px;padding:8px 8px 8px 18px}
 #toast.act button{background:var(--acc);color:var(--acc-ink);border:0;border-radius:999px;padding:8px 14px;font:inherit;font-weight:800;cursor:pointer}
+.odjoin{display:flex;gap:12px;align-items:flex-start;margin:10px 0 0;padding:12px 14px;border:1px solid var(--acc);border-radius:14px;background:color-mix(in srgb,var(--acc) 10%,var(--card));cursor:pointer}
+.odjoin[hidden]{display:none}.odjoin input{width:22px;height:22px;margin:2px 0 0;accent-color:var(--acc)}
+.odjoin b{display:block;font-family:var(--head);font-weight:700}.odjoin small{color:var(--muted)}
+.sechead:has(.shacts){align-items:center}.sechead h2{min-width:0}.shacts{display:flex;align-items:center;gap:12px;flex:none;white-space:nowrap}.shacts .btn.small{padding:6px 12px}

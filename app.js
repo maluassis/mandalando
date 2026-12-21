@@ -3,7 +3,7 @@ import { createSync } from './sync.js';
 import { pdfInfo, openReader } from './reader.js';
 import { recipeParts, pdfKey } from './md.js';
 import { illusSvg, ILLUS_KEYS } from './illus.js';
-const APP_VERSION = '0.11.0';
+const APP_VERSION = '0.11.2';
 
 /* ---------- utilidades ---------- */
 const $ = (s, r = document) => r.querySelector(s);
@@ -274,13 +274,12 @@ function vToday() {
     </div>
     ${others.length ? `<div class="sec"><div class="sechead"><h2>Também nas agulhas</h2><a href="#projetos">Ver todos</a></div>
       <div class="hscroll">${others.map(p => `<a class="mini" href="#p-${p.id}">${coverHtml(p, 'mcover')}<b>${esc(p.name)}</b><span>Carreira ${counters(p).rows}</span></a>`).join('')}</div></div>` : ''}
-    <div class="sec"><div class="sechead"><h2>Inspirações recentes</h2><a href="#inspiracoes">Ver todas</a></div>
+    <div class="sec"><div class="sechead"><h2>Inspirações recentes</h2><span class="shacts"><button class="btn small" data-act="iadd">+ Nova</button><a href="#inspiracoes">Ver todas</a></span></div>
       ${insp.length ? `<div class="hscroll">${insp.map(i => `<button class="mini" data-act="iview" data-id="${i.id}">${inspImg(i) ? `<img class="mcover" src="${esc(inspImg(i))}" alt="" referrerpolicy="no-referrer">` : `<div class="mcover ph" style="--c:${palColor(i.id)}"></div>`}<b>${esc(i.title || 'Sem título')}</b></button>`).join('')}</div>` : '<p class="muted">Salve pins e vídeos para os próximos projetos.</p>'}
     </div>
-    <div class="sec"><div class="sechead"><h2>Receitas recentes</h2><a href="#receitas">Ver todas</a></div>
+    <div class="sec"><div class="sechead"><h2>Receitas recentes</h2><span class="shacts"><label class="btn small upl">+ Nova<input type="file" accept="application/pdf,.pdf" multiple id="pdfIn"></label><a href="#receitas">Ver todas</a></span></div>
       ${recs.length ? `<div class="hscroll">${recs.map(r => `<a class="mini" href="#rec-${r.id}">${r.thumb ? `<img class="mcover rthumb" src="${imgUrl(r, 'thumb')}" alt="">` : `<span class="mcover illus">${catCoverHtml(r.category, 'recipes')}</span>`}<b>${esc(r.title || 'Sem título')}</b>${r.category ? `<span>${esc(r.category)}</span>` : ''}</a>`).join('')}</div>` : '<p class="muted">Guarde aqui os PDFs das suas receitas.</p>'}
     </div>
-    <div class="quick"><a class="btn" href="#novo">+ Novo projeto</a><button class="btn" data-act="iadd">+ Nova inspiração</button><a class="btn" href="#receitas">+ Nova receita</a></div>
   </section>`;
 }
 
@@ -727,7 +726,7 @@ let catFrom = 'insp'; // de onde a página foi aberta (para o botão Voltar)
 // capa escolhida, vale para ideias e receitas: {kind:'img', blob} · {kind:'insp', id} · {kind:'illus', key}
 const coverMap = () => S.meta.catcover?.map || {};
 const saveCovers = map => setMeta('catcover', { map });
-const ILLUS_NAMES = { casaco: 'Casaco', blusa: 'Blusinha', saia: 'Saia', vestido: 'Vestido', amigurumi: 'Amigurumi', mandala: 'Mandala', bolsa: 'Bolsa', touca: 'Touca', cachecol: 'Cachecol', manta: 'Manta', tapete: 'Tapete', sapatinho: 'Sapatinho', flor: 'Flor', novelo: 'Novelo' };
+const ILLUS_NAMES = { casaco: 'Casaco', blusa: 'Blusinha', saia: 'Saia', vestido: 'Vestido', amigurumi: 'Amigurumi', mandala: 'Mandala', bolsa: 'Bolsa', touca: 'Touca', cachecol: 'Cachecol', manta: 'Manta', quadrado: 'Quadradinho', tapete: 'Tapete', sapatinho: 'Sapatinho', flor: 'Flor', novelo: 'Novelo' };
 // sem capa escolhida: nas ideias, a imagem mais nova; nas receitas (PDF), um desenho pelo nome da categoria
 function catCoverHtml(c, k, list) {
   const ch = c ? coverMap()[catKey(c)] : null;
@@ -1070,8 +1069,16 @@ document.addEventListener('pointermove', e => {
   if (REORD) REORD.order = $$('#rplist .rpart').map(x => x.dataset.pid);
   drag = null;
 }));
-async function afterAdd(added) {
+async function afterAdd(added, opts = {}) {
   if (!added.length) return;
+  if (opts.ask && added.length > 1) {
+    go('#receitas');
+    openDlg(`<div class="dform"><h2>${added.length} PDFs adicionados</h2><p class="muted">São partes de uma mesma receita?</p>
+      <div class="srcs"><button type="button" class="src" id="aj-join"><span><b>Juntar numa receita só</b><small>Cada PDF vira uma parte, na ordem que você escolher</small></span></button>
+      <button type="button" class="src" data-close><span><b>Deixar separadas</b><small>Cada PDF fica como uma receita</small></span></button></div></div>`);
+    $('#aj-join').onclick = () => joinDialog(added.map(r => r.id));
+    return;
+  }
   if (added.length === 1) { go(`#rec-${added[0].id}`); recipeForm(added[0], true); }
   else { toast(`${added.length} receitas adicionadas`); go('#receitas'); render(); }
 }
@@ -1242,19 +1249,23 @@ function closeReader() {
 
 /* ---------- importar PDFs do OneDrive ---------- */
 async function odImportDialog(opts = {}) {
-  const trail = [{ id: null, name: 'OneDrive' }], picked = new Map();
+  const trail = [{ id: null, name: 'OneDrive' }], picked = new Map(); let joinOn = false;
   const show = async () => {
     const at = trail[trail.length - 1];
     openDlg(`<div class="dform odimp"><h2>${opts.into ? 'Adicionar parte do OneDrive' : 'Importar do OneDrive'}</h2>
       <div class="crumbs">${trail.map((t, k) => `<button type="button" class="chip mini-chip" data-crumb="${k}">${esc(t.name)}</button>`).join('<span>›</span>')}</div>
       <div class="odlist" id="odlist"><p class="muted">Carregando…</p></div>
+      ${opts.into ? '' : `<label class="odjoin" id="odjoinl" ${picked.size > 1 ? '' : 'hidden'}><input type="checkbox" id="odjoin" ${joinOn ? 'checked' : ''}><span><b>Juntar numa receita só</b><small>Cada PDF marcado vira uma parte da mesma receita</small></span></label>`}
       <div class="actions end"><button type="button" class="btn ghost" data-close>Cancelar</button><button type="button" class="btn primary" id="odgo" ${picked.size ? '' : 'disabled'}>Importar${picked.size ? ` (${picked.size})` : ''}</button></div></div>`);
     $$('[data-crumb]', dlg).forEach(b => b.onclick = () => { trail.length = +b.dataset.crumb + 1; show(); });
+    const jb = $('#odjoin', dlg); if (jb) jb.onchange = () => { joinOn = jb.checked; };
     $('#odgo').onclick = async () => {
       const items = [...picked.values()]; dlg.close();
       const files = [];
       for (const it of items) { toast(`Baixando ${it.name}…`); try { files.push(new File([await sync.downloadItem(it.id)], it.name, { type: 'application/pdf' })); } catch (e) { toast(`Não consegui baixar ${it.name}: ${e.message}`); } }
-      if (opts.into) await addParts(opts.into, files); else afterAdd(await addPdfs(files));
+      if (opts.into) return addParts(opts.into, files);
+      const added = await addPdfs(files);
+      if (joinOn && added.length > 1) { go('#receitas'); joinDialog(added.map(r => r.id)); } else afterAdd(added);
     };
     let list;
     try { list = await sync.browse(at.id); } catch (e) { $('#odlist').innerHTML = `<p class="muted">Não consegui abrir: ${esc(e.message)}</p>`; return; }
@@ -1267,6 +1278,7 @@ async function odImportDialog(opts = {}) {
     const boxes = $$('[data-pid]', box), all = $('#odall');
     const upd = () => {
       const g = $('#odgo'); g.disabled = !picked.size; g.textContent = `Importar${picked.size ? ` (${picked.size})` : ''}`;
+      const jl = $('#odjoinl'); if (jl) jl.hidden = picked.size < 2;
       if (all) all.textContent = boxes.every(c => c.checked) ? 'Desmarcar todos' : `Selecionar todos (${boxes.length})`;
     };
     const pick = c => { if (c.checked) picked.set(c.dataset.pid, { id: c.dataset.pid, name: c.dataset.name }); else picked.delete(c.dataset.pid); };
@@ -1600,7 +1612,7 @@ document.addEventListener('change', async e => {
   else if (t.id === 'rdpart' && RD) openPart(RD, t.value);
   else if (t.id === 'rdproj') go(`#ler-${t.dataset.rid}-${t.value}`);
   else if (t.dataset.addpart && t.files.length) { const files = [...t.files]; t.value = ''; await addParts(t.dataset.addpart, files); }
-  else if (t.id === 'pdfIn' && t.files.length) { const files = [...t.files]; t.value = ''; afterAdd(await addPdfs(files)); }
+  else if (t.id === 'pdfIn' && t.files.length) { const files = [...t.files]; t.value = ''; afterAdd(await addPdfs(files), { ask: true }); }
   else if (t.id === 'autoReset') { const p = proj(lastHash.match(/^p-([a-z0-9]+)/)?.[1]); if (p) { counters(p).autoReset = t.checked; save('projects', p); } }
   else if (t.id === 'wake') setWake(t.checked);
 });
@@ -1668,7 +1680,7 @@ async function handleShare() {
     if (!box) { render(); return; }
     const files = (box.files || []).map(f => new File([f.blob], f.name || 'arquivo', { type: f.type || f.blob.type }));
     const pdfs = files.filter(f => f.type === 'application/pdf' || /\.pdf$/i.test(f.name)), imgs = files.filter(f => /^image\//.test(f.type));
-    if (pdfs.length) { history.replaceState(null, '', location.pathname + '#receitas'); render(); afterAdd(await addPdfs(pdfs, { category: '' })); return; }
+    if (pdfs.length) { history.replaceState(null, '', location.pathname + '#receitas'); render(); afterAdd(await addPdfs(pdfs, { category: '' }), { ask: true }); return; }
     const text = box.text || '', url = box.url || text.match(/https?:\/\/\S+/)?.[0] || '';
     const title = (box.title || text.replace(url, '').replace(/check out this pin!?/i, '').trim()).slice(0, 120);
     render();
