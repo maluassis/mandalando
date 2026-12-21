@@ -1,7 +1,7 @@
 // Mandalando: Crochê Track — diário de crochê (PWA pessoal). Dados ficam no próprio aparelho (IndexedDB).
 import { createSync } from './sync.js';
 import { pdfInfo, openReader } from './reader.js';
-const APP_VERSION = '0.9.2';
+const APP_VERSION = '0.9.3';
 
 /* ---------- utilidades ---------- */
 const $ = (s, r = document) => r.querySelector(s);
@@ -387,7 +387,7 @@ function tSummary(p) {
         ${pt.title ? `<dt>Nome</dt><dd>${esc(pt.title)}</dd>` : ''}
         ${pt.source ? `<dt>Origem</dt><dd>${esc(pt.source)}</dd>` : ''}
         ${pt.author ? `<dt>Autoria</dt><dd>${esc(pt.author)}</dd>` : ''}
-        ${link ? `<dt>Link</dt><dd><a href="${esc(link)}" target="_blank" rel="noopener">${esc(link.replace(/^https?:\/\/(www\.)?/, '').slice(0, 48))}</a></dd>` : ''}
+        ${link ? `<dt>Link</dt><dd><a class="extlink" href="${esc(link)}" target="_blank" rel="noopener" title="${esc(link)}">${esc(linkLabel(link))} ↗</a></dd>` : ''}
       </dl>` : '<p class="muted">Sem receita anotada.</p>'}</div>
     <div class="card"><h2>Materiais</h2>
       ${yarns.map(y => `<div class="yarn"><i style="--c:${yarnColor(y)}"></i><div><b>${esc([y.brand, y.color].filter(Boolean).join(' · ') || 'Linha')}</b><div class="muted">${esc([y.code && `cor ${y.code}`, y.lot && `lote ${y.lot}`, y.weight, y.qty].filter(Boolean).join(' · '))}</div></div></div>`).join('') || '<p class="muted">Nenhuma linha anotada.</p>'}
@@ -604,8 +604,8 @@ function pickCategoryDialog(title, onPick) {
     <label class="f">Categoria<select name="category" id="pc-cat">${catOptions('')}</select></label>
     <label class="f hidden" id="pc-new-l">Nome da nova categoria<input id="i-newcat" placeholder="Ex.: Toucas"></label>
     <div class="actions end"><button type="button" class="btn ghost" data-close>Cancelar</button><button class="btn primary">Mover</button></div></form>`,
-    async fd => { await onPick(await pickedCategory(fd)); });
-  $('#pc-cat').onchange = e => { const nw = e.target.value === '__new'; $('#pc-new-l').classList.toggle('hidden', !nw); if (nw) $('#i-newcat').focus(); };
+    async fd => { if (newCatMissing(fd)) return false; await onPick(await pickedCategory(fd)); });
+  wireNewCat($('#pc-cat'), $('#pc-new-l'));
 }
 /* imagem automática a partir do link */
 const ytId = u => (u || '').match(/(?:youtube\.com\/(?:watch\?(?:.*&)?v=|shorts\/|embed\/|live\/)|youtu\.be\/)([\w-]{11})/)?.[1];
@@ -642,6 +642,7 @@ function inspForm(i = {}, preImage = null) {
     <label class="f">Nota<textarea name="note" id="i-note" placeholder="O que chamou atenção, que linha usaria…">${esc(i.note)}</textarea></label>
     <div class="actions end"><button type="button" class="btn ghost" data-close>Cancelar</button><button class="btn primary">Salvar</button></div></form>`,
     async fd => {
+      if (newCatMissing(fd)) return false;
       // se a busca da imagem ainda está rodando (ou nem começou), espera antes de salvar
       if (busy) await busy;
       else if (!newImage && !newImageUrl && !i.image && !i.imageUrl && safeUrl(fd.get('url').trim())) await fromLink(true);
@@ -674,7 +675,7 @@ function inspForm(i = {}, preImage = null) {
     return busy;
   }
   tagSuggest($('#i-tags'), $('#i-tagsug'), S.insp);
-  $('#i-cat').onchange = e => { const nw = e.target.value === '__new'; $('#i-newcat-l').classList.toggle('hidden', !nw); if (nw) $('#i-newcat').focus(); };
+  wireNewCat($('#i-cat'), $('#i-newcat-l'));
   $('#i-fetch').onclick = () => fromLink(false);
   $('#i-url').addEventListener('change', () => { if (!newImage && !newImageUrl && !i.image && !i.imageUrl) fromLink(true); });
   if (i.url && !i.image && !i.imageUrl && !preImage) fromLink(true);
@@ -689,6 +690,21 @@ function catOptions(sel) {
   const cats = getCats();
   if (sel && !cats.some(c => catKey(c) === catKey(sel))) cats.push(sel);
   return `<option value="">Sem categoria</option>${cats.map(c => `<option ${catKey(c) === catKey(sel) ? 'selected' : ''}>${esc(c)}</option>`).join('')}<option value="__new">+ Nova categoria…</option>`;
+}
+// "+ Nova categoria…": mostra o campo do nome (e não deixa salvar sem ele)
+function wireNewCat(sel, label) {
+  const upd = () => {
+    const nw = sel.value === '__new', was = !label.classList.contains('hidden');
+    label.classList.toggle('hidden', !nw);
+    if (nw && !was) { const inp = label.querySelector('input'); setTimeout(() => { inp.focus(); inp.scrollIntoView({ block: 'center', behavior: 'smooth' }); }, 60); }
+  };
+  sel.addEventListener('change', upd); sel.addEventListener('input', upd);
+}
+function newCatMissing(fd) {
+  if (fd.get('category') !== '__new') return false;
+  const inp = $('#i-newcat'); if (inp?.value.trim()) return false;
+  inp?.closest('label')?.classList.remove('hidden'); inp?.focus(); inp?.scrollIntoView({ block: 'center' });
+  toast('Escreva o nome da nova categoria'); return true;
 }
 async function pickedCategory(fd) {
   let c = fd.get('category') || '';
@@ -740,6 +756,8 @@ function inspView(id) {
 const guessSource = u => /pin\.it|pinterest/i.test(u) ? 'Pinterest' : /youtu/i.test(u) ? 'YouTube' : /instagram/i.test(u) ? 'Instagram' : /ravelry/i.test(u) ? 'Ravelry' : u ? 'Site ou blog' : '';
 
 /* ---------- receitas (PDF) ---------- */
+// link curto para mostrar: só o site (o link inteiro continua no toque)
+const linkLabel = u => { try { return new URL(u).hostname.replace(/^www\./, ''); } catch { return u.replace(/^https?:\/\/(www\.)?/, '').split('/')[0]; } };
 const recipe = id => id ? S.recipes.find(r => r.id === id) : null;
 const pdfTitle = n => (n || 'Receita').replace(/\.pdf$/i, '').replace(/[_]+/g, ' ').replace(/\s+/g, ' ').trim() || 'Receita';
 const fmtSize = b => b > 1e6 ? `${(b / 1e6).toFixed(1).replace('.', ',')} MB` : `${Math.max(1, Math.round(b / 1e3))} KB`;
@@ -790,7 +808,7 @@ function vRecipe(id) {
       <div>${r.category ? `<span class="pill planejado">${esc(r.category)}</span>` : ''}<h2>${esc(r.title || 'Sem título')}</h2>
         ${meta.length ? `<p class="muted">${esc(meta.join(' · '))}</p>` : ''}
         ${r.tags?.length ? `<div class="tags">${r.tags.map(t => `<span class="tag">${esc(t)}</span>`).join('')}</div>` : ''}
-        ${link ? `<p><a href="${esc(link)}" target="_blank" rel="noopener">${esc(link.replace(/^https?:\/\/(www\.)?/, '').slice(0, 48))}</a></p>` : ''}
+        ${link ? `<p><a class="extlink" href="${esc(link)}" target="_blank" rel="noopener" title="${esc(link)}">${esc(linkLabel(link))} ↗</a></p>` : ''}
         ${!r.pdf ? '<p class="hint">O PDF está no OneDrive. Ele é baixado quando você abrir a receita.</p>' : ''}
       </div></div>
     <div class="actions"><a class="btn primary" href="#ler-${id}">Ler receita</a><button class="btn" data-act="rproj" data-id="${id}">Começar projeto com esta receita</button></div>
@@ -812,6 +830,7 @@ function recipeForm(r, fresh = false) {
     <div class="pdfmeta" id="r-pdfmeta">${!fresh && (r.pdf || r.pdfMeta) ? '<button type="button" class="btn small ghost" id="r-readmeta">Buscar dados no PDF</button>' : ''}</div>
     <div class="actions end"><button type="button" class="btn ghost" data-close>${fresh ? 'Depois' : 'Cancelar'}</button><button class="btn primary">Salvar</button></div></form>`,
     async fd => {
+      if (newCatMissing(fd)) return false;
       const cur = recipe(r.id) || r;
       await save('recipes', { ...cur, title: fd.get('title').trim() || cur.title, category: await pickedCategory(fd), tags: fd.get('tags').split(',').map(t => t.trim().toLowerCase()).filter(Boolean),
         author: fd.get('author').trim(), source: fd.get('source'), link: fd.get('link').trim(), note: fd.get('note').trim() });
@@ -848,7 +867,7 @@ function recipeForm(r, fresh = false) {
       offer(m, true);
     } catch (err) { box.innerHTML = `<p class="hint">Não consegui ler o PDF: ${esc(err.message)}</p>`; }
   });
-  $('#r-cat').onchange = e => { const nw = e.target.value === '__new'; $('#r-newcat-l').classList.toggle('hidden', !nw); if (nw) $('#i-newcat').focus(); };
+  wireNewCat($('#r-cat'), $('#r-newcat-l'));
 }
 
 /* ---------- leitor ---------- */

@@ -408,3 +408,6 @@ body.reading #nav,body.reading .fab{display:none}
 a.chip{display:inline-flex;align-items:center;text-decoration:none;color:var(--ink)}
 .selbar b{flex-basis:100%}
 .selbar .btn{flex:1 1 auto;padding:0 10px;white-space:nowrap}
+.extlink{display:inline-block;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;vertical-align:bottom}
+.rdetail .rtop>div{min-width:0}
+.rdetail h2,.rdetail .muted{overflow-wrap:anywhere}
