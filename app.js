@@ -3,7 +3,7 @@ import { createSync } from './sync.js';
 import { pdfInfo, openReader } from './reader.js';
 import { recipeParts, pdfKey } from './md.js';
 import { illusSvg, ILLUS_KEYS } from './illus.js';
-const APP_VERSION = '0.11.2';
+const APP_VERSION = '0.11.3';
 
 /* ---------- utilidades ---------- */
 const $ = (s, r = document) => r.querySelector(s);
@@ -750,12 +750,13 @@ function vCats() {
   </section>`;
 }
 // mudanças valem na hora; o aviso traz "Desfazer"
-function toastUndo(msg, undo) {
+function toastAct(msg, label, fn, ms = 6000) {
   const t = $('#toast'); clearTimeout(toastT);
-  t.innerHTML = `<span>${esc(msg)}</span><button type="button">Desfazer</button>`; t.classList.add('show', 'act');
-  t.querySelector('button').onclick = () => { clearTimeout(toastT); t.classList.remove('show', 'act'); undo(); };
-  toastT = setTimeout(() => t.classList.remove('show', 'act'), 6000);
+  t.innerHTML = `<span>${esc(msg)}</span><button type="button">${esc(label)}</button>`; t.classList.add('show', 'act');
+  t.querySelector('button').onclick = () => { clearTimeout(toastT); t.classList.remove('show', 'act'); fn(); };
+  toastT = setTimeout(() => t.classList.remove('show', 'act'), ms);
 }
+const toastUndo = (msg, undo) => toastAct(msg, 'Desfazer', undo);
 function catSnap() { return { list: S.meta.cats?.list ? [...S.meta.cats.list] : null, covers: { ...coverMap() }, items: ['insp', 'recipes'].flatMap(k => S[k].map(i => [k, i.id, i.category || ''])) }; }
 async function catUndo(sn) {
   if (sn.list) await saveCats(sn.list); else await delMeta('cats');
@@ -904,7 +905,7 @@ async function addPdfs(files, opts = {}) {
     const V = VS.recipes;
     const m = info.meta || {}, fileT = pdfTitle(f.name), link = opts.link || m.link || '';
     const r = { id: uid(), createdAt: Date.now(), title: opts.title || (genericName(fileT) && m.title ? m.title : fileT), author: m.author || '', source: opts.source || (link ? guessSource(link) : ''), link,
-      category: opts.category ?? (V.cat && V.cat !== '*' ? V.cat : ''), tags: m.keywords || [], note: m.subject || '', pdfMeta: m, parts: [{ id: 'p0', name: f.name || 'receita.pdf', pdf: new Blob([f], { type: 'application/pdf' }), size: f.size, pages: info.pages }], pages: info.pages, thumb: info.thumb };
+      category: opts.category ?? '', tags: m.keywords || [], note: m.subject || '', pdfMeta: m, parts: [{ id: 'p0', name: f.name || 'receita.pdf', pdf: new Blob([f], { type: 'application/pdf' }), size: f.size, pages: info.pages }], pages: info.pages, thumb: info.thumb };
     await save('recipes', r); added.push(r);
   }
   navigator.storage?.persist?.().catch(() => {});
@@ -1069,18 +1070,14 @@ document.addEventListener('pointermove', e => {
   if (REORD) REORD.order = $$('#rplist .rpart').map(x => x.dataset.pid);
   drag = null;
 }));
+// depois de importar: sem janela; mostra a lista "Sem categoria" com as novas. Com vários PDFs, o aviso oferece juntar.
 async function afterAdd(added, opts = {}) {
   if (!added.length) return;
-  if (opts.ask && added.length > 1) {
-    go('#receitas');
-    openDlg(`<div class="dform"><h2>${added.length} PDFs adicionados</h2><p class="muted">São partes de uma mesma receita?</p>
-      <div class="srcs"><button type="button" class="src" id="aj-join"><span><b>Juntar numa receita só</b><small>Cada PDF vira uma parte, na ordem que você escolher</small></span></button>
-      <button type="button" class="src" data-close><span><b>Deixar separadas</b><small>Cada PDF fica como uma receita</small></span></button></div></div>`);
-    $('#aj-join').onclick = () => joinDialog(added.map(r => r.id));
-    return;
-  }
-  if (added.length === 1) { go(`#rec-${added[0].id}`); recipeForm(added[0], true); }
-  else { toast(`${added.length} receitas adicionadas`); go('#receitas'); render(); }
+  const V = VS.recipes; V.cat = ''; V.q = ''; V.tag = ''; V.sel = null;
+  if (location.hash === '#receitas') render(); else go('#receitas');
+  const msg = added.length === 1 ? `“${added[0].title || 'Receita'}” adicionada em Sem categoria` : `${added.length} receitas adicionadas em Sem categoria`;
+  if (opts.ask && added.length > 1) toastAct(msg, 'Juntar como partes', () => joinDialog(added.map(r => r.id)), 10000);
+  else toast(msg);
 }
 function vRecipe(id) {
   const r = recipe(id);
