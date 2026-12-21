@@ -3,7 +3,7 @@ import { createSync } from './sync.js';
 import { pdfInfo, openReader } from './reader.js';
 import { recipeParts, pdfKey } from './md.js';
 import { illusSvg, ILLUS_KEYS } from './illus.js';
-const APP_VERSION = '0.11.3';
+const APP_VERSION = '0.12.0';
 
 /* ---------- utilidades ---------- */
 const $ = (s, r = document) => r.querySelector(s);
@@ -199,6 +199,7 @@ function render() {
   else if (h === 'receitas') { sec = 'receitas'; html = vCollection('recipes'); }
   else if ((m = h.match(/^rec-([a-z0-9]+)$/))) { sec = 'receitas'; html = vRecipe(m[1]); }
   else if ((m = h.match(/^ler-([a-z0-9]+)(?:-([a-z0-9]+))?$/))) { sec = 'receitas'; html = vReader(m[1], m[2]); }
+  else if (h === 'etiquetas') { sec = tagFrom === 'recipes' ? 'receitas' : 'inspiracoes'; html = vTags(); }
   else if (h === 'categorias') { sec = catFrom === 'recipes' ? 'receitas' : 'inspiracoes'; html = vCats(); }
   else if (h === 'ajustes') { sec = 'ajustes'; html = vSettings(); }
   else html = vToday();
@@ -551,7 +552,7 @@ function vCollection(k) {
     const none = items.filter(i => inCat(i, ''));
     return `${C.head()}<section class="band">${search}
       <div class="catgrid">${card('*', items, 'all')}${getCats().map(c => [c, items.filter(i => inCat(i, c))]).filter(([, l]) => l.length).map(([c, l]) => card(c, l)).join('')}${none.length ? card('', none) : ''}</div>
-      <button class="btn small ghost" data-act="icats" data-k="${k}" style="margin-top:14px">Organizar categorias</button>
+      <div class="crow" style="margin-top:14px"><button class="btn small ghost" data-act="icats" data-k="${k}">Organizar categorias</button><button class="btn small ghost" data-act="itags" data-k="${k}">Organizar etiquetas</button></div>
     </section>`;
   }
   const cat = V.q && V.cat === null ? '*' : (V.cat ?? '*');
@@ -561,7 +562,7 @@ function vCollection(k) {
     <div class="cathead"><button class="chip" data-act="ccat" data-k="${k}" data-c="__grid">‹ Categorias</button><h2>${esc(V.cat === null ? 'Busca' : cat === '*' ? `Todas as ${C.many}` : catLabel(cat))}</h2>
       <button class="btn small ${V.sel ? 'primary' : 'ghost'} selbtn" data-act="csel" data-k="${k}">${V.sel ? 'Concluir' : 'Selecionar'}</button></div>
     ${search}
-    ${tags.length ? `<div class="chips scroll" style="margin-top:12px"><button class="chip" data-act="ctag" data-k="${k}" data-t="" aria-pressed="${!V.tag}">Todas</button>${tags.map(t => `<button class="chip" data-act="ctag" data-k="${k}" data-t="${esc(t)}" aria-pressed="${t === V.tag}">${esc(t)}</button>`).join('')}</div>` : ''}
+    ${tags.length ? `<div class="chips scroll" style="margin-top:12px"><button class="chip" data-act="ctag" data-k="${k}" data-t="" aria-pressed="${!V.tag}">Todas</button>${tags.map(t => `<button class="chip" data-act="ctag" data-k="${k}" data-t="${esc(t)}" aria-pressed="${t === V.tag}">${esc(t)}</button>`).join('')}<button class="chip ghost" data-act="itags" data-k="${k}" aria-label="Organizar etiquetas">✎ Editar</button></div>` : ''}
     <div class="${C.listCls}${V.sel ? ' selecting' : ''}" id="clist">${collCards(k)}</div>
     ${V.sel ? selBar(k) : ''}
   </section>`;
@@ -579,7 +580,7 @@ function collCards(k) {
     : C.card(i, `data-act="${C.open}" data-id="${i.id}"`)).join('');
 }
 const selBar = k => { const n = VS[k].sel.size; return `<div class="selbar" id="selbar"><b>${n} ${n === 1 ? 'selecionada' : 'selecionadas'}</b>
-  <button class="btn small" data-act="cselall" data-k="${k}">Todas</button><button class="btn small primary" data-act="cmove" data-k="${k}" ${n ? '' : 'disabled'}>Mover…</button>
+  <button class="btn small" data-act="cselall" data-k="${k}">Todas</button><button class="btn small primary" data-act="cmove" data-k="${k}" ${n ? '' : 'disabled'}>Mover…</button><button class="btn small" data-act="cbtags" data-k="${k}" ${n ? '' : 'disabled'}>Etiquetas…</button>
   ${k === 'recipes' ? `<button class="btn small" data-act="cjoin" ${n > 1 ? '' : 'disabled'}>Juntar</button>` : ''}<button class="btn small danger" data-act="cdelsel" data-k="${k}" ${n ? '' : 'disabled'}>Excluir</button></div>`; };
 function refreshList(k) {
   if (lastHash !== COL[k].route) return;
@@ -860,6 +861,106 @@ document.addEventListener('touchmove', e => { if (cdrag && e.cancelable) e.preve
 }));
 document.addEventListener('click', e => { if (cdSkip && e.target.closest('#catlist')) { cdSkip = false; e.stopPropagation(); e.preventDefault(); } }, true);
 document.addEventListener('contextmenu', e => { if (e.target.closest('#catlist')) e.preventDefault(); });
+/* ---------- etiquetas: organizar (renomear, juntar, apagar) e mudar em massa ---------- */
+let tagFrom = 'insp';
+const normTag = t => String(t || '').trim().toLowerCase();
+function allTags() {
+  const m = new Map();
+  for (const k of ['insp', 'recipes']) for (const i of S[k]) for (const t of i.tags || []) { const e = m.get(t) || { insp: 0, recipes: 0 }; e[k]++; m.set(t, e); }
+  return [...m].sort((a, b) => a[0].localeCompare(b[0], 'pt-BR'));
+}
+const tagCounts = e => [e.insp && `${e.insp} ${e.insp === 1 ? 'ideia' : 'ideias'}`, e.recipes && `${e.recipes} ${e.recipes === 1 ? 'receita' : 'receitas'}`].filter(Boolean).join(' · ');
+function vTags() {
+  const tags = allTags();
+  return `<header class="ihead band"><div class="ih"><h1>Etiquetas</h1><p>Valem para ideias e receitas. Toque numa etiqueta para corrigir o nome, juntar com outra ou apagar.</p>
+    <p>Para mudar as etiquetas de várias de uma vez, use <b>Selecionar</b> na lista e depois <b>Etiquetas…</b></p></div>${mandalaSvg('spin')}</header>
+  <section class="band"><div class="cathead"><button class="chip" data-act="tagback">‹ ${tagFrom === 'recipes' ? 'Receitas' : 'Ideias'}</button></div>
+    ${tags.length ? `<input type="search" class="search" id="tagq" placeholder="Buscar etiqueta" aria-label="Buscar etiqueta" style="margin-top:12px">
+    <div class="clist" id="taglist">${tags.map(([t, e]) => `<button class="crbody trow" data-act="tagmenu" data-t="${esc(t)}"><span class="tag">${esc(t)}</span><small>${tagCounts(e)}</small></button>`).join('')}</div>`
+    : '<p class="muted">Nenhuma etiqueta ainda. Elas aparecem aqui quando você coloca etiquetas nas ideias ou receitas.</p>'}
+  </section>`;
+}
+function tagSnap() { return ['insp', 'recipes'].flatMap(k => S[k].map(i => [k, i.id, [...(i.tags || [])]])); }
+async function tagUndo(sn) {
+  for (const [k, id, tags] of sn) { const i = S[k].find(x => x.id === id); if (i && (i.tags || []).join('\n') !== tags.join('\n')) await save(k, { ...i, tags }); }
+  toast('Desfeito'); render();
+}
+async function tagDo(msg, fn) { const sn = tagSnap(); await fn(); render(); toastUndo(msg, () => tagUndo(sn)); }
+// troca a etiqueta "from" por "to" (vazio = apaga) em tudo
+async function replaceTag(from, to) {
+  for (const k of ['insp', 'recipes']) for (const i of S[k].filter(x => (x.tags || []).includes(from))) {
+    const tags = [];
+    for (const t of i.tags) { const n = t === from ? to : t; if (n && !tags.includes(n)) tags.push(n); }
+    await save(k, { ...i, tags });
+  }
+  for (const V of Object.values(VS)) if (V.tag === from) V.tag = to || '';
+}
+function tagMenu(t) {
+  const e = allTags().find(([x]) => x === t)?.[1]; if (!e) return;
+  openDlg(`<div class="dform"><h2><span class="tag big">${esc(t)}</span></h2><p class="muted">${tagCounts(e)}</p>
+    <div class="srcs" id="tagm">
+      <button type="button" class="src" data-m="ren"><b>Corrigir o nome</b><small>Muda em todas as ideias e receitas</small></button>
+      <button type="button" class="src" data-m="mrg"><b>Juntar com…</b><small>Troca por outra etiqueta que já existe</small></button>
+      <button type="button" class="src del" data-m="del"><b>Apagar</b><small>Tira a etiqueta de tudo (as ideias e receitas continuam)</small></button>
+    </div><div class="actions end"><button type="button" class="btn ghost" data-close>Fechar</button></div></div>`);
+  $('#tagm').onclick = ev => { const b = ev.target.closest('[data-m]'); if (!b) return; dlg.close(); ({ ren: tagRename, mrg: tagMergeDialog, del: tagDelete })[b.dataset.m](t); };
+}
+function tagRename(t) {
+  openDlg(`<form class="dform"><h2>Corrigir etiqueta</h2><label class="f">Nome<input name="n" value="${esc(t)}" required autocomplete="off"></label>
+    <div class="actions end"><button type="button" class="btn ghost" data-close>Cancelar</button><button class="btn primary">Salvar</button></div></form>`, async fd => {
+    const n = normTag(fd.get('n')).replace(/,/g, ' ').trim(); if (!n || n === t) return;
+    const exists = allTags().some(([x]) => x === n);
+    await tagDo(exists ? `“${t}” foi juntada com “${n}”` : `Agora é “${n}”`, () => replaceTag(t, n));
+  });
+  const i = $('input', dlg); i.focus(); i.select();
+}
+function tagMergeDialog(t) {
+  const others = allTags().filter(([x]) => x !== t);
+  if (!others.length) return toast('Não há outra etiqueta para juntar');
+  openDlg(`<div class="dform"><h2>Juntar <span class="tag big">${esc(t)}</span> com…</h2><p class="muted">Onde estiver “${esc(t)}”, fica a etiqueta escolhida.</p>
+    <div class="clist pick" id="tagmto">${others.map(([x, e]) => `<button type="button" class="crbody trow" data-to="${esc(x)}"><span class="tag">${esc(x)}</span><small>${tagCounts(e)}</small></button>`).join('')}</div>
+    <div class="actions end"><button type="button" class="btn ghost" data-close>Cancelar</button></div></div>`);
+  $('#tagmto').onclick = ev => { const b = ev.target.closest('[data-to]'); if (!b) return; dlg.close(); tagDo(`“${t}” foi juntada com “${b.dataset.to}”`, () => replaceTag(t, b.dataset.to)); };
+}
+const tagDelete = t => tagDo(`Etiqueta “${t}” apagada`, () => replaceTag(t, ''));
+// em massa: para as selecionadas, cada etiqueta fica ligada (todas têm), parcial (algumas têm) ou desligada
+function bulkTagsDialog(k) {
+  const V = VS[k], items = [...V.sel].map(id => S[k].find(x => x.id === id)).filter(Boolean); if (!items.length) return;
+  const st = new Map();
+  for (const [t] of allTags()) { const n = items.filter(i => (i.tags || []).includes(t)).length; st.set(t, n === items.length ? 'on' : n ? 'some' : 'off'); }
+  const orig = new Map(st);
+  const chips = () => [...st].map(([t, s]) => `<button type="button" class="chip btag ${s}" data-bt="${esc(t)}" aria-pressed="${s === 'on' ? 'true' : s === 'some' ? 'mixed' : 'false'}">${s === 'on' ? '✓ ' : s === 'some' ? '– ' : '+ '}${esc(t)}</button>`).join('');
+  openDlg(`<form class="dform" id="btform"><h2>Etiquetas de ${items.length} ${items.length === 1 ? COL[k].one : COL[k].many}</h2>
+    <p class="muted">Toque para pôr ou tirar. <b>✓</b> todas têm · <b>–</b> só algumas têm.</p>
+    <div class="chips wrap" id="btchips">${chips() || '<span class="muted">Nenhuma etiqueta ainda.</span>'}</div>
+    <label class="f">Nova etiqueta<span class="crow"><input id="btnew" placeholder="Ex.: presente" autocomplete="off" style="flex:1"><button type="button" class="btn small" id="btadd">Adicionar</button></span></label>
+    <div class="actions end"><button type="button" class="btn ghost" data-close>Cancelar</button><button class="btn primary">Aplicar</button></div></form>`, async () => {
+    const add = [...st].filter(([t, s]) => s === 'on' && orig.get(t) !== 'on').map(([t]) => t);
+    const del = [...st].filter(([t, s]) => s === 'off' && orig.get(t) !== 'off').map(([t]) => t);
+    if (!add.length && !del.length) return;
+    await tagDo(`Etiquetas atualizadas em ${items.length} ${items.length === 1 ? COL[k].one : COL[k].many}`, async () => {
+      for (const i0 of items) {
+        const i = S[k].find(x => x.id === i0.id); if (!i) continue;
+        const tags = (i.tags || []).filter(t => !del.includes(t)); for (const t of add) if (!tags.includes(t)) tags.push(t);
+        if (tags.join('\n') !== (i.tags || []).join('\n')) await save(k, { ...i, tags });
+      }
+      V.sel = null;
+    });
+  });
+  const box = $('#btchips');
+  // tocar: ligada → desligada; desligada ou parcial → ligada
+  box.onclick = ev => { const b = ev.target.closest('[data-bt]'); if (!b) return; const t = b.dataset.bt;
+    st.set(t, st.get(t) === 'on' ? 'off' : 'on');
+    box.innerHTML = chips(); };
+  const addNew = () => { const n = normTag($('#btnew').value).replace(/,/g, ' ').trim(); if (!n) return; st.set(n, 'on'); if (!orig.has(n)) orig.set(n, 'off'); $('#btnew').value = ''; box.innerHTML = chips(); };
+  $('#btadd').onclick = addNew;
+  $('#btnew').onkeydown = ev => { if (ev.key === 'Enter') { ev.preventDefault(); addNew(); } };
+}
+document.addEventListener('input', e => {
+  if (e.target.id !== 'tagq') return;
+  const q = normTag(e.target.value);
+  $$('#taglist .trow').forEach(b => b.classList.toggle('hidden', !!q && !b.dataset.t.includes(q)));
+});
 function inspView(id) {
   const i = S.insp.find(x => x.id === id); if (!i) return;
   const link = safeUrl(i.url);
@@ -1569,6 +1670,10 @@ const ACT = {
     for (const id of ids) { const i = S[k].find(x => x.id === id); if (!i) continue; sync.onDelete(k, i); await removeRec(k, id, { remote: true }); }
     V.sel = null; toast('Excluídas'); render();
   },
+  itags: el => { tagFrom = el.dataset.k || colKind(); go('#etiquetas'); },
+  tagmenu: el => tagMenu(el.dataset.t),
+  tagback: () => go('#' + COL[tagFrom].route),
+  cbtags: el => bulkTagsDialog(el.dataset.k),
   icats: el => { catFrom = el.dataset.k || colKind(); go('#categorias'); },
   catnew: () => catNewDialog(),
   catmenu: el => catMenu(el.dataset.c),

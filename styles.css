@@ -468,3 +468,10 @@ a.chip{display:inline-flex;align-items:center;text-decoration:none;color:var(--i
 .odjoin[hidden]{display:none}.odjoin input{width:22px;height:22px;margin:2px 0 0;accent-color:var(--acc)}
 .odjoin b{display:block;font-family:var(--head);font-weight:700}.odjoin small{color:var(--muted)}
 .sechead:has(.shacts){align-items:center}.sechead h2{min-width:0}.shacts{display:flex;align-items:center;gap:12px;flex:none;white-space:nowrap}.shacts .btn.small{padding:6px 12px}
+.trow{border:1px solid var(--line);background:var(--card);padding:12px 14px;justify-content:space-between}
+.trow small{color:var(--muted);font-weight:700}
+.tag.big{font-size:18px;padding:4px 12px}
+.chips.wrap{flex-wrap:wrap;margin:8px 0 4px}
+.chip.btag.on{background:var(--acc);color:var(--acc-ink);border-color:var(--acc)}
+.chip.btag.some{border-style:dashed;border-color:var(--acc)}
+.chip.ghost{opacity:.8}
