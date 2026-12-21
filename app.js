@@ -1,7 +1,7 @@
 // Mandalando: Crochê Track — diário de crochê (PWA pessoal). Dados ficam no próprio aparelho (IndexedDB).
 import { createSync } from './sync.js';
 import { pdfInfo, openReader } from './reader.js';
-const APP_VERSION = '0.9.4';
+const APP_VERSION = '0.9.5';
 
 /* ---------- utilidades ---------- */
 const $ = (s, r = document) => r.querySelector(s);
@@ -943,13 +943,19 @@ async function odImportDialog() {
     try { list = await sync.browse(at.id); } catch (e) { $('#odlist').innerHTML = `<p class="muted">Não consegui abrir: ${esc(e.message)}</p>`; return; }
     const box = $('#odlist'); if (!box) return;
     box.innerHTML = (list.folders.map(f => `<button type="button" class="odrow folder" data-fid="${f.id}" data-name="${esc(f.name)}"><span>📁</span><b>${esc(f.name)}</b></button>`).join('')
+      + (list.files.length > 1 ? `<button type="button" class="btn small ghost odall" id="odall"></button>` : '')
       + list.files.map(f => `<label class="odrow"><input type="checkbox" data-pid="${f.id}" data-name="${esc(f.name)}" ${picked.has(f.id) ? 'checked' : ''}><span>📄</span><b>${esc(f.name)}</b><small>${fmtSize(f.size || 0)}</small></label>`).join(''))
       || '<p class="muted">Nenhuma pasta ou PDF aqui.</p>';
     $$('[data-fid]', box).forEach(b => b.onclick = () => { trail.push({ id: b.dataset.fid, name: b.dataset.name }); show(); });
-    $$('[data-pid]', box).forEach(c => c.onchange = () => {
-      if (c.checked) picked.set(c.dataset.pid, { id: c.dataset.pid, name: c.dataset.name }); else picked.delete(c.dataset.pid);
+    const boxes = $$('[data-pid]', box), all = $('#odall');
+    const upd = () => {
       const g = $('#odgo'); g.disabled = !picked.size; g.textContent = `Importar${picked.size ? ` (${picked.size})` : ''}`;
-    });
+      if (all) all.textContent = boxes.every(c => c.checked) ? 'Desmarcar todos' : `Selecionar todos (${boxes.length})`;
+    };
+    const pick = c => { if (c.checked) picked.set(c.dataset.pid, { id: c.dataset.pid, name: c.dataset.name }); else picked.delete(c.dataset.pid); };
+    boxes.forEach(c => c.onchange = () => { pick(c); upd(); });
+    if (all) all.onclick = () => { const on = !boxes.every(c => c.checked); boxes.forEach(c => { c.checked = on; pick(c); }); upd(); };
+    upd();
   };
   show();
 }
