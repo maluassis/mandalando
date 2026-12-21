@@ -6,7 +6,7 @@ export const MS_CLIENT_ID = '912ce7ca-0fa4-4772-a9f1-417599893f12';
 const AUTH = 'https://login.microsoftonline.com/consumers/oauth2/v2.0';
 const GRAPH = 'https://graph.microsoft.com/v1.0';
 const SCOPES = 'Files.ReadWrite offline_access';
-export const SYNC_DEFAULTS = { vault: 'Documentos/All Obsidian Vaults/Academia', folder: 'Projetos/Crochê', daily: 'Daily Notes', markDaily: true };
+export const SYNC_DEFAULTS = { vault: '', folder: 'Projetos/Crochê', daily: 'Daily Notes', markDaily: true };
 
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const b64url = buf => btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
@@ -159,6 +159,8 @@ export function createSync(api) {
     if (state.running) { state.again = true; return; }
     state.running = true; setStatus('run');
     try {
+      // o cofre não vem escrito no app: cada pessoa escolhe o seu (e quem já usava é encontrado sozinho)
+      if (!cfg().vault && !(await findVault())) { setStatus('ok'); state.running = false; api.refresh(); return; }
       const changed = await syncAll();
       state.last = Date.now(); await api.setMeta('synclast', { at: state.last });
       setStatus('ok');
@@ -499,31 +501,71 @@ export function createSync(api) {
     await api.setMeta('dailyq', { dates: left });
   }
 
+  /* ---------- cofre ---------- */
+  // procura a pasta do Mandalando (ex.: Projetos/Crochê com projetos/ dentro) e deduz o cofre a partir dela
+  async function findVault() {
+    const folder = cfg().folder, last = folder.split('/').pop(), parent = folder.split('/').slice(0, -1).join('/');
+    const pathOf = x => decodeURIComponent((x?.parentReference?.path || '').replace(/^\/drive\/root:\/?/, ''));
+    // 1) quem já sincronizava: pergunta ao OneDrive onde está uma nota que o app já conhece
+    try {
+      const known = Object.values(map()).filter(m => m.itemId && m.kind).slice(0, 3);
+      for (const m of known) {
+        const dir = pathOf(await gjson(`/me/drive/items/${m.itemId}?$select=id,parentReference`)); // .../Projetos/Crochê/projetos
+        const i = dir.toLowerCase().lastIndexOf('/' + folder.toLowerCase() + '/');
+        if (i > 0) { await setVault(dir.slice(0, i), false); return true; }
+      }
+    } catch (e) { console.warn('cofre (notas)', e); }
+    // 2) procura a pasta do app pelo nome
+    try {
+      const j = await gjson(`/me/drive/root/search(q='${encodeURIComponent(last.replace(/'/g, "''"))}')?$top=50&$select=id,name,folder,parentReference`);
+      const found = (j.value || []).filter(x => x.folder && x.name.toLowerCase() === last.toLowerCase());
+      for (const x of found) if (!x.parentReference?.path) { try { x.parentReference = (await gjson(`/me/drive/items/${x.id}?$select=id,parentReference`)).parentReference; } catch { /* segue */ } }
+      const cands = found
+        .map(x => pathOf(x))
+        .filter(pp => !parent || pp.toLowerCase().endsWith(parent.toLowerCase()))
+        .map(pp => pp.slice(0, pp.length - parent.length).replace(/\/+$/, ''));
+      for (const v of cands) {
+        if (!v) continue;
+        const r = await g(drivePath(`${v}/${folder}/projetos`)); // confirma que é mesmo a pasta do app
+        if (r.ok) { await setVault(v, false); return true; }
+      }
+    } catch (e) { console.warn('cofre', e); }
+    return false;
+  }
+  async function setVault(v, reset = true) {
+    v = String(v || '').trim().replace(/^\/+|\/+$/g, '');
+    const changed = v !== cfg().vault;
+    await api.setMeta('synccfg', { ...cfg(), vault: v });
+    if (changed && reset && Object.keys(map()).length) await api.setMeta('syncmap', { items: {} });
+    if (v) schedule(300);
+  }
+
   /* ---------- tela de ajustes ---------- */
   function settingsCard(esc) {
     const c = cfg();
     if (!configured()) return `<div class="card"><h2>OneDrive e Obsidian</h2><p>A sincronização ainda não foi configurada.</p></div>`;
-    const where = `<p class="hint">Pasta: <b>${esc(c.folder)}</b> no cofre <b>${esc(c.vault.split('/').pop())}</b></p>`;
+    const where = c.vault ? `<p class="hint">Pasta: <b>${esc(c.folder)}</b> no cofre <b>${esc(c.vault.split('/').pop())}</b></p>` : '';
+    const pick = connected() && !c.vault ? `<div class="vaultpick"><p><b>Falta escolher o cofre.</b> Indique a pasta do seu cofre do Obsidian no OneDrive. O app cria lá dentro a pasta <b>${esc(c.folder)}</b>.</p><button class="btn primary" data-act="sync-vault">Escolher a pasta do cofre</button></div>` : '';
     if (!connected()) return `<div class="card"><h2>OneDrive e Obsidian</h2>
       <p>Guarde projetos e inspirações como notas no seu cofre do Obsidian e use o app no celular e no computador com os mesmos dados.</p>${where}
       <details class="syncadv"><summary>Mudar pastas</summary>${folderForm(c, esc)}</details>
       <button class="btn primary" data-act="sync-connect">Conectar ao OneDrive</button></div>`;
     return `<div class="card"><h2>OneDrive e Obsidian</h2>
       <p>${auth().who ? `Conectado como <b>${esc(auth().who)}</b>.` : 'Conectado.'} Edições no app vão para o cofre e o que você mudar nas notas volta para cá.</p>${where}
-      <p class="hint" id="syncstatus">${esc(statusText())}</p>
+      ${pick}${c.vault ? `<p class="hint" id="syncstatus">${esc(statusText())}</p>` : ''}
       <div class="actions" style="margin-top:8px">${needsLogin() ? '<button class="btn primary" data-act="sync-connect">Entrar de novo</button>' : '<button class="btn primary" data-act="sync-now">Sincronizar agora</button>'}
       <button class="btn ghost" data-act="sync-off">Desconectar</button></div>
-      <details class="syncadv"><summary>Mais opções</summary>${folderForm(c, esc)}</details></div>`;
+      <details class="syncadv"><summary>Mais opções</summary>${c.vault ? '<button type="button" class="btn small ghost" data-act="sync-vault" style="margin-top:8px">Escolher outra pasta de cofre</button>' : ''}${folderForm(c, esc)}</details></div>`;
   }
   const folderForm = (c, esc) => `<form id="syncform" class="dform" style="padding:8px 0 0">
-      <label class="f">Cofre no OneDrive<input name="vault" id="sy-vault" value="${esc(c.vault)}"></label>
+      <label class="f">Cofre no OneDrive<input name="vault" id="sy-vault" value="${esc(c.vault)}" placeholder="Ex.: Documentos/Obsidian/Meu cofre"></label>
       <label class="f">Pasta do Mandalando no cofre<input name="folder" id="sy-folder" value="${esc(c.folder)}"></label>
       <label class="f">Pasta das notas diárias<input name="daily" id="sy-daily" value="${esc(c.daily)}"></label>
       <label class="switch"><input type="checkbox" name="markDaily" id="sy-mark" ${c.markDaily ? 'checked' : ''}> Marcar <code>croche: true</code> na nota do dia quando eu registrar uma sessão</label>
       <button class="btn small">Salvar opções</button></form>`;
   async function saveSettings(fd) {
     const clean = s => String(s || '').trim().replace(/^\/+|\/+$/g, '');
-    const next = { vault: clean(fd.get('vault')) || SYNC_DEFAULTS.vault, folder: clean(fd.get('folder')) || SYNC_DEFAULTS.folder, daily: clean(fd.get('daily')) || SYNC_DEFAULTS.daily, markDaily: fd.get('markDaily') === 'on' };
+    const next = { vault: clean(fd.get('vault')), folder: clean(fd.get('folder')) || SYNC_DEFAULTS.folder, daily: clean(fd.get('daily')) || SYNC_DEFAULTS.daily, markDaily: fd.get('markDaily') === 'on' };
     const moved = next.vault !== cfg().vault || next.folder !== cfg().folder;
     await api.setMeta('synccfg', next);
     if (moved) { await api.setMeta('syncmap', { items: {} }); }
@@ -544,5 +586,5 @@ export function createSync(api) {
     setInterval(() => { if (!document.hidden) schedule(100); }, 90 * 1000);
   }
 
-  return { handleRedirect, start, schedule, run, login, disconnect, onDelete, onSession, settingsCard, saveSettings, banner, connected, configured, fetchMissingBlobs, fetchRecipePdf, browse, downloadItem, _state: state };
+  return { handleRedirect, start, schedule, run, login, disconnect, onDelete, onSession, settingsCard, saveSettings, banner, setVault, vault: () => cfg().vault, connected, configured, fetchMissingBlobs, fetchRecipePdf, browse, downloadItem, _state: state };
 }

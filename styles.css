@@ -411,3 +411,5 @@ a.chip{display:inline-flex;align-items:center;text-decoration:none;color:var(--i
 .extlink{display:inline-block;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;vertical-align:bottom}
 .rdetail .rtop>div{min-width:0}
 .rdetail h2,.rdetail .muted{overflow-wrap:anywhere}
+.vaultpick{margin:10px 0;padding:12px 14px;border-radius:14px;background:color-mix(in srgb,var(--acc) 12%,var(--card));border:1px solid var(--line)}
+.vaultpick p{margin:0 0 10px}

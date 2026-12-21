@@ -1,7 +1,7 @@
 // Mandalando: Crochê Track — diário de crochê (PWA pessoal). Dados ficam no próprio aparelho (IndexedDB).
 import { createSync } from './sync.js';
 import { pdfInfo, openReader } from './reader.js';
-const APP_VERSION = '0.9.3';
+const APP_VERSION = '0.9.4';
 
 /* ---------- utilidades ---------- */
 const $ = (s, r = document) => r.querySelector(s);
@@ -954,6 +954,31 @@ async function odImportDialog() {
   show();
 }
 
+/* ---------- escolher a pasta do cofre no OneDrive ---------- */
+function vaultDialog() {
+  const trail = [{ id: null, name: 'OneDrive' }];
+  const path = () => trail.slice(1).map(t => t.name).join('/');
+  const show = async () => {
+    const at = trail[trail.length - 1];
+    openDlg(`<div class="dform odimp"><h2>Pasta do cofre</h2><p class="muted">Entre na pasta do seu cofre do Obsidian (a que guarda as suas notas) e toque em <b>Usar esta pasta</b>. Se você não usa o Obsidian, escolha qualquer pasta: o app guarda lá os projetos como notas de texto.</p>
+      <div class="crumbs">${trail.map((t, k) => `<button type="button" class="chip mini-chip" data-crumb="${k}">${esc(t.name)}</button>`).join('<span>›</span>')}</div>
+      <div class="odlist" id="odlist"><p class="muted">Carregando…</p></div>
+      <div class="actions end"><button type="button" class="btn ghost" data-close>Cancelar</button><button type="button" class="btn primary" id="vgo" ${trail.length > 1 ? '' : 'disabled'}>Usar esta pasta</button></div></div>`);
+    $$('[data-crumb]', dlg).forEach(b => b.onclick = () => { trail.length = +b.dataset.crumb + 1; show(); });
+    $('#vgo').onclick = async () => {
+      const v = path(); dlg.close();
+      if (sync.vault() && sync.vault() !== v && !await ask(`Trocar o cofre para “${v.split('/').pop()}”? O app passa a sincronizar com a pasta do Mandalando dentro dele.`, 'Trocar')) return;
+      await sync.setVault(v); toast('Cofre escolhido. Sincronizando…'); render();
+    };
+    let list;
+    try { list = await sync.browse(at.id); } catch (e) { const b = $('#odlist'); if (b) b.innerHTML = `<p class="muted">Não consegui abrir: ${esc(e.message)}</p>`; return; }
+    const box = $('#odlist'); if (!box) return;
+    box.innerHTML = list.folders.map(f => `<button type="button" class="odrow folder" data-fid="${f.id}" data-name="${esc(f.name)}"><span>📁</span><b>${esc(f.name)}</b></button>`).join('') || '<p class="muted">Nenhuma pasta aqui dentro.</p>';
+    $$('[data-fid]', box).forEach(b => b.onclick = () => { trail.push({ id: b.dataset.fid, name: b.dataset.name }); show(); });
+  };
+  show();
+}
+
 /* ---------- ajustes ---------- */
 let installEvt = null;
 addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEvt = e; if (lastHash === 'ajustes') render(); });
@@ -1173,6 +1198,7 @@ const ACT = {
   },
   'sync-connect': () => sync.login(),
   'sync-now': () => { toast('Sincronizando…'); sync.run(); },
+  'sync-vault': () => vaultDialog(),
   'sync-off': async () => { if (!await ask('Desconectar do OneDrive? As notas continuam no cofre e os dados continuam neste aparelho.', 'Desconectar')) return; await sync.disconnect(); toast('Desconectado'); render(); },
   ctag: el => { VS[el.dataset.k].tag = el.dataset.t; render(); },
   ccat: el => { const V = VS[el.dataset.k], c = el.dataset.c; V.cat = c === '__grid' ? null : c; V.tag = ''; V.q = ''; V.sel = null; render(); },
