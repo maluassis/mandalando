@@ -3,7 +3,7 @@ cssclasses:
   - mandalando-painel
 ---
 ```dataviewjs
-// Painel do Mandalando: lê as notas que o app grava em Projetos/Crochê (projetos e inspirações).
+// Painel do Mandalando: lê as notas que o app grava em Projetos/Crochê (projetos, inspirações e receitas).
 const PASTA = "Projetos/Crochê", APP = "https://maluassis.github.io/mandalando/";
 const ROSA = "#C2456F", TURQ = "#3FB5B0";
 const raiz = dv.el("div", "", { cls: "mand" });
@@ -20,6 +20,7 @@ raiz.createEl("style", { text: `
 .mand .grade{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:12px}
 .mand .pc{border-radius:14px;overflow:hidden;background:var(--background-secondary);cursor:pointer;border:1px solid var(--background-modifier-border)}
 .mand .pc img,.mand .pc .ph{width:100%;aspect-ratio:4/3;object-fit:cover;display:block;background:color-mix(in srgb,var(--turq) 25%,var(--background-primary))}
+.mand .pc.rc img,.mand .pc.rc .ph{aspect-ratio:3/4;object-position:top}
 .mand .pc .tx{padding:8px 12px 12px} .mand .pc b{display:block} .mand .pc small{color:var(--text-muted)}
 .mand .barra{height:6px;border-radius:6px;background:var(--background-modifier-border);margin-top:6px;overflow:hidden} .mand .barra i{display:block;height:100%;background:var(--rosa)}
 .mand ul.sess{margin:0;padding-left:1.1em} .mand ul.sess li{margin:3px 0} .mand .nota{color:var(--text-muted)}
@@ -57,7 +58,7 @@ const semana = sessoes.filter(s => s.data >= ini7).sort((a, b) => b.data.localeC
 const ativos = projs.filter(p => ["em andamento", "pausado"].includes(String(p.status)));
 // cabeçalho
 const mb = raiz.createDiv({ cls: "mb" });
-const t = mb.createDiv(); t.createEl("h1", { text: "Mandalando" }); t.createEl("p", { text: "Crochê Track · projetos, diário e inspirações" });
+const t = mb.createDiv(); t.createEl("h1", { text: "Mandalando" }); t.createEl("p", { text: "Crochê Track · projetos, diário, inspirações e receitas" });
 const ac = mb.createDiv({ cls: "acoes" });
 const botao = (rot, fn, pri) => { const b = ac.createEl("button", { text: rot, cls: "mbtn" + (pri ? " pri" : "") }); b.addEventListener("click", fn); };
 botao("Abrir o app (contador)", () => window.open(APP), true);
@@ -100,18 +101,27 @@ else raiz.createEl("p", { text: "Nenhuma sessão nos últimos 7 dias.", cls: "no
 const insp = dv.pages(`"${PASTA}/inspirações"`).where(i => String(i.status || "") !== "arquivado").sort(i => i.file.ctime, "desc").array();
 raiz.createEl("h2", { text: "Inspirações" });
 const cartaoInsp = (g, i) => { const c = g.createDiv({ cls: "pc" }); c.addEventListener("click", () => abrir(i.file.path)); const u = img(i.imagem); if (u) c.createEl("img", { attr: { src: u, alt: "", referrerpolicy: "no-referrer" } }); else c.createDiv({ cls: "ph" }); const tx = c.createDiv({ cls: "tx" }); tx.createEl("b", { text: i.file.name }); if (i.etiquetas?.length) tx.createEl("small", { text: [].concat(i.etiquetas).join(" · ") }); };
-if (insp.length) {
-  // agrupadas por categoria (as com mais ideias primeiro; "Sem categoria" por último)
+// agrupa por categoria (as com mais itens primeiro; "Sem categoria" por último)
+const porCategoria = (lista, cartao) => {
   const grupos = new Map();
-  for (const i of insp) { const c = String(i.categoria || "").trim() || "Sem categoria"; if (!grupos.has(c)) grupos.set(c, []); grupos.get(c).push(i); }
+  for (const i of lista) { const c = String(i.categoria || "").trim() || "Sem categoria"; if (!grupos.has(c)) grupos.set(c, []); grupos.get(c).push(i); }
   const ordem = [...grupos.keys()].sort((a, b) => (a === "Sem categoria") - (b === "Sem categoria") || grupos.get(b).length - grupos.get(a).length || a.localeCompare(b, "pt-BR"));
   for (const c of ordem) {
-    const lista = grupos.get(c);
-    raiz.createEl("h3", { text: `${c} · ${lista.length}`, cls: "mcat" });
+    const l = grupos.get(c);
+    raiz.createEl("h3", { text: `${c} · ${l.length}`, cls: "mcat" });
     const g = raiz.createDiv({ cls: "grade" });
-    for (const i of lista.slice(0, 8)) cartaoInsp(g, i);
+    for (const i of l.slice(0, 8)) cartao(g, i);
   }
+};
+if (insp.length) {
+  porCategoria(insp, cartaoInsp);
 } else raiz.createEl("p", { text: "Nenhuma inspiração ainda.", cls: "nota" });
+// receitas (PDF): clique abre a nota, que mostra o PDF
+const rec = dv.pages(`"${PASTA}/receitas"`).where(r => String(r.status || "") !== "arquivado").sort(r => r.file.ctime, "desc").array();
+raiz.createEl("h2", { text: "Receitas" });
+const cartaoRec = (g, r) => { const c = g.createDiv({ cls: "pc rc" }); c.addEventListener("click", () => abrir(r.file.path)); const u = img(r.capa); if (u) c.createEl("img", { attr: { src: u, alt: "" } }); else c.createDiv({ cls: "ph" }); const tx = c.createDiv({ cls: "tx" }); tx.createEl("b", { text: r.file.name }); const info = [r.autoria, r.paginas ? `${r.paginas} ${r.paginas == 1 ? "página" : "páginas"}` : "", ...[].concat(r.etiquetas || [])].filter(Boolean).join(" · "); if (info) tx.createEl("small", { text: info }); };
+if (rec.length) porCategoria(rec, cartaoRec);
+else raiz.createEl("p", { text: "Nenhuma receita ainda. Adicione os PDFs pelo app.", cls: "nota" });
 cartoes("Planejados", projs.filter(p => String(p.status) === "planejado"), "Nada planejado.");
 cartoes("Finalizados", projs.filter(p => String(p.status) === "finalizado").sort((a, b) => ds(b.fim).localeCompare(ds(a.fim))), "Nenhum finalizado ainda.");
 ```
