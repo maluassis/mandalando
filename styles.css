@@ -316,3 +316,10 @@ dialog::backdrop{background:rgba(28,8,22,.6)}
 .phead .tlogo{width:48px;align-self:center}
 .phead:not(.nophoto) .tlogo{background:#fff}
 .flogo{width:44px;margin-left:auto;flex:none}
+
+/* tipografia: Comfortaa nos títulos, números e botões; Nunito no texto */
+:root{--head:Comfortaa,Nunito,system-ui,sans-serif}
+h1,h2,h3,legend,.brand,#splash p,.big,.stats b,.total b,.cmeta b,.week .wk b,.tbanner strong,.timer strong,.btn,.chip,.sess .day,.pcard h3,.mini b,.icard .t,.icard .ph{font-family:var(--head);font-weight:700}
+h1{letter-spacing:-.01em}
+.btn,.chip{letter-spacing:.01em}
+#splash small,.today .brand span{font-family:Nunito,system-ui,sans-serif}

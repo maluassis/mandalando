@@ -1,5 +1,5 @@
 // Service worker: deixa o app abrir sem internet.
-const V = 'croche-v8';
+const V = 'croche-v9';
 const ASSETS = ['./', 'index.html', 'styles.css', 'app.js', 'manifest.webmanifest', 'icons/favicon-64.png', 'icons/mandala.png', 'icons/icon-192.png', 'icons/icon-512.png'];
 
 self.addEventListener('install', e => { e.waitUntil(caches.open(V).then(c => c.addAll(ASSETS))); self.skipWaiting(); });
