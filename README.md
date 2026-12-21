@@ -1,4 +1,4 @@
-# Anel Mágico: diário de crochê (PWA)
+# Mandalando: Crochê Track (PWA)
 
 App pessoal para projetos de crochê: dados do projeto, contador de carreiras e pontos,
 cronômetro de sessões (diário), linhas e agulhas, receita, fotos e mural de inspirações.

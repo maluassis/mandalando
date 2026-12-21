@@ -1,5 +1,5 @@
-// Anel Mágico — diário de crochê (PWA pessoal). Dados ficam no próprio aparelho (IndexedDB).
-const APP_VERSION = '0.3.0';
+// Mandalando: Crochê Track — diário de crochê (PWA pessoal). Dados ficam no próprio aparelho (IndexedDB).
+const APP_VERSION = '0.4.0';
 
 /* ---------- utilidades ---------- */
 const $ = (s, r = document) => r.querySelector(s);
@@ -232,7 +232,7 @@ function vToday() {
     curHtml = `<div class="cont empty-cont"><div class="cbody"><h2>${S.projects.length ? 'Nenhum projeto em andamento' : 'Vamos começar?'}</h2><p class="cmeta">${S.projects.length ? 'Escolha um projeto ou comece um novo.' : 'Cadastre a peça que está nas suas agulhas agora.'}</p><a class="btn primary" href="#novo">Novo projeto</a></div></div>`;
   }
   return `<header class="today band">
-    <div class="ttxt"><p class="brand">Anel Mágico</p><h1>${greeting()}${name ? `, ${esc(name)}` : ''}!</h1>
+    <div class="ttxt"><p class="brand">Mandalando <span>· Crochê Track</span></p><h1>${greeting()}${name ? `, ${esc(name)}` : ''}!</h1>
     <p class="tsub">${active.length ? `${active.length} ${active.length === 1 ? 'projeto' : 'projetos'} nas agulhas` : 'Que tal começar algo novo?'}</p></div>
     ${mandalaSvg('spin')}
   </header>
@@ -529,7 +529,7 @@ function vSettings() {
       <p class="hint" id="usage" style="margin-top:12px">${S.projects.length} projetos · ${S.photos.length} fotos · ${S.insp.length} inspirações</p>
     </div>
     <div class="card"><h2>Apagar tudo</h2><p>Remove todos os projetos, fotos e inspirações deste aparelho.</p><button class="btn danger" data-act="wipe">Apagar todos os dados</button></div>
-    <p class="hint" style="margin-top:16px">Anel Mágico · versão ${APP_VERSION}</p>
+    <p class="hint" style="margin-top:16px">Mandalando: Crochê Track · versão ${APP_VERSION}</p>
   </section>`;
 }
 const blobToDataUrl = b => new Promise(r => { const fr = new FileReader(); fr.onload = () => r(fr.result); fr.readAsDataURL(b); });
@@ -544,10 +544,10 @@ async function exportBackup() {
   const photos = await Promise.all(S.photos.map(async f => ({ ...f, blob: f.blob ? await blobToDataUrl(f.blob) : null })));
   const insp = await Promise.all(S.insp.map(async i => ({ ...i, image: i.image ? await blobToDataUrl(i.image) : null })));
   const data = { app: 'diario-croche', version: 1, exportedAt: new Date().toISOString(), projects: S.projects, sessions: S.sessions, photos, insp };
-  const name = `anel-magico-backup-${today()}.json`;
+  const name = `mandalando-backup-${today()}.json`;
   const file = new File([JSON.stringify(data)], name, { type: 'application/json' });
   try {
-    if (navigator.canShare?.({ files: [file] })) { await navigator.share({ files: [file], title: 'Backup do Anel Mágico' }); return; }
+    if (navigator.canShare?.({ files: [file] })) { await navigator.share({ files: [file], title: 'Backup do Mandalando' }); return; }
   } catch (e) { if (e.name === 'AbortError') return; }
   const a = document.createElement('a');
   a.href = URL.createObjectURL(file); a.download = name; document.body.append(a); a.click(); a.remove();
