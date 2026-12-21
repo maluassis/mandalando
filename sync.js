@@ -1,6 +1,6 @@
 // Sincronização com o OneDrive: o app guarda cada projeto e cada inspiração como nota Markdown
 // dentro do cofre do Obsidian, e lê de volta o que for editado lá (ou em outro aparelho).
-import { projectToMd, projectFromMd, inspToMd, inspFromMd, recipeToMd, recipeFromMd, markCroche, fileName } from './md.js';
+import { projectToMd, projectFromMd, inspToMd, inspFromMd, recipeToMd, recipeFromMd, recipeParts, pdfKey, markCroche, fileName } from './md.js';
 
 export const MS_CLIENT_ID = '912ce7ca-0fa4-4772-a9f1-417599893f12';
 const AUTH = 'https://login.microsoftonline.com/consumers/oauth2/v2.0';
@@ -257,7 +257,7 @@ export function createSync(api) {
     else await uploadInspImage(rec);
     const text = key === 'projects'
       ? projectToMd(rec, kids('sessions', rec.id), kids('photos', rec.id).map(photoInfo), keep || m?.keep || {}, { recipeLink: recipeLink(rec.recipeId) })
-      : key === 'recipes' ? recipeToMd(rec, M['pdf:' + rec.id]?.vpath || '', M['thumb:' + rec.id]?.vpath || '', keep || m?.keep || {})
+      : key === 'recipes' ? recipeToMd(rec, pdfPaths(rec), M['thumb:' + rec.id]?.vpath || '', keep || m?.keep || {})
       : inspToMd(rec, M['img:' + rec.id]?.vpath || '', keep || m?.keep || {});
     const base = fileName(key === 'projects' ? rec.name : (rec.title || (key === 'recipes' ? 'Receita' : 'Inspiração')));
     let res;
@@ -277,16 +277,30 @@ export function createSync(api) {
 
   // nome da nota da receita, para o link [[…]] no projeto
   const recipeLink = rid => { const m = rid && map()[rid]; return m?.name ? `${cfg().folder}/receitas/${m.name.replace(/\.md$/i, '')}` : ''; };
+  const pdfPaths = r => recipeParts(r).map(pt => map()[pdfKey(r.id, pt.id)]?.vpath).filter(Boolean);
   const recipeFromLink = l => { if (!l) return ''; const b = l.split('/').pop().replace(/\.md$/i, ''); return Object.entries(map()).find(([, m]) => m.kind === 'recipes' && m.name?.replace(/\.md$/i, '') === b)?.[0] || ''; };
   async function applyRemote(key, id, rec, parsed, item) {
     let keepDirty = false;
     if (key === 'recipes') {
-      const cur = rec || { id, createdAt: Date.parse(item.createdDateTime) || Date.now(), pdf: null, thumb: null };
+      const cur = rec || { id, createdAt: Date.parse(item.createdDateTime) || Date.now(), thumb: null };
       const next = { ...cur, ...parsed.recipe, id };
-      const mp = map()['pdf:' + id], mt = map()['thumb:' + id];
-      if (parsed.pdf && (!mp || mp.vpath !== parsed.pdf)) { map()['pdf:' + id] = { vpath: parsed.pdf }; if (mp) next.pdf = null; else if (!cur.pdf) next.pdf = null; }
+      const mt = map()['thumb:' + id];
+      // partes: a nota manda na lista e na ordem; o que já está neste aparelho é reaproveitado pelo caminho do arquivo
+      const old = recipeParts(cur), M = map();
+      if (parsed.pdfs.length || old.length) {
+        const parts = parsed.pdfs.map((vp, k) => {
+          const hit = old.find(pt => M[pdfKey(id, pt.id)]?.vpath === vp);
+          if (hit) return hit;
+          const pid = k === 0 && !old.length ? 'p0' : 'p' + api.uid();
+          M[pdfKey(id, pid)] = { vpath: vp };
+          return { id: pid, name: vp.split('/').pop(), pdf: null, size: 0, pages: 0 };
+        });
+        for (const pt of old) if (!parts.includes(pt) && M[pdfKey(id, pt.id)]?.vpath) delete M[pdfKey(id, pt.id)];
+        // parte só deste aparelho (ainda não enviada): fica
+        for (const pt of old) if (!parts.includes(pt) && !M[pdfKey(id, pt.id)]?.vpath && pt.pdf) parts.push(pt);
+        next.parts = parts; delete next.pdf; delete next.pdfName; delete next.size;
+      }
       if (parsed.thumb && (!mt || mt.vpath !== parsed.thumb)) { map()['thumb:' + id] = { vpath: parsed.thumb }; next.thumb = null; }
-      if (!rec && !cur.pdf) next.pdf = null;
       await api.save('recipes', next, { remote: true });
       return keepDirty;
     }
@@ -391,10 +405,12 @@ export function createSync(api) {
   }
   async function uploadRecipeFiles(r) {
     const dir = dpath => dpath.slice(0, dpath.lastIndexOf('/'));
-    if (!map()['pdf:' + r.id]?.vpath && r.pdf) {
-      const dpath = `${root()}/receitas/pdf/${fileName((r.pdfName || r.title || 'receita').replace(/\.pdf$/i, ''))}.pdf`;
-      const res = await putFile(dpath, r.pdf, 'application/pdf');
-      map()['pdf:' + r.id] = { vpath: vpathOf(`${dir(dpath)}/${res?.name || dpath.split('/').pop()}`) };
+    for (const pt of recipeParts(r)) {
+      const k = pdfKey(r.id, pt.id);
+      if (map()[k]?.vpath || !pt.pdf) continue;
+      const dpath = `${root()}/receitas/pdf/${fileName((pt.name || r.title || 'receita').replace(/\.pdf$/i, ''))}.pdf`;
+      const res = await putFile(dpath, pt.pdf, 'application/pdf');
+      map()[k] = { vpath: vpathOf(`${dir(dpath)}/${res?.name || dpath.split('/').pop()}`) };
     }
     if (!map()['thumb:' + r.id]?.vpath && r.thumb) {
       const dpath = `${root()}/fotos/receitas/${r.id}.jpg`;
@@ -403,8 +419,10 @@ export function createSync(api) {
     }
   }
   // PDF de receita que veio de outro aparelho: só baixa quando for aberto
-  async function fetchRecipePdf(id) {
-    let vpath = map()['pdf:' + id]?.vpath;
+  async function fetchRecipePdf(id, partId) {
+    const r0 = S.recipes.find(r => r.id === id);
+    partId = partId || recipeParts(r0)[0]?.id || 'p0';
+    let vpath = map()[pdfKey(id, partId)]?.vpath;
     if (!vpath) throw new Error('esta receita não tem PDF no cofre');
     let meta;
     if (!vpath.includes('/')) { // link curto do Obsidian ([[arquivo.pdf]]): procura no cofre
@@ -414,7 +432,11 @@ export function createSync(api) {
     } else meta = await gjson(drivePath(dpathOf(vpath)));
     const blob = new Blob([await (await download(meta)).blob()], { type: 'application/pdf' });
     const cur = S.recipes.find(r => r.id === id);
-    if (cur) await api.save('recipes', { ...cur, pdf: blob, size: blob.size }, { remote: true, keepTime: true });
+    if (cur) {
+      const parts = recipeParts(cur).map(pt => pt.id === partId ? { ...pt, pdf: blob, size: blob.size } : pt);
+      const next = { ...cur, parts }; delete next.pdf; delete next.pdfName; delete next.size;
+      await api.save('recipes', next, { remote: true, keepTime: true });
+    }
     return blob;
   }
   // navegar no OneDrive para importar PDFs
@@ -452,12 +474,16 @@ export function createSync(api) {
   }
 
   /* ---------- exclusões: a nota fica no cofre como "arquivado" ---------- */
+  function movePart(fromRid, fromPid, toRid, toPid) {
+    const a = pdfKey(fromRid, fromPid), b = pdfKey(toRid, toPid);
+    if (map()[a]) { map()[b] = map()[a]; delete map()[a]; saveMap(); }
+  }
   function onDelete(key, rec) {
     const m = map()[rec.id];
     if (!m?.itemId) { delete map()[rec.id]; return; }
     const tombs = (S.meta.synctombs ??= { id: 'synctombs', list: [] }).list;
-    tombs.push({ key, id: rec.id, itemId: m.itemId, snapshot: key === 'projects' ? { rec: { ...rec, deleted: true }, sessions: kids('sessions', rec.id), photos: kids('photos', rec.id).map(photoInfo) } : { rec: { ...rec, deleted: true, image: null, pdf: null, thumb: null } }, keep: m.keep,
-      img: map()['img:' + rec.id]?.vpath || '', pdf: map()['pdf:' + rec.id]?.vpath || '', thumb: map()['thumb:' + rec.id]?.vpath || '' });
+    tombs.push({ key, id: rec.id, itemId: m.itemId, snapshot: key === 'projects' ? { rec: { ...rec, deleted: true }, sessions: kids('sessions', rec.id), photos: kids('photos', rec.id).map(photoInfo) } : { rec: { ...rec, deleted: true, image: null, pdf: null, parts: null, thumb: null } }, keep: m.keep,
+      img: map()['img:' + rec.id]?.vpath || '', pdf: key === 'recipes' ? pdfPaths(rec) : '', thumb: map()['thumb:' + rec.id]?.vpath || '' });
     delete map()[rec.id];
     api.setMeta('synctombs', { list: tombs });
     schedule(1500);
@@ -586,5 +612,5 @@ export function createSync(api) {
     setInterval(() => { if (!document.hidden) schedule(100); }, 90 * 1000);
   }
 
-  return { handleRedirect, start, schedule, run, login, disconnect, onDelete, onSession, settingsCard, saveSettings, banner, setVault, vault: () => cfg().vault, connected, configured, fetchMissingBlobs, fetchRecipePdf, browse, downloadItem, _state: state };
+  return { handleRedirect, start, schedule, run, login, disconnect, onDelete, onSession, settingsCard, saveSettings, banner, setVault, vault: () => cfg().vault, connected, configured, fetchMissingBlobs, fetchRecipePdf, movePart, browse, downloadItem, _state: state };
 }

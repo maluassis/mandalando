@@ -1,7 +1,8 @@
 // Mandalando: Crochê Track — diário de crochê (PWA pessoal). Dados ficam no próprio aparelho (IndexedDB).
 import { createSync } from './sync.js';
 import { pdfInfo, openReader } from './reader.js';
-const APP_VERSION = '0.9.5';
+import { recipeParts, pdfKey } from './md.js';
+const APP_VERSION = '0.10.0';
 
 /* ---------- utilidades ---------- */
 const $ = (s, r = document) => r.querySelector(s);
@@ -177,7 +178,7 @@ let lastHash = null, homeFilter = null;
 function render() {
   const h = location.hash.slice(1) || 'inicio';
   const rm = h.match(/^ler-([a-z0-9]+)(?:-([a-z0-9]+))?$/);
-  if (RD && (!rm || rm[1] !== RD.rid)) closeReader();
+  if (RD && (!rm || rm[1] !== RD.rid || (rm[2] || '') !== RD.pidArg)) closeReader();
   if (rm && RD && $('#rcount')) { lastHash = h; $('#rcount').innerHTML = readerBar(recipe(rm[1]), readerProject(rm[1], rm[2])); return; }
   const changed = h !== lastHash; lastHash = h;
   let sec = 'inicio', html;
@@ -203,7 +204,7 @@ function render() {
   $('#navCounter').href = last && proj(last) ? `#p-${last}-contador` : '#projetos';
   for (const a of $$('#nav a')) a.toggleAttribute('aria-current', a.dataset.sec === sec) && a.setAttribute('aria-current', 'page');
   if (changed) window.scrollTo(0, 0);
-  if (rm) mountReader(rm[1]);
+  if (rm) mountReader(rm[1], rm[2]);
   afterRender();
 }
 addEventListener('hashchange', render);
@@ -528,7 +529,7 @@ const COL = {
     text: r => [r.title, r.author, r.note, ...(r.tags || [])].join(' '),
     empty: 'Adicione os PDFs das suas receitas. No Samsung Notes, use Compartilhar → Arquivo PDF e escolha o Mandalando.', listCls: 'rgrid',
     card: (r, attrs) => `<button class="rcard" ${attrs}>${r.thumb ? `<img src="${imgUrl(r, 'thumb')}" alt="" loading="lazy">` : `<div class="ph" style="--c:${palColor(r.id)}">${esc(r.title || 'Receita')}</div>`}
-      <div class="t"><b>${esc(r.title || 'Sem título')}</b><small>${esc([r.author, r.pages && `${r.pages} ${r.pages === 1 ? 'página' : 'páginas'}`].filter(Boolean).join(' · '))}</small></div></button>`,
+      <div class="t"><b>${esc(r.title || 'Sem título')}</b><small>${esc([r.author, recipeParts(r).length > 1 ? `${recipeParts(r).length} partes` : r.pages && `${r.pages} ${r.pages === 1 ? 'página' : 'páginas'}`].filter(Boolean).join(' · '))}</small></div></button>`,
     open: 'ropen',
   },
 };
@@ -574,7 +575,7 @@ function collCards(k) {
 }
 const selBar = k => { const n = VS[k].sel.size; return `<div class="selbar" id="selbar"><b>${n} ${n === 1 ? 'selecionada' : 'selecionadas'}</b>
   <button class="btn small" data-act="cselall" data-k="${k}">Todas</button><button class="btn small primary" data-act="cmove" data-k="${k}" ${n ? '' : 'disabled'}>Mover…</button>
-  <button class="btn small danger" data-act="cdelsel" data-k="${k}" ${n ? '' : 'disabled'}>Excluir</button></div>`; };
+  ${k === 'recipes' ? `<button class="btn small" data-act="cjoin" ${n > 1 ? '' : 'disabled'}>Juntar</button>` : ''}<button class="btn small danger" data-act="cdelsel" data-k="${k}" ${n ? '' : 'disabled'}>Excluir</button></div>`; };
 function refreshList(k) {
   if (lastHash !== COL[k].route) return;
   const l = $('#clist'); if (l) l.innerHTML = collCards(k); else render();
@@ -784,11 +785,67 @@ async function addPdfs(files, opts = {}) {
     const V = VS.recipes;
     const m = info.meta || {}, fileT = pdfTitle(f.name), link = opts.link || m.link || '';
     const r = { id: uid(), createdAt: Date.now(), title: opts.title || (genericName(fileT) && m.title ? m.title : fileT), author: m.author || '', source: opts.source || (link ? guessSource(link) : ''), link,
-      category: opts.category ?? (V.cat && V.cat !== '*' ? V.cat : ''), tags: m.keywords || [], note: m.subject || '', pdfMeta: m, pdf: new Blob([f], { type: 'application/pdf' }), pdfName: f.name || 'receita.pdf', size: f.size, pages: info.pages, thumb: info.thumb };
+      category: opts.category ?? (V.cat && V.cat !== '*' ? V.cat : ''), tags: m.keywords || [], note: m.subject || '', pdfMeta: m, parts: [{ id: 'p0', name: f.name || 'receita.pdf', pdf: new Blob([f], { type: 'application/pdf' }), size: f.size, pages: info.pages }], pages: info.pages, thumb: info.thumb };
     await save('recipes', r); added.push(r);
   }
   navigator.storage?.persist?.().catch(() => {});
   return added;
+}
+// partes: helpers
+const partLabel = (pt, k) => pdfTitle(pt.name || `Parte ${k + 1}`);
+const partsSize = r => recipeParts(r).reduce((a, pt) => a + (pt.size || 0), 0);
+function withParts(r, parts) {
+  const n = { ...r, parts }; delete n.pdf; delete n.pdfName; delete n.size;
+  if (parts.every(pt => pt.pages)) n.pages = parts.reduce((a, pt) => a + pt.pages, 0);
+  return n;
+}
+async function addParts(rid, files) {
+  let r = recipe(rid); if (!r) return;
+  const parts = [...recipeParts(r)]; let n = 0;
+  for (const f of files) {
+    if (!(f.type === 'application/pdf' || /\.pdf$/i.test(f.name || ''))) { toast(`${f.name || 'Arquivo'} não é PDF`); continue; }
+    let info; try { info = await pdfInfo(f); } catch { toast(`Não consegui abrir ${f.name || 'o PDF'}`); continue; }
+    parts.push({ id: 'p' + uid(), name: f.name || 'parte.pdf', pdf: new Blob([f], { type: 'application/pdf' }), size: f.size, pages: info.pages }); n++;
+    if (!r.thumb) r = { ...r, thumb: info.thumb };
+  }
+  if (!n) return;
+  await save('recipes', withParts(recipe(rid) ? { ...recipe(rid), thumb: recipe(rid).thumb || r.thumb } : r, parts));
+  toast(n === 1 ? 'Parte adicionada' : `${n} partes adicionadas`); render();
+}
+// ordem "natural": Parte 2 antes de Parte 10
+const natCmp = (a, b) => a.localeCompare(b, 'pt-BR', { numeric: true, sensitivity: 'base' });
+function joinDialog(ids) {
+  let order = ids.map(recipe).filter(Boolean).sort((a, b) => natCmp(a.title || '', b.title || ''));
+  const prefix = (() => { const t = order.map(r => r.title || ''); let p = t[0] || ''; for (const x of t) while (p && !x.startsWith(p)) p = p.slice(0, -1); return p.replace(/[\s\-–—:·,(]*(parte|part|pt\.?|cap[ií]tulo|semana|week|dia|day)?\s*\d*\s*$/i, '').trim(); })();
+  const list = () => order.map((r, k) => `<div class="rpart"><span class="rpn">${k + 1}</span><b>${esc(r.title || 'Receita')}</b>
+    <button type="button" class="icon-btn mini" data-jm="${k}" data-d="-1" aria-label="Subir" ${k ? '' : 'disabled'}>↑</button><button type="button" class="icon-btn mini" data-jm="${k}" data-d="1" aria-label="Descer" ${k < order.length - 1 ? '' : 'disabled'}>↓</button></div>`).join('');
+  openDlg(`<form class="dform" id="joinform"><h2>Juntar numa receita</h2><p class="muted">Os ${order.length} PDFs viram as partes de uma receita só, nesta ordem. Os projetos ligados a eles passam para a receita nova.</p>
+    <label class="f">Nome da receita<input name="title" id="j-title" value="${esc(prefix || order[0]?.title || '')}" required></label>
+    <div class="rparts" id="j-list">${list()}</div>
+    <div class="actions end"><button type="button" class="btn ghost" data-close>Cancelar</button><button class="btn primary">Juntar</button></div></form>`,
+    async fd => {
+      const keep = order[0], parts = [], tags = new Set(), notes = [];
+      for (const r of order) {
+        for (const pt of recipeParts(r)) {
+          if (r === keep) { parts.push(pt); continue; }
+          const nid = 'p' + uid(); parts.push({ ...pt, id: nid });
+          sync.movePart(r.id, pt.id, keep.id, nid);
+        }
+        (r.tags || []).forEach(t => tags.add(t)); if (r.note && r !== keep) notes.push(r.note);
+      }
+      const merged = withParts({ ...keep, title: fd.get('title').trim() || keep.title, tags: [...tags], category: keep.category || order.find(r => r.category)?.category || '',
+        author: keep.author || order.find(r => r.author)?.author || '', link: keep.link || order.find(r => r.link)?.link || '', note: [keep.note, ...notes].filter(Boolean).join('\n\n') }, parts);
+      await save('recipes', merged);
+      for (const r of order.slice(1)) {
+        for (const pj of S.projects.filter(x => x.recipeId === r.id)) await save('projects', { ...pj, recipeId: keep.id });
+        sync.onDelete('recipes', { ...r, parts: [] }); await removeRec('recipes', r.id, { remote: true });
+      }
+      VS.recipes.sel = null; toast('Receitas juntadas'); go(`#rec-${keep.id}`);
+    });
+  $('#j-list').onclick = e => {
+    const b = e.target.closest('[data-jm]'); if (!b) return;
+    const k = +b.dataset.jm, j = k + +b.dataset.d; [order[k], order[j]] = [order[j], order[k]]; $('#j-list').innerHTML = list();
+  };
 }
 async function afterAdd(added) {
   if (!added.length) return;
@@ -800,7 +857,8 @@ function vRecipe(id) {
   if (!r) return `<section class="band empty"><h2>Receita não encontrada</h2><a class="btn" href="#receitas">Voltar</a></section>`;
   const projs = S.projects.filter(p => p.recipeId === id);
   const link = safeUrl(r.link);
-  const meta = [r.author && `por ${r.author}`, r.source, r.pages && `${r.pages} ${r.pages === 1 ? 'página' : 'páginas'}`, r.size && fmtSize(r.size)].filter(Boolean);
+  const parts = recipeParts(r), np = parts.length;
+  const meta = [r.author && `por ${r.author}`, r.source, np > 1 && `${np} partes`, r.pages && `${r.pages} ${r.pages === 1 ? 'página' : 'páginas'}`, partsSize(r) && fmtSize(partsSize(r))].filter(Boolean);
   return `<header class="sethead band"><h1>Receita</h1>${mandalaSvg('spin')}</header>
   <section class="band rdetail">
     <a class="chip" href="#receitas">‹ Receitas</a>
@@ -809,12 +867,15 @@ function vRecipe(id) {
         ${meta.length ? `<p class="muted">${esc(meta.join(' · '))}</p>` : ''}
         ${r.tags?.length ? `<div class="tags">${r.tags.map(t => `<span class="tag">${esc(t)}</span>`).join('')}</div>` : ''}
         ${link ? `<p><a class="extlink" href="${esc(link)}" target="_blank" rel="noopener" title="${esc(link)}">${esc(linkLabel(link))} ↗</a></p>` : ''}
-        ${!r.pdf ? '<p class="hint">O PDF está no OneDrive. Ele é baixado quando você abrir a receita.</p>' : ''}
+        ${parts.some(pt => !pt.pdf) ? `<p class="hint">${np > 1 ? 'Algumas partes estão' : 'O PDF está'} no OneDrive. ${np > 1 ? 'Cada parte é baixada' : 'Ele é baixado'} quando você abrir.</p>` : ''}
       </div></div>
     <div class="actions"><a class="btn primary" href="#ler-${id}">Ler receita</a><button class="btn" data-act="rproj" data-id="${id}">Começar projeto com esta receita</button></div>
+    ${np > 1 ? `<div class="card"><h2>Partes · ${np}</h2><div class="rparts">${parts.map((pt, k) => `<div class="rpart"><span class="rpn">${k + 1}</span><button class="rplink" data-act="rpart" data-id="${id}" data-part="${pt.id}"><b>${esc(partLabel(pt, k))}</b>${pt.pages ? `<small>${pt.pages} ${pt.pages === 1 ? 'página' : 'páginas'} · ler</small>` : '<small>ler</small>'}</button>
+      <button class="icon-btn mini" data-act="rpmove" data-id="${id}" data-k="${k}" data-d="-1" aria-label="Subir" ${k ? '' : 'disabled'}>↑</button><button class="icon-btn mini" data-act="rpmove" data-id="${id}" data-k="${k}" data-d="1" aria-label="Descer" ${k < np - 1 ? '' : 'disabled'}>↓</button>
+      <button class="icon-btn mini" data-act="rpdel" data-id="${id}" data-part="${pt.id}" aria-label="Tirar esta parte">✕</button></div>`).join('')}</div></div>` : ''}
     ${projs.length ? `<div class="card"><h2>Projetos com esta receita</h2>${projs.map(p => `<div class="rprow"><a href="#p-${p.id}">${esc(p.name)}</a><span class="pill ${p.status}">${STATUS[p.status] || ''}</span><a class="btn small" href="#ler-${id}-${p.id}">Ler com o contador</a></div>`).join('')}</div>` : ''}
     ${r.note ? `<div class="card"><h2>Notas</h2><p class="notes">${esc(r.note)}</p></div>` : ''}
-    <div class="actions"><button class="btn small" data-act="redit" data-id="${id}">Editar</button><button class="btn small danger" data-act="rdel" data-id="${id}">Excluir</button></div>
+    <div class="actions"><button class="btn small" data-act="redit" data-id="${id}">Editar</button><label class="btn small upl">+ Adicionar parte<input type="file" accept="application/pdf,.pdf" multiple data-addpart="${id}"></label><button class="btn small danger" data-act="rdel" data-id="${id}">Excluir</button></div>
   </section>`;
 }
 function recipeForm(r, fresh = false) {
@@ -827,7 +888,7 @@ function recipeForm(r, fresh = false) {
     <label class="f">Origem<select name="source" id="r-source"><option value="">—</option>${SOURCES.map(x => `<option ${x === r.source ? 'selected' : ''}>${x}</option>`).join('')}</select></label></div>
     <label class="f">Link<input type="url" name="link" id="r-link" value="${esc(r.link)}" placeholder="https://"></label>
     <label class="f">Notas<textarea name="note" id="r-note" placeholder="Tamanho, alterações, onde comprou…">${esc(r.note)}</textarea></label>
-    <div class="pdfmeta" id="r-pdfmeta">${!fresh && (r.pdf || r.pdfMeta) ? '<button type="button" class="btn small ghost" id="r-readmeta">Buscar dados no PDF</button>' : ''}</div>
+    <div class="pdfmeta" id="r-pdfmeta">${!fresh && (recipeParts(r).length || r.pdfMeta) ? '<button type="button" class="btn small ghost" id="r-readmeta">Buscar dados no PDF</button>' : ''}</div>
     <div class="actions end"><button type="button" class="btn ghost" data-close>${fresh ? 'Depois' : 'Cancelar'}</button><button class="btn primary">Salvar</button></div></form>`,
     async fd => {
       if (newCatMissing(fd)) return false;
@@ -859,7 +920,8 @@ function recipeForm(r, fresh = false) {
     let m = (recipe(r.id) || r).pdfMeta;
     try {
       if (!m) {
-        const blob = (recipe(r.id) || r).pdf || (sync.connected() ? await sync.fetchRecipePdf(r.id) : null);
+        const first = recipeParts(recipe(r.id) || r)[0];
+        const blob = first?.pdf || (first && sync.connected() ? await sync.fetchRecipePdf(r.id, first.id) : null);
         if (!blob) throw new Error('o PDF ainda não foi baixado');
         m = (await pdfInfo(blob)).meta;
         const cur = recipe(r.id); if (cur) save('recipes', { ...cur, pdfMeta: m }, { keepTime: true, remote: true });
@@ -871,18 +933,29 @@ function recipeForm(r, fresh = false) {
 }
 
 /* ---------- leitor ---------- */
-let RD = null; // leitor aberto: { rid, inst, wakeBefore }
-const rdState = rid => S.meta['rd:' + rid]?.st || {};
+let RD = null; // leitor aberto: { rid, pid, key, part, inst, wakeBefore }
+let RD_PART = null; // parte pedida na página da receita ("Ler")
+// a posição, o zoom e a régua ficam guardados por projeto (e por parte): dois projetos com a mesma receita não se misturam
 const readerProject = (rid, pid) => proj(pid) || S.projects.filter(p => p.recipeId === rid && p.status !== 'finalizado').sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0))[0] || null;
+const rdKey = (rid, p) => p ? `rd:${rid}:${p.id}` : `rd:${rid}`;
+function rdState(rid, p) {
+  let st = S.meta[rdKey(rid, p)]?.st;
+  if (!st && p && S.meta['rd:' + rid]?.st && !S.meta['rd:' + rid].st.pos) st = S.meta['rd:' + rid].st; // posição salva antes da 0.10
+  if (st && !st.pos) return { part: recipeParts(recipe(rid))[0]?.id, pos: { [recipeParts(recipe(rid))[0]?.id]: st } }; // formato antigo
+  return st || { part: null, pos: {} };
+}
 function vReader(rid, pid) {
   const r = recipe(rid);
   if (!r) return `<section class="band empty"><h2>Receita não encontrada</h2><a class="btn" href="#receitas">Voltar</a></section>`;
-  const p = readerProject(rid, pid);
+  const p = readerProject(rid, pid), parts = recipeParts(r), st = rdState(rid, p);
+  const cur = parts.find(pt => pt.id === (RD_PART || st.part)) || parts[0];
   return `<div class="reader">
     <div class="rbar"><a class="icon-btn" href="${p && pid ? `#p-${p.id}-contador` : `#rec-${rid}`}" aria-label="Fechar a receita">‹</a><b class="rtitle">${esc(r.title || 'Receita')}</b>
       <button class="icon-btn" data-act="rzoom" data-f="0.8" aria-label="Diminuir">−</button><button class="icon-btn" data-act="rzoom" data-f="1.25" aria-label="Aumentar">+</button>
-      <button class="btn small rtog" data-act="rruler" aria-pressed="${!!rdState(rid).ruler?.on}">Régua</button></div>
-    <div class="rdroot" id="rdroot"><p class="rdmsg">${r.pdf ? 'Abrindo a receita…' : 'Baixando a receita do OneDrive…'}</p></div>
+      <button class="btn small rtog" data-act="rruler" aria-pressed="${!!st.pos?.[cur?.id]?.ruler?.on}">Régua</button></div>
+    ${parts.length > 1 ? `<div class="rpbar"><select id="rdpart" aria-label="Parte da receita">${parts.map((pt, k) => `<option value="${pt.id}" ${pt === cur ? 'selected' : ''}>Parte ${k + 1} de ${parts.length} · ${esc(partLabel(pt, k))}</option>`).join('')}</select></div>` : ''}
+    <div class="rdroot" id="rdroot"><p class="rdmsg">${cur?.pdf ? 'Abrindo a receita…' : 'Baixando a receita do OneDrive…'}</p></div>
+    <button class="btn primary rdnext hidden" id="rdnext" data-act="rnext">Próxima parte ›</button>
     <div class="rcount" id="rcount">${readerBar(r, p)}</div></div>`;
 }
 function readerBar(r, p) {
@@ -891,30 +964,53 @@ function readerBar(r, p) {
   const c = counters(p), t = S.meta.timer;
   const timer = t && t.projectId === p.id ? `<button class="btn small plum" data-act="tstop" aria-label="Encerrar a sessão">■ <span class="tclock">${clock(Date.now() - t.startedAt)}</span></button>`
     : t ? '' : `<button class="btn small" data-act="tstart" data-pid="${p.id}">▶ Sessão</button>`;
-  return `<div class="rcb"><div class="rcn"><small>${esc(p.name)}</small><span>Carreira <b id="v-rows">${c.rows}</b>${c.rowGoal ? ` de ${c.rowGoal}` : ''}</span></div>${timer}<span class="sp"></span>
+  const others = S.projects.filter(x => x.recipeId === r.id && (x.status !== 'finalizado' || x.id === p.id));
+  const name = others.length > 1 ? `<select class="rcsel" id="rdproj" data-rid="${r.id}" aria-label="Projeto">${others.map(x => `<option value="${x.id}" ${x.id === p.id ? 'selected' : ''}>${esc(x.name)}</option>`).join('')}</select>` : `<small>${esc(p.name)}</small>`;
+  return `<div class="rcb"><div class="rcn">${name}<span>Carreira <b id="v-rows">${c.rows}</b>${c.rowGoal ? ` de ${c.rowGoal}` : ''}</span></div>${timer}<span class="sp"></span>
     <button class="rcbtn" data-act="cnt" data-k="rows" data-d="-1" data-pid="${p.id}" aria-label="Diminuir carreira">−</button>
     <button class="rcbtn plus" data-act="cnt" data-k="rows" data-d="1" data-pid="${p.id}" aria-label="Aumentar carreira">+</button></div>`;
 }
-async function mountReader(rid) {
-  const r = recipe(rid); if (!r || RD?.rid === rid) return;
+async function mountReader(rid, pid) {
+  const r = recipe(rid); if (!r || (RD?.rid === rid && RD.pidArg === (pid || ''))) return;
   closeReader();
-  const me = RD = { rid, inst: null, wakeBefore: !!wakeLock };
+  const p = readerProject(rid, pid), parts = recipeParts(r), st = rdState(rid, p);
+  const part = parts.find(pt => pt.id === (RD_PART || st.part)) || parts[0];
+  RD_PART = null;
+  const me = RD = { rid, p, pidArg: pid || '', key: rdKey(rid, p), part: part?.id, inst: null, wakeBefore: !!wakeLock };
   document.body.classList.add('reading');
   if (!wakeLock) setWake(true, true);
-  const msg = t => { const el = $('#rdroot'); if (el && RD === me) el.innerHTML = `<p class="rdmsg">${t}</p>`; };
-  let blob = r.pdf;
+  if (!part) return readerMsg(me, 'Esta receita não tem PDF.');
+  await openPart(me, part.id);
+}
+const readerMsg = (me, t) => { const el = $('#rdroot'); if (el && RD === me) el.innerHTML = `<p class="rdmsg">${t}</p>`; };
+async function openPart(me, partId) {
+  const r = recipe(me.rid), parts = recipeParts(r), k = parts.findIndex(pt => pt.id === partId), part = parts[k];
+  if (!part) return;
+  me.inst?.destroy(); me.inst = null; me.part = partId;
+  $('#rdnext')?.classList.add('hidden');
+  const sel = $('#rdpart'); if (sel) sel.value = partId;
+  readerMsg(me, part.pdf ? 'Abrindo a receita…' : 'Baixando a receita do OneDrive…');
+  let blob = part.pdf;
   if (!blob) {
-    if (!sync.connected()) return msg('O PDF desta receita está no OneDrive. Conecte o OneDrive em Ajustes para baixar.');
-    try { blob = await sync.fetchRecipePdf(rid); } catch (e) { return msg('Não consegui baixar o PDF agora: ' + esc(e.message)); }
+    if (!sync.connected()) return readerMsg(me, 'O PDF desta receita está no OneDrive. Conecte o OneDrive em Ajustes para baixar.');
+    try { blob = await sync.fetchRecipePdf(me.rid, partId); } catch (e) { return readerMsg(me, 'Não consegui baixar o PDF agora: ' + esc(e.message)); }
   }
-  if (RD !== me) return;
+  if (RD !== me || me.part !== partId) return;
+  const save1 = s => { const cur = rdState(me.rid, me.p); setMeta(me.key, { st: { ...cur, part: partId, pos: { ...cur.pos, [partId]: s } } }); };
+  const nextBtn = s => { const b = $('#rdnext'); if (b && me.inst) b.classList.toggle('hidden', !(k < parts.length - 1 && s.page >= me.inst.pages - 1 && (me.inst.pages === 1 || s.frac > 0.2))); };
   let inst;
-  try { inst = await openReader($('#rdroot'), blob, rdState(rid), st => setMeta('rd:' + rid, { st })); }
-  catch (e) { return msg('Não consegui abrir este PDF: ' + esc(e.message)); }
-  if (RD !== me) { inst.destroy(); return; }
+  try { inst = await openReader($('#rdroot'), blob, rdState(me.rid, me.p).pos?.[partId] || {}, s => { save1(s); nextBtn(s); }); }
+  catch (e) { return readerMsg(me, 'Não consegui abrir este PDF: ' + esc(e.message)); }
+  if (RD !== me || me.part !== partId) { inst.destroy(); return; }
   me.inst = inst;
+  setMeta(me.key, { st: { ...rdState(me.rid, me.p), part: partId } });
   $('[data-act=rruler]')?.setAttribute('aria-pressed', inst.state.ruler.on);
-  if (!r.thumb || !r.pages) pdfInfo(blob).then(info => { const cur = recipe(rid); if (cur) save('recipes', { ...cur, thumb: cur.thumb || info.thumb, pages: info.pages }, { keepTime: true, remote: true }); }).catch(() => {});
+  nextBtn(inst.state);
+  if (!part.pages || (k === 0 && !r.thumb)) pdfInfo(blob).then(info => {
+    const cur = recipe(me.rid); if (!cur) return;
+    const ps = recipeParts(cur).map(pt => pt.id === partId ? { ...pt, pages: info.pages } : pt);
+    save('recipes', { ...withParts(cur, ps), thumb: cur.thumb || (k === 0 ? info.thumb : null) }, { keepTime: true, remote: true });
+  }).catch(() => {});
 }
 function closeReader() {
   if (!RD) return;
@@ -1022,7 +1118,7 @@ async function exportBackup() {
   toast('Preparando backup…');
   const photos = await Promise.all(S.photos.map(async f => ({ ...f, blob: f.blob ? await blobToDataUrl(f.blob) : null })));
   const insp = await Promise.all(S.insp.map(async i => ({ ...i, image: i.image ? await blobToDataUrl(i.image) : null })));
-  const recipes = await Promise.all(S.recipes.map(async r => ({ ...r, pdf: r.pdf ? await blobToDataUrl(r.pdf) : null, thumb: r.thumb ? await blobToDataUrl(r.thumb) : null })));
+  const recipes = await Promise.all(S.recipes.map(async r => { const n = withParts(r, await Promise.all(recipeParts(r).map(async pt => ({ ...pt, pdf: pt.pdf ? await blobToDataUrl(pt.pdf) : null })))); return { ...n, thumb: r.thumb ? await blobToDataUrl(r.thumb) : null }; }));
   const data = { app: 'diario-croche', version: 2, exportedAt: new Date().toISOString(), projects: S.projects, sessions: S.sessions, photos, insp, recipes };
   const name = `mandalando-backup-${today()}.json`;
   const file = new File([JSON.stringify(data)], name, { type: 'application/json' });
@@ -1042,7 +1138,7 @@ async function importBackup(file) {
     for (const s of d.sessions) await save('sessions', s);
     for (const f of d.photos) await save('photos', { ...f, blob: f.blob ? dataUrlToBlob(f.blob) : null });
     for (const i of d.insp) await save('insp', { ...i, image: i.image ? dataUrlToBlob(i.image) : null });
-    for (const r of d.recipes || []) await save('recipes', { ...r, pdf: r.pdf ? dataUrlToBlob(r.pdf) : null, thumb: r.thumb ? dataUrlToBlob(r.thumb) : null });
+    for (const r of d.recipes || []) await save('recipes', { ...withParts(r, recipeParts(r).map(pt => ({ ...pt, pdf: typeof pt.pdf === 'string' ? dataUrlToBlob(pt.pdf) : null }))), thumb: r.thumb ? dataUrlToBlob(r.thumb) : null });
     toast('Backup restaurado'); render();
   } catch (e) { toast('Não deu para restaurar: ' + e.message); }
 }
@@ -1181,6 +1277,16 @@ const ACT = {
     await save('projects', p); toast('Projeto criado com a receita'); go(`#editar-${id}`);
   },
   rzoom: el => RD?.inst?.zoomBy(+el.dataset.f),
+  rpart: el => { RD_PART = el.dataset.part; go(`#ler-${el.dataset.id}`); },
+  rnext: () => { if (!RD) return; const ps = recipeParts(recipe(RD.rid)), k = ps.findIndex(pt => pt.id === RD.part); if (ps[k + 1]) openPart(RD, ps[k + 1].id); },
+  rpmove: async el => { const r = recipe(el.dataset.id); if (!r) return; const ps = [...recipeParts(r)], k = +el.dataset.k, j = k + +el.dataset.d; if (!ps[j]) return; [ps[k], ps[j]] = [ps[j], ps[k]]; await save('recipes', withParts(r, ps)); render(); },
+  rpdel: async el => {
+    const r = recipe(el.dataset.id); if (!r) return; const ps = recipeParts(r), pt = ps.find(x => x.id === el.dataset.part);
+    if (!pt || ps.length < 2) return;
+    if (!await ask(`Tirar a parte “${partLabel(pt, ps.indexOf(pt))}” desta receita?${sync.connected() ? ' O arquivo continua no OneDrive.' : ''}`, 'Tirar')) return;
+    await save('recipes', withParts(r, ps.filter(x => x !== pt))); toast('Parte tirada'); render();
+  },
+  cjoin: () => { const ids = [...(VS.recipes.sel || [])]; if (ids.length > 1) joinDialog(ids); },
   rruler: el => { if (!RD?.inst) return; const on = !RD.inst.state.ruler.on; RD.inst.setRuler(on); el.setAttribute('aria-pressed', on); if (on) toast('Arraste a régua até a linha. A alça embaixo muda a altura.'); },
   rstep: el => { if (!RD?.inst) return; if (!RD.inst.state.ruler.on) { RD.inst.setRuler(true); $('[data-act=rruler]')?.setAttribute('aria-pressed', true); } RD.inst.rulerStep(+el.dataset.d); },
   odimport: () => odImportDialog(),
@@ -1258,6 +1364,9 @@ document.addEventListener('change', async e => {
     const p = proj(pid); if (p) await save('projects', p);
     toast('Fotos adicionadas'); render();
   } else if (t.id === 'importIn' && t.files[0]) importBackup(t.files[0]);
+  else if (t.id === 'rdpart' && RD) openPart(RD, t.value);
+  else if (t.id === 'rdproj') go(`#ler-${t.dataset.rid}-${t.value}`);
+  else if (t.dataset.addpart && t.files.length) { const files = [...t.files]; t.value = ''; await addParts(t.dataset.addpart, files); }
   else if (t.id === 'pdfIn' && t.files.length) { const files = [...t.files]; t.value = ''; afterAdd(await addPdfs(files)); }
   else if (t.id === 'autoReset') { const p = proj(lastHash.match(/^p-([a-z0-9]+)/)?.[1]); if (p) { counters(p).autoReset = t.checked; save('projects', p); } }
   else if (t.id === 'wake') setWake(t.checked);

@@ -231,31 +231,43 @@ export function markCroche(text) {
 }
 
 /* ---------- receita (PDF) ---------- */
-export function recipeToMd(r, pdfPath, thumbPath, keep = {}) {
+// Uma receita pode ter várias partes (vários PDFs, em ordem). Registros antigos guardavam um PDF só em r.pdf.
+export function recipeParts(r) {
+  if (Array.isArray(r?.parts) && r.parts.length) return r.parts;
+  return r && (r.pdf || r.pdfName || r.size) ? [{ id: 'p0', name: r.pdfName || '', pdf: r.pdf || null, size: r.size || 0, pages: r.pages || 0 }] : [];
+}
+// chave da parte no mapa de sincronização (a 1ª parte dos registros antigos usa a chave antiga)
+export const pdfKey = (rid, partId) => !partId || partId === 'p0' ? 'pdf:' + rid : `pdf:${rid}:${partId}`;
+export function recipeToMd(r, pdfPaths, thumbPath, keep = {}) {
+  const pdfs = (Array.isArray(pdfPaths) ? pdfPaths : [pdfPaths]).filter(Boolean);
   const known = [['mandalando', 'receita'], ['mandalando_id', r.id], ['categoria', r.category || ''], ['etiquetas', r.tags || []],
     ['autoria', r.author || ''], ['origem', r.source || ''], ['link', r.link || ''], ['paginas', r.pages || ''],
-    ['pdf', pdfPath ? `[[${pdfPath}]]` : ''], ['capa', thumbPath ? `[[${thumbPath}]]` : ''],
+    ['pdf', pdfs.length > 1 ? pdfs.map(x => `[[${x}]]`) : pdfs.length ? `[[${pdfs[0]}]]` : ''], ['capa', thumbPath ? `[[${thumbPath}]]` : ''],
     ['criada', r.createdAt ? new Date(r.createdAt).toISOString().slice(0, 10) : '']];
   if (r.deleted) known.push(['status', 'arquivado']);
   const front = writeFront(known, (keep.entries || []).filter(e => e.key !== 'status' || r.deleted), known.map(k => k[0]).concat('status'));
-  return [front, pdfPath ? `![[${pdfPath}]]` : '', r.note || ''].filter(Boolean).join('\n\n').replace(/\s*$/, '\n');
+  return [front, ...pdfs.map(x => `![[${x}]]`), r.note || ''].filter(Boolean).join('\n\n').replace(/\s*$/, '\n');
 }
 export function recipeFromMd(text, name) {
   const { entries, body } = parseFront(text);
   const f = k => getF(entries, k);
   const link = v => str(v).match(/\[\[([^\]|]+)/)?.[1]?.trim() || '';
   const lines = body.split(/\r?\n/);
-  let pdf = link(f('pdf'));
+  const fromProp = (Array.isArray(f('pdf')) ? f('pdf') : [f('pdf')]).map(link).filter(Boolean);
+  const fromBody = [];
   const rest = [];
   for (const l of lines) {
     const m = l.trim().match(/^!\[\[([^\]|]+\.pdf)(?:[|#][^\]]*)?\]\]$/i);
-    if (m) { if (!pdf) pdf = m[1].trim(); continue; }
+    if (m) { fromBody.push(m[1].trim()); continue; }
     rest.push(l);
   }
+  // a ordem das partes é a da propriedade; PDFs só embutidos no texto entram depois
+  const pdfs = [...fromProp];
+  for (const x of fromBody) if (!pdfs.some(y => y.toLowerCase() === x.toLowerCase())) pdfs.push(x);
   return {
     id: str(f('mandalando_id')).trim() || null,
     archived: statusFromMd(f('status')) === 'arquivado',
     recipe: { title: name, category: str(f('categoria')).trim(), tags: list(f('etiquetas')), author: str(f('autoria')), source: str(f('origem')), link: str(f('link')).trim(), note: rest.join('\n').trim(), ...(+str(f('paginas')) > 0 ? { pages: +str(f('paginas')) } : {}) },
-    pdf, thumb: link(f('capa')), keep: { entries },
+    pdf: pdfs[0] || '', pdfs, thumb: link(f('capa')), keep: { entries },
   };
 }

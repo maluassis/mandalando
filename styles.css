@@ -414,3 +414,17 @@ a.chip{display:inline-flex;align-items:center;text-decoration:none;color:var(--i
 .vaultpick{margin:10px 0;padding:12px 14px;border-radius:14px;background:color-mix(in srgb,var(--acc) 12%,var(--card));border:1px solid var(--line)}
 .vaultpick p{margin:0 0 10px}
 .odall{justify-self:start;margin:4px 0}
+
+/* receitas em partes */
+.rparts{display:grid;gap:6px}
+.rpart{display:flex;align-items:center;gap:8px;padding:8px 10px;border:1px solid var(--line);border-radius:12px;background:var(--card)}
+.rpart b{flex:1;min-width:0;overflow-wrap:anywhere;font-weight:700}.rpart small{color:var(--muted)}
+.rpn{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;background:var(--bg);font-weight:800;font-size:13px;flex:none}
+.icon-btn.mini{width:34px;height:34px;font-size:16px;background:var(--bg);color:var(--ink);border:1px solid var(--line)}
+.icon-btn.mini:disabled{opacity:.35}
+.rpbar{padding:6px 8px;background:var(--top);border-top:1px solid color-mix(in srgb,var(--top-ink) 15%,transparent)}
+.rpbar select,.rcsel{width:100%;min-height:36px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:inherit;font-weight:700;padding:0 8px}
+.rcsel{min-height:30px;font-size:13px;max-width:44vw}
+.rdnext{position:absolute;right:14px;bottom:calc(96px + env(safe-area-inset-bottom,0px));z-index:3;box-shadow:0 6px 18px rgba(0,0,0,.25)}
+.rplink{flex:1;min-width:0;display:grid;text-align:left;background:none;border:0;padding:0;font:inherit;color:var(--ink);cursor:pointer}
+.rplink b{overflow-wrap:anywhere}.rplink small{color:var(--link);font-weight:700}
