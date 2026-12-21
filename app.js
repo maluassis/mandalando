@@ -1,5 +1,5 @@
 // Mandalando: Crochê Track — diário de crochê (PWA pessoal). Dados ficam no próprio aparelho (IndexedDB).
-const APP_VERSION = '0.5.0';
+const APP_VERSION = '0.6.0';
 
 /* ---------- utilidades ---------- */
 const $ = (s, r = document) => r.querySelector(s);
@@ -247,7 +247,7 @@ function vToday() {
     ${others.length ? `<div class="sec"><div class="sechead"><h2>Também nas agulhas</h2><a href="#projetos">Ver todos</a></div>
       <div class="hscroll">${others.map(p => `<a class="mini" href="#p-${p.id}">${coverHtml(p, 'mcover')}<b>${esc(p.name)}</b><span>Carreira ${counters(p).rows}</span></a>`).join('')}</div></div>` : ''}
     <div class="sec"><div class="sechead"><h2>Inspirações recentes</h2><a href="#inspiracoes">Ver todas</a></div>
-      ${insp.length ? `<div class="hscroll">${insp.map(i => `<button class="mini" data-act="iview" data-id="${i.id}">${i.image ? `<img class="mcover" src="${imgUrl(i, 'image')}" alt="">` : `<div class="mcover ph" style="--c:${palColor(i.id)}"></div>`}<b>${esc(i.title || 'Sem título')}</b></button>`).join('')}</div>` : '<p class="muted">Salve pins e vídeos para os próximos projetos.</p>'}
+      ${insp.length ? `<div class="hscroll">${insp.map(i => `<button class="mini" data-act="iview" data-id="${i.id}">${inspImg(i) ? `<img class="mcover" src="${esc(inspImg(i))}" alt="" referrerpolicy="no-referrer">` : `<div class="mcover ph" style="--c:${palColor(i.id)}"></div>`}<b>${esc(i.title || 'Sem título')}</b></button>`).join('')}</div>` : '<p class="muted">Salve pins e vídeos para os próximos projetos.</p>'}
     </div>
     <div class="quick"><a class="btn" href="#novo">+ Novo projeto</a><button class="btn" data-act="iadd">+ Nova inspiração</button></div>
   </section>`;
@@ -465,37 +465,79 @@ function inspCards() {
     .sort((a, b) => b.createdAt - a.createdAt);
   if (!list.length) return `<div class="empty" style="column-span:all"><p>${S.insp.length ? 'Nada encontrado.' : 'Salve aqui os pins e vídeos que você quer fazer um dia.'}</p></div>`;
   return list.map(i => `<button class="icard" data-act="iview" data-id="${i.id}">
-    ${i.image ? `<img src="${imgUrl(i, 'image')}" alt="" loading="lazy">` : `<div class="ph" style="--c:${palColor(i.id)}">${esc(i.title || 'Inspiração')}</div>`}
+    ${inspImg(i) ? `<img src="${esc(inspImg(i))}" alt="" loading="lazy" referrerpolicy="no-referrer">` : `<div class="ph" style="--c:${palColor(i.id)}">${esc(i.title || 'Inspiração')}</div>`}
     <div class="t">${esc(i.title || 'Sem título')}${i.tags?.length ? `<div class="tags">${i.tags.map(t => `<span class="tag">${esc(t)}</span>`).join('')}</div>` : ''}</div></button>`).join('');
 }
+/* imagem automática a partir do link */
+const ytId = u => (u || '').match(/(?:youtube\.com\/(?:watch\?(?:.*&)?v=|shorts\/|embed\/|live\/)|youtu\.be\/)([\w-]{11})/)?.[1];
+const inspImg = i => i?.image ? imgUrl(i, 'image') : safeUrl(i?.imageUrl);
+async function linkPreview(url) {
+  const yt = ytId(url);
+  if (yt) return { image: `https://i.ytimg.com/vi/${yt}/hqdefault.jpg`, title: '' };
+  // serviço gratuito de prévia de links (lê a imagem principal da página, como no WhatsApp)
+  const r = await fetch(`https://api.microlink.io/?url=${encodeURIComponent(url)}`);
+  if (!r.ok) throw new Error('prévia indisponível');
+  const j = await r.json();
+  return { image: safeUrl(j.data?.image?.url || ''), title: j.data?.title || '' };
+}
+async function fetchImageBlob(src) {
+  try {
+    const r = await fetch(src, { mode: 'cors', referrerPolicy: 'no-referrer' });
+    if (!r.ok) return null;
+    const b = await r.blob();
+    return b.type.startsWith('image/') ? await shrink(b, 1200) : null;
+  } catch { return null; }
+}
+
 function inspForm(i = {}) {
-  let newImage = null;
+  let newImage = null, newImageUrl = '', busy = false;
   openDlg(`<form class="dform" id="iform"><h2>${i.id ? 'Editar inspiração' : 'Nova inspiração'}</h2>
     <label class="f">Link do pin ou vídeo<input type="url" name="url" id="i-url" value="${esc(i.url)}" placeholder="https://pin.it/…"></label>
+    <div class="crow"><button type="button" class="btn small" id="i-fetch">Buscar imagem do link</button><span class="hint" id="i-status" aria-live="polite"></span></div>
     <label class="f">Título<input name="title" id="i-title" value="${esc(i.title)}" placeholder="Ex.: Bolsa de crochê com alça de bambu"></label>
-    <label class="f">Imagem<input type="file" accept="image/*" id="i-img"><span class="hint">Dica: tire um print do pin e anexe aqui.</span></label>
-    <img id="i-prev" class="preview ${i.image ? '' : 'hidden'}" src="${i.image ? imgUrl(i, 'image') : ''}" alt="">
+    <img id="i-prev" class="preview ${inspImg(i) ? '' : 'hidden'}" src="${esc(inspImg(i))}" alt="" referrerpolicy="no-referrer">
+    <label class="f">Ou anexe uma imagem<input type="file" accept="image/*" id="i-img"><span class="hint">Se o link não trouxer imagem, tire um print do pin e anexe aqui.</span></label>
     <label class="f">Tags<input name="tags" id="i-tags" value="${esc((i.tags || []).join(', '))}" placeholder="amigurumi, presente, verão"></label>
     <label class="f">Nota<textarea name="note" id="i-note" placeholder="O que chamou atenção, que linha usaria…">${esc(i.note)}</textarea></label>
     <div class="actions end"><button type="button" class="btn ghost" data-close>Cancelar</button><button class="btn primary">Salvar</button></div></form>`,
     async fd => {
       const rec = { ...i, id: i.id || uid(), createdAt: i.createdAt || Date.now(), url: fd.get('url').trim(), title: fd.get('title').trim(), note: fd.get('note').trim(),
         tags: fd.get('tags').split(',').map(t => t.trim().toLowerCase()).filter(Boolean) };
-      if (newImage) rec.image = newImage;
+      if (newImage) { rec.image = newImage; delete rec.imageUrl; }
+      else if (newImageUrl) { rec.imageUrl = newImageUrl; delete rec.image; }
       await save('insp', rec);
       toast('Inspiração salva');
       if (location.hash !== '#inspiracoes') go('#inspiracoes'); else render();
     });
+  const status = t => { const el = $('#i-status'); if (el) el.textContent = t; };
+  const showPrev = src => { const pv = $('#i-prev'); if (!pv) return; pv.src = src; pv.classList.remove('hidden'); };
+  async function fromLink(auto) {
+    const url = safeUrl($('#i-url')?.value.trim());
+    if (!url) { if (!auto) status('Cole um link primeiro.'); return; }
+    if (busy) return; busy = true; status('Buscando imagem…');
+    try {
+      const pv = await linkPreview(url);
+      const t = $('#i-title'); if (t && !t.value.trim() && pv.title) t.value = pv.title.slice(0, 120);
+      if (!pv.image) { status('Não achei imagem nesse link. Você pode anexar um print.'); return; }
+      const blob = await fetchImageBlob(pv.image);
+      if (blob) { newImage = blob; newImageUrl = ''; showPrev(URL.createObjectURL(blob)); status('Imagem encontrada.'); }
+      else { newImage = null; newImageUrl = pv.image; showPrev(pv.image); status('Imagem encontrada (aparece só com internet).'); }
+    } catch { status('Não consegui buscar agora. Confira a internet ou anexe um print.'); }
+    finally { busy = false; }
+  }
+  $('#i-fetch').onclick = () => fromLink(false);
+  $('#i-url').addEventListener('change', () => { if (!newImage && !newImageUrl && !i.image && !i.imageUrl) fromLink(true); });
+  if (i.url && !i.image && !i.imageUrl) fromLink(true);
   $('#i-img').onchange = async e => {
     const f = e.target.files[0]; if (!f) return;
-    newImage = await shrink(f, 1200);
-    const pv = $('#i-prev'); pv.src = URL.createObjectURL(newImage); pv.classList.remove('hidden');
+    newImage = await shrink(f, 1200); newImageUrl = '';
+    showPrev(URL.createObjectURL(newImage)); status('');
   };
 }
 function inspView(id) {
   const i = S.insp.find(x => x.id === id); if (!i) return;
   const link = safeUrl(i.url);
-  openDlg(`<div>${i.image ? `<img class="dimg" src="${imgUrl(i, 'image')}" alt="">` : ''}
+  openDlg(`<div>${inspImg(i) ? `<img class="dimg" src="${esc(inspImg(i))}" alt="" referrerpolicy="no-referrer">` : ''}
     <div class="dform"><h2>${esc(i.title || 'Sem título')}</h2>
     ${i.tags?.length ? `<div class="tags">${i.tags.map(t => `<span class="tag">${esc(t)}</span>`).join('')}</div>` : ''}
     ${i.note ? `<p class="notes">${esc(i.note)}</p>` : ''}
@@ -691,7 +733,8 @@ const ACT = {
     const i = S.insp.find(x => x.id === el.dataset.id); dlg.close();
     const id = uid();
     const p = { id, createdAt: Date.now(), name: i.title || 'Novo projeto', status: 'planejado', startDate: '', endDate: '', pattern: { source: guessSource(i.url), title: i.title, author: '', link: i.url }, yarns: [], hooks: '', notes: i.note || '', counters: { rows: 0, stitches: 0, rowGoal: 0, stitchGoal: 0, autoReset: true }, inspId: i.id };
-    if (i.image) { const fid = uid(); await save('photos', { id: fid, projectId: id, blob: i.image, date: today(), caption: 'Inspiração', final: false, createdAt: Date.now() }); p.coverId = fid; }
+    const img = i.image || (i.imageUrl ? await fetchImageBlob(i.imageUrl) : null);
+    if (img) { const fid = uid(); await save('photos', { id: fid, projectId: id, blob: img, date: today(), caption: 'Inspiração', final: false, createdAt: Date.now() }); p.coverId = fid; }
     await save('projects', p); toast('Projeto criado como planejado'); go(`#editar-${id}`);
   },
   install: async () => { if (!installEvt) return; installEvt.prompt(); await installEvt.userChoice; installEvt = null; render(); },
