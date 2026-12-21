@@ -1,5 +1,5 @@
 // Mandalando: Crochê Track — diário de crochê (PWA pessoal). Dados ficam no próprio aparelho (IndexedDB).
-const APP_VERSION = '0.4.0';
+const APP_VERSION = '0.5.0';
 
 /* ---------- utilidades ---------- */
 const $ = (s, r = document) => r.querySelector(s);
@@ -699,8 +699,8 @@ const ACT = {
   wipe: async () => {
     if (!await ask('Apagar TODOS os projetos, fotos e inspirações deste aparelho?', 'Apagar tudo')) return;
     for (const s of Object.values(STORES)) await db.clear(s).catch(() => {});
-    S.projects = []; S.sessions = []; S.photos = []; S.insp = []; S.meta = { seeded: { id: 'seeded' } };
-    await db.put('meta', S.meta.seeded).catch(() => {});
+    S.projects = []; S.sessions = []; S.photos = []; S.insp = []; S.meta = { examplesRemoved: { id: 'examplesRemoved' } };
+    await db.put('meta', S.meta.examplesRemoved).catch(() => {});
     toast('Tudo apagado'); go('#inicio');
   },
 };
@@ -733,19 +733,19 @@ function afterRender() {}
 /* exportação da lista (visualizador do Claude) */
 addEventListener('claude:export', e => e.detail?.setRows?.('#list', S.projects.map(p => ({ Projeto: p.name, Status: STATUS[p.status] || '', Início: fmtDate(p.startDate), Fim: fmtDate(p.endDate), Carreira: String(counters(p).rows), Tempo: fmtMin(minutesOf(p.id)) }))));
 
-/* ---------- exemplo inicial ---------- */
-async function seed() {
-  const id = uid();
-  await save('projects', { id, createdAt: Date.now(), name: 'Bolsa de fio de malha (exemplo)', status: 'andamento', startDate: daysAgo(9), endDate: '',
-    pattern: { source: 'YouTube', title: 'Bolsa redonda em ponto baixo', author: '', link: '' },
-    yarns: [{ brand: 'Fio de malha', color: 'Rosa chá', code: '', lot: '', weight: 'Grosso', qty: '2 rolos' }], hooks: '7 mm',
-    notes: 'Projeto de exemplo para mostrar como o app funciona. Pode apagar quando quiser (Receita e materiais → Excluir projeto).',
-    counters: { rows: 14, stitches: 0, rowGoal: 30, stitchGoal: 0, autoReset: true } });
-  const ss = [[9, 50, 0, 5, 'Fundo redondo pronto.'], [5, 75, 5, 10, ''], [2, 40, 10, 14, 'Comecei a subir as laterais.']];
-  for (const [d, m, a, b, n] of ss) await save('sessions', { id: uid(), projectId: id, date: daysAgo(d), start: '20:00', minutes: m, rowsFrom: a, rowsTo: b, note: n });
-  await save('insp', { id: uid(), createdAt: Date.now() - 1000, title: 'Cesto organizador com alças (exemplo)', url: '', tags: ['casa', 'fio de malha'], note: 'Para o banheiro, em cinza.' });
-  await save('insp', { id: uid(), createdAt: Date.now(), title: 'Polvo de amigurumi (exemplo)', url: '', tags: ['amigurumi', 'presente'], note: 'Presente para o bebê da prima.' });
-  await setMeta('seeded', {});
+/* ---------- remove os exemplos das primeiras versões ---------- */
+// Versões antigas criavam 1 projeto e 2 inspirações de exemplo. Apaga só esses itens, pelo nome exato.
+async function removeExamples() {
+  if (S.meta.examplesRemoved) return;
+  for (const p of S.projects.filter(p => p.name === 'Bolsa de fio de malha (exemplo)')) {
+    for (const x of S.sessions.filter(x => x.projectId === p.id)) await removeRec('sessions', x.id);
+    for (const f of S.photos.filter(f => f.projectId === p.id)) await removeRec('photos', f.id);
+    if (S.meta.timer?.projectId === p.id) await delMeta('timer');
+    if (S.meta.last?.projectId === p.id) await delMeta('last');
+    await removeRec('projects', p.id);
+  }
+  for (const i of S.insp.filter(i => i.title === 'Cesto organizador com alças (exemplo)' || i.title === 'Polvo de amigurumi (exemplo)')) await removeRec('insp', i.id);
+  await setMeta('examplesRemoved', {});
 }
 
 /* ---------- compartilhar do Pinterest (share target) ---------- */
@@ -765,7 +765,7 @@ showSplash();
 (async () => {
   await load();
   if (S.meta.pal?.v && S.meta.pal.v !== palId) applyPalette(S.meta.pal.v);
-  if (!S.meta.seeded) await seed();
+  await removeExamples();
   render();
   handleShare();
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
