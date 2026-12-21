@@ -329,3 +329,22 @@ h1{letter-spacing:-.01em}
 .syncadv summary{cursor:pointer;color:var(--link);font-weight:700}
 .syncwarn{border-left:4px solid var(--acc)}
 .syncwarn p{margin:0 0 10px}
+/* categorias de inspirações */
+.catgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px;margin-top:16px}
+.catcard{display:block;position:relative;padding:0;border:1px solid var(--line);border-radius:var(--r);overflow:hidden;background:var(--card);cursor:pointer;text-align:left;color:var(--ink)}
+.catcard img,.catcard .cph{display:block;width:100%;aspect-ratio:1;object-fit:cover;background:color-mix(in srgb,var(--acc) 18%,var(--card))}
+.catcard.all .cph,.catcard.all img{filter:saturate(1.1)}
+.catcard span{display:block;padding:9px 12px 11px}
+.catcard b{display:block;font-family:var(--head);font-weight:700}
+.catcard small{color:var(--muted);font-weight:700}
+.cathead{display:flex;align-items:center;gap:12px;margin-bottom:12px;flex-wrap:wrap}
+.cathead h2{margin:0}
+.catrows{display:grid;gap:8px;margin:12px 0}
+.catrow{display:flex;gap:8px;align-items:center}
+.catrow input{flex:1 1 auto;min-width:0}
+.catrow small{color:var(--muted);font-weight:800;min-width:2ch;text-align:right}
+.catrow.gone input{text-decoration:line-through;opacity:.5}
+
+.tagsug{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.tagsug:empty{display:none}
+.chip.mini-chip{min-height:32px;padding:0 12px;font-size:.85rem;border-width:1.5px}

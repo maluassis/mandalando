@@ -23,6 +23,7 @@ raiz.createEl("style", { text: `
 .mand .pc .tx{padding:8px 12px 12px} .mand .pc b{display:block} .mand .pc small{color:var(--text-muted)}
 .mand .barra{height:6px;border-radius:6px;background:var(--background-modifier-border);margin-top:6px;overflow:hidden} .mand .barra i{display:block;height:100%;background:var(--rosa)}
 .mand ul.sess{margin:0;padding-left:1.1em} .mand ul.sess li{margin:3px 0} .mand .nota{color:var(--text-muted)}
+.mand h3.mcat{margin:14px 0 6px;font-size:1em;color:var(--rosa)}
 .mand .pill{font-size:.75em;padding:1px 8px;border-radius:999px;background:color-mix(in srgb,var(--rosa) 15%,transparent);color:var(--rosa);margin-left:6px}
 ` });
 const ds = v => v?.toISODate ? v.toISODate() : String(v || "").slice(0, 10);
@@ -66,7 +67,7 @@ const nova = async (sub, modelo) => {
   const f = await app.vault.create(caminho, modelo); await app.workspace.getLeaf(false).openFile(f);
 };
 botao("+ Novo projeto", () => nova("projetos", `---\nstatus: planejado\ninicio: \nagulha: \nlinhas: []\nreceita_link: \n---\n\n## Notas\n\n\n## Diário\n\n## Fotos\n`));
-botao("+ Inspiração", () => nova("inspirações", `---\nlink: \netiquetas: []\n---\n\n`));
+botao("+ Inspiração", () => nova("inspirações", `---\nlink: \ncategoria: \netiquetas: []\n---\n\n`));
 // números
 const st = raiz.createDiv({ cls: "stats" });
 const q = (n, r) => { const d = st.createDiv({ cls: "stat" }); d.createEl("b", { text: n }); d.createSpan({ text: r }); };
@@ -96,10 +97,21 @@ raiz.createEl("h2", { text: "Esta semana" });
 if (semana.length) { const ul = raiz.createEl("ul", { cls: "sess" }); for (const s of semana) { const li = ul.createEl("li"); li.createSpan({ text: `${br(s.data)} · ` }); const a = li.createEl("a", { text: s.p.file.name, cls: "internal-link" }); a.addEventListener("click", () => abrir(s.p.file.path)); li.createSpan({ text: [s.min ? dur(s.min) : "", s.txt].filter(Boolean).map(x => " · " + x).join("") }); } }
 else raiz.createEl("p", { text: "Nenhuma sessão nos últimos 7 dias.", cls: "nota" });
 // inspirações
-const insp = dv.pages(`"${PASTA}/inspirações"`).where(i => String(i.status || "") !== "arquivado").sort(i => i.file.ctime, "desc").limit(12).array();
-raiz.createEl("h2", { text: "Inspirações recentes" });
-if (insp.length) { const g = raiz.createDiv({ cls: "grade" }); for (const i of insp) { const c = g.createDiv({ cls: "pc" }); c.addEventListener("click", () => abrir(i.file.path)); const u = img(i.imagem); if (u) c.createEl("img", { attr: { src: u, alt: "", referrerpolicy: "no-referrer" } }); else c.createDiv({ cls: "ph" }); const tx = c.createDiv({ cls: "tx" }); tx.createEl("b", { text: i.file.name }); if (i.etiquetas?.length) tx.createEl("small", { text: [].concat(i.etiquetas).join(" · ") }); } }
-else raiz.createEl("p", { text: "Nenhuma inspiração ainda.", cls: "nota" });
+const insp = dv.pages(`"${PASTA}/inspirações"`).where(i => String(i.status || "") !== "arquivado").sort(i => i.file.ctime, "desc").array();
+raiz.createEl("h2", { text: "Inspirações" });
+const cartaoInsp = (g, i) => { const c = g.createDiv({ cls: "pc" }); c.addEventListener("click", () => abrir(i.file.path)); const u = img(i.imagem); if (u) c.createEl("img", { attr: { src: u, alt: "", referrerpolicy: "no-referrer" } }); else c.createDiv({ cls: "ph" }); const tx = c.createDiv({ cls: "tx" }); tx.createEl("b", { text: i.file.name }); if (i.etiquetas?.length) tx.createEl("small", { text: [].concat(i.etiquetas).join(" · ") }); };
+if (insp.length) {
+  // agrupadas por categoria (as com mais ideias primeiro; "Sem categoria" por último)
+  const grupos = new Map();
+  for (const i of insp) { const c = String(i.categoria || "").trim() || "Sem categoria"; if (!grupos.has(c)) grupos.set(c, []); grupos.get(c).push(i); }
+  const ordem = [...grupos.keys()].sort((a, b) => (a === "Sem categoria") - (b === "Sem categoria") || grupos.get(b).length - grupos.get(a).length || a.localeCompare(b, "pt-BR"));
+  for (const c of ordem) {
+    const lista = grupos.get(c);
+    raiz.createEl("h3", { text: `${c} · ${lista.length}`, cls: "mcat" });
+    const g = raiz.createDiv({ cls: "grade" });
+    for (const i of lista.slice(0, 8)) cartaoInsp(g, i);
+  }
+} else raiz.createEl("p", { text: "Nenhuma inspiração ainda.", cls: "nota" });
 cartoes("Planejados", projs.filter(p => String(p.status) === "planejado"), "Nada planejado.");
 cartoes("Finalizados", projs.filter(p => String(p.status) === "finalizado").sort((a, b) => ds(b.fim).localeCompare(ds(a.fim))), "Nenhum finalizado ainda.");
 ```

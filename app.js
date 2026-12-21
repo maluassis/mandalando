@@ -1,6 +1,6 @@
 // Mandalando: Crochê Track — diário de crochê (PWA pessoal). Dados ficam no próprio aparelho (IndexedDB).
 import { createSync } from './sync.js';
-const APP_VERSION = '0.7.0';
+const APP_VERSION = '0.8.0';
 
 /* ---------- utilidades ---------- */
 const $ = (s, r = document) => r.querySelector(s);
@@ -464,6 +464,18 @@ async function submitProject(f) {
 
 /* ---------- inspirações ---------- */
 let inspQuery = '', inspTag = '';
+// categorias: cada ideia fica em uma só (ou em nenhuma); as etiquetas continuam livres
+const DEFAULT_CATS = ['Casacos', 'Blusinhas', 'Saias', 'Vestidos', 'Amigurumis', 'Mandalas', 'Bolsas'];
+let inspCat = null; // null = grade de categorias · '*' = todas · '' = sem categoria · nome
+const catKey = c => (c || '').trim().toLocaleLowerCase('pt-BR');
+function getCats() {
+  const list = [...(S.meta.cats?.list || DEFAULT_CATS)];
+  for (const i of S.insp) if (i.category && !list.some(c => catKey(c) === catKey(i.category))) list.push(i.category);
+  return list;
+}
+const saveCats = list => setMeta('cats', { list });
+const inCat = (i, c) => c === '*' || c === null ? true : c === '' ? !i.category || !getCats().some(x => catKey(x) === catKey(i.category)) : catKey(i.category) === catKey(c);
+const catLabel = c => c === '*' ? 'Todas as ideias' : c === '' ? 'Sem categoria' : c;
 let filling = false;
 async function fillMissingImages() {
   if (filling || !navigator.onLine) return;
@@ -484,20 +496,34 @@ async function fillMissingImages() {
 }
 function vInsp() {
   setTimeout(fillMissingImages, 300);
-  const tags = [...new Set(S.insp.flatMap(i => i.tags || []))].sort();
-  return `<header class="ihead band"><div class="ih"><h1>Inspirações</h1><p>Pins, vídeos e ideias para os próximos projetos. No Pinterest, toque em Compartilhar e escolha este app.</p>
-    <button class="btn plum" data-act="iadd">+ Nova inspiração</button></div>${mandalaSvg('spin')}</header>
-  <section class="band">
-    <input type="search" id="isearch" class="search" placeholder="Buscar por título, nota ou tag" value="${esc(inspQuery)}" aria-label="Buscar inspirações">
+  if (inspCat !== null && inspCat !== '*' && inspCat !== '' && !getCats().some(c => catKey(c) === catKey(inspCat))) inspCat = null;
+  const head = `<header class="ihead band"><div class="ih"><h1>Inspirações</h1><p>Pins, vídeos e ideias para os próximos projetos. No Pinterest, toque em Compartilhar e escolha este app.</p>
+    <button class="btn plum" data-act="iadd">+ Nova inspiração</button></div>${mandalaSvg('spin')}</header>`;
+  const search = `<input type="search" id="isearch" class="search" placeholder="Buscar por título, nota ou etiqueta" value="${esc(inspQuery)}" aria-label="Buscar inspirações">`;
+  if (inspCat === null && !inspQuery) {
+    const cover = list => { const w = list.filter(inspImg).sort((a, b) => b.createdAt - a.createdAt)[0]; return w ? `<img src="${esc(inspImg(w))}" alt="" loading="lazy" referrerpolicy="no-referrer">` : '<div class="cph"></div>'; };
+    const card = (c, list, cls = '') => `<button class="catcard ${cls}" data-act="icat" data-c="${esc(c)}">${cover(list)}<span><b>${esc(catLabel(c))}</b><small>${list.length} ${list.length === 1 ? 'ideia' : 'ideias'}</small></span></button>`;
+    const none = S.insp.filter(i => inCat(i, ''));
+    return `${head}<section class="band">${search}
+      <div class="catgrid" id="ilist">${card('*', S.insp, 'all')}${getCats().map(c => card(c, S.insp.filter(i => inCat(i, c)))).join('')}${none.length ? card('', none) : ''}</div>
+      <button class="btn small ghost" data-act="icats" style="margin-top:14px">Organizar categorias</button>
+    </section>`;
+  }
+  const cat = inspQuery && inspCat === null ? '*' : (inspCat ?? '*');
+  const tags = [...new Set(S.insp.filter(i => inCat(i, cat)).flatMap(i => i.tags || []))].sort();
+  if (inspTag && !tags.includes(inspTag)) inspTag = '';
+  return `${head}<section class="band">
+    <div class="cathead"><button class="chip" data-act="icat" data-c="__grid">‹ Categorias</button><h2>${esc(inspCat === null ? 'Busca' : catLabel(cat))}</h2></div>
+    ${search}
     ${tags.length ? `<div class="chips scroll" style="margin-top:12px"><button class="chip" data-act="itag" data-t="" aria-pressed="${!inspTag}">Todas</button>${tags.map(t => `<button class="chip" data-act="itag" data-t="${esc(t)}" aria-pressed="${t === inspTag}">${esc(t)}</button>`).join('')}</div>` : ''}
     <div class="masonry" id="ilist">${inspCards()}</div>
   </section>`;
 }
 function inspCards() {
   const q = inspQuery.toLowerCase();
-  const list = S.insp.filter(i => (!inspTag || (i.tags || []).includes(inspTag)) && (!q || [i.title, i.note, ...(i.tags || [])].join(' ').toLowerCase().includes(q)))
+  const list = S.insp.filter(i => inCat(i, inspQuery && inspCat === null ? '*' : (inspCat ?? '*')) && (!inspTag || (i.tags || []).includes(inspTag)) && (!q || [i.title, i.note, ...(i.tags || [])].join(' ').toLowerCase().includes(q)))
     .sort((a, b) => b.createdAt - a.createdAt);
-  if (!list.length) return `<div class="empty" style="column-span:all"><p>${S.insp.length ? 'Nada encontrado.' : 'Salve aqui os pins e vídeos que você quer fazer um dia.'}</p></div>`;
+  if (!list.length) return `<div class="empty" style="column-span:all"><p>${q ? 'Nada encontrado.' : S.insp.length ? 'Nenhuma ideia nesta categoria ainda.' : 'Salve aqui os pins e vídeos que você quer fazer um dia.'}</p></div>`;
   return list.map(i => `<button class="icard" data-act="iview" data-id="${i.id}">
     ${inspImg(i) ? `<img src="${esc(inspImg(i))}" alt="" loading="lazy" referrerpolicy="no-referrer">` : `<div class="ph" style="--c:${palColor(i.id)}">${esc(i.title || 'Inspiração')}</div>`}
     <div class="t">${esc(i.title || 'Sem título')}${i.tags?.length ? `<div class="tags">${i.tags.map(t => `<span class="tag">${esc(t)}</span>`).join('')}</div>` : ''}</div></button>`).join('');
@@ -531,7 +557,9 @@ function inspForm(i = {}) {
     <label class="f">Título<input name="title" id="i-title" value="${esc(i.title)}" placeholder="Ex.: Bolsa de crochê com alça de bambu"></label>
     <img id="i-prev" class="preview ${inspImg(i) ? '' : 'hidden'}" src="${esc(inspImg(i))}" alt="" referrerpolicy="no-referrer">
     <label class="f">Ou anexe uma imagem<input type="file" accept="image/*" id="i-img"><span class="hint">Se o link não trouxer imagem, tire um print do pin e anexe aqui.</span></label>
-    <label class="f">Tags<input name="tags" id="i-tags" value="${esc((i.tags || []).join(', '))}" placeholder="amigurumi, presente, verão"></label>
+    <label class="f">Categoria<select name="category" id="i-cat">${catOptions(i.id ? (i.category || '') : (inspCat && inspCat !== '*' ? inspCat : ''))}</select></label>
+    <label class="f hidden" id="i-newcat-l">Nome da nova categoria<input id="i-newcat" placeholder="Ex.: Toucas"></label>
+    <label class="f">Etiquetas<input name="tags" id="i-tags" value="${esc((i.tags || []).join(', '))}" placeholder="amigurumi, presente, verão"><span class="tagsug" id="i-tagsug"></span></label>
     <label class="f">Nota<textarea name="note" id="i-note" placeholder="O que chamou atenção, que linha usaria…">${esc(i.note)}</textarea></label>
     <div class="actions end"><button type="button" class="btn ghost" data-close>Cancelar</button><button class="btn primary">Salvar</button></div></form>`,
     async fd => {
@@ -539,7 +567,7 @@ function inspForm(i = {}) {
       if (busy) await busy;
       else if (!newImage && !newImageUrl && !i.image && !i.imageUrl && safeUrl(fd.get('url').trim())) await fromLink(true);
       const rec = { ...i, id: i.id || uid(), createdAt: i.createdAt || Date.now(), url: fd.get('url').trim(), title: fd.get('title').trim(), note: fd.get('note').trim(),
-        tags: fd.get('tags').split(',').map(t => t.trim().toLowerCase()).filter(Boolean) };
+        tags: fd.get('tags').split(',').map(t => t.trim().toLowerCase()).filter(Boolean), category: await pickedCategory(fd) };
       if (newImage) { rec.image = newImage; delete rec.imageUrl; }
       else if (newImageUrl) { rec.imageUrl = newImageUrl; delete rec.image; }
       await save('insp', rec);
@@ -566,6 +594,25 @@ function inspForm(i = {}) {
     })();
     return busy;
   }
+  // etiquetas já usadas: toque para adicionar (as mais usadas primeiro)
+  const tagIn = $('#i-tags'), sug = $('#i-tagsug');
+  const freq = {}; for (const x of S.insp) for (const t of x.tags || []) freq[t] = (freq[t] || 0) + 1;
+  const allTags = Object.keys(freq).sort((a, b) => freq[b] - freq[a] || a.localeCompare(b, 'pt-BR'));
+  const cur = () => tagIn.value.split(',').map(t => t.trim().toLowerCase()).filter(Boolean);
+  const drawSug = () => {
+    const have = cur(), typing = (tagIn.value.split(',').pop() || '').trim().toLowerCase();
+    const opts = allTags.filter(t => !have.includes(t) && (!typing || t.includes(typing))).slice(0, 14);
+    sug.innerHTML = opts.map(t => `<button type="button" class="chip mini-chip" data-tag="${esc(t)}">+ ${esc(t)}</button>`).join('');
+  };
+  sug.onclick = e => {
+    const b = e.target.closest('[data-tag]'); if (!b) return;
+    const parts = tagIn.value.split(',').map(t => t.trim()).filter(Boolean);
+    const last = (tagIn.value.split(',').pop() || '').trim().toLowerCase();
+    if (last && !allTags.includes(last) && b.dataset.tag.includes(last)) parts.pop(); // completa o que estava digitando
+    parts.push(b.dataset.tag); tagIn.value = parts.join(', ') + ', '; tagIn.setSelectionRange(tagIn.value.length, tagIn.value.length); drawSug();
+  };
+  tagIn.addEventListener('input', drawSug); drawSug();
+  $('#i-cat').onchange = e => { const nw = e.target.value === '__new'; $('#i-newcat-l').classList.toggle('hidden', !nw); if (nw) $('#i-newcat').focus(); };
   $('#i-fetch').onclick = () => fromLink(false);
   $('#i-url').addEventListener('change', () => { if (!newImage && !newImageUrl && !i.image && !i.imageUrl) fromLink(true); });
   if (i.url && !i.image && !i.imageUrl) fromLink(true);
@@ -575,11 +622,49 @@ function inspForm(i = {}) {
     showPrev(URL.createObjectURL(newImage)); status('');
   };
 }
+function catOptions(sel) {
+  const cats = getCats();
+  if (sel && !cats.some(c => catKey(c) === catKey(sel))) cats.push(sel);
+  return `<option value="">Sem categoria</option>${cats.map(c => `<option ${catKey(c) === catKey(sel) ? 'selected' : ''}>${esc(c)}</option>`).join('')}<option value="__new">+ Nova categoria…</option>`;
+}
+async function pickedCategory(fd) {
+  let c = fd.get('category') || '';
+  if (c === '__new') {
+    c = ($('#i-newcat')?.value || '').trim();
+    const hit = getCats().find(x => catKey(x) === catKey(c));
+    if (hit) c = hit; else if (c) await saveCats([...getCats(), c]);
+  }
+  return c;
+}
+function catsDialog() {
+  const cats = getCats();
+  openDlg(`<form class="dform" id="catform"><h2>Categorias</h2><p class="muted">Renomeie, apague ou crie categorias. Ideias de uma categoria apagada ficam em “Sem categoria”.</p>
+    <div class="catrows">${cats.map((c, k) => `<div class="catrow"><input name="c${k}" data-old="${esc(c)}" value="${esc(c)}" aria-label="Nome da categoria ${esc(c)}"><small>${S.insp.filter(i => inCat(i, c)).length}</small><button type="button" class="btn small ghost" data-catoff aria-label="Apagar ${esc(c)}">Apagar</button></div>`).join('')}</div>
+    <label class="f">Nova categoria<input id="cat-new" placeholder="Ex.: Toucas"></label>
+    <div class="actions end"><button type="button" class="btn ghost" data-close>Cancelar</button><button class="btn primary">Salvar</button></div></form>`,
+    async (fd, f) => {
+      const next = [], moves = [];
+      for (const inp of $$('.catrow input', f)) {
+        const old = inp.dataset.old, nw = inp.value.trim(), gone = inp.closest('.catrow').classList.contains('gone');
+        if (gone || !nw) { moves.push([old, '']); continue; }
+        const dup = next.find(x => catKey(x) === catKey(nw));
+        if (!dup) next.push(nw);
+        if (old !== (dup || nw)) moves.push([old, dup || nw]);
+      }
+      const add = $('#cat-new', f).value.trim();
+      if (add && !next.some(x => catKey(x) === catKey(add))) next.push(add);
+      for (const [old, nw] of moves) for (const i of S.insp.filter(x => catKey(x.category) === catKey(old))) await save('insp', { ...i, category: nw });
+      await saveCats(next);
+      if (inspCat && moves.some(([o]) => catKey(o) === catKey(inspCat))) inspCat = null;
+      toast('Categorias salvas'); render();
+    });
+  $$('[data-catoff]', dlg).forEach(b => b.onclick = () => { const r = b.closest('.catrow'); r.classList.toggle('gone'); b.textContent = r.classList.contains('gone') ? 'Desfazer' : 'Apagar'; });
+}
 function inspView(id) {
   const i = S.insp.find(x => x.id === id); if (!i) return;
   const link = safeUrl(i.url);
   openDlg(`<div>${inspImg(i) ? `<img class="dimg" src="${esc(inspImg(i))}" alt="" referrerpolicy="no-referrer">` : ''}
-    <div class="dform"><h2>${esc(i.title || 'Sem título')}</h2>
+    <div class="dform">${i.category ? `<span class="pill planejado">${esc(i.category)}</span>` : ''}<h2>${esc(i.title || 'Sem título')}</h2>
     ${i.tags?.length ? `<div class="tags">${i.tags.map(t => `<span class="tag">${esc(t)}</span>`).join('')}</div>` : ''}
     ${i.note ? `<p class="notes">${esc(i.note)}</p>` : ''}
     ${link ? `<a class="btn" href="${esc(link)}" target="_blank" rel="noopener">Abrir link original</a>` : ''}
@@ -791,6 +876,8 @@ const ACT = {
   'sync-now': () => { toast('Sincronizando…'); sync.run(); },
   'sync-off': async () => { if (!await ask('Desconectar do OneDrive? As notas continuam no cofre e os dados continuam neste aparelho.', 'Desconectar')) return; await sync.disconnect(); toast('Desconectado'); render(); },
   itag: el => { inspTag = el.dataset.t; render(); },
+  icat: el => { const c = el.dataset.c; inspCat = c === '__grid' ? null : c; inspTag = ''; inspQuery = ''; render(); },
+  icats: () => catsDialog(),
   'ito-proj': async el => {
     const i = S.insp.find(x => x.id === el.dataset.id); dlg.close();
     const id = uid();
@@ -832,7 +919,12 @@ document.addEventListener('submit', async e => {
   else if (e.target.id === 'syncform') { e.preventDefault(); await sync.saveSettings(new FormData(e.target)); render(); }
   else if (e.target.id === 'nameform') { e.preventDefault(); const n = $('#u-name', e.target).value.trim(); await setMeta('user', { name: n }); toast(n ? `Prazer, ${n}!` : 'Nome removido'); render(); }
 });
-document.addEventListener('input', e => { if (e.target.id === 'isearch') { inspQuery = e.target.value; $('#ilist').innerHTML = inspCards(); } });
+document.addEventListener('input', e => {
+  if (e.target.id !== 'isearch') return;
+  const was = inspQuery; inspQuery = e.target.value;
+  if (inspCat === null && !!was !== !!inspQuery) { render(); const el = $('#isearch'); el?.focus(); el?.setSelectionRange(el.value.length, el.value.length); return; }
+  const list = $('#ilist'); if (list) list.innerHTML = inspCards();
+});
 
 function afterRender() {}
 

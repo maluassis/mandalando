@@ -197,7 +197,7 @@ export function projectFromMd(text, name) {
 /* ---------- inspiração ---------- */
 export function inspToMd(i, vpath, keep = {}) {
   const img = vpath ? `[[${vpath}]]` : (i.imageUrl || '');
-  const known = [['mandalando', 'inspiração'], ['mandalando_id', i.id], ['link', i.url || ''], ['imagem', img], ['etiquetas', i.tags || []],
+  const known = [['mandalando', 'inspiração'], ['mandalando_id', i.id], ['link', i.url || ''], ['categoria', i.category || ''], ['imagem', img], ['etiquetas', i.tags || []],
     ['criada', i.createdAt ? new Date(i.createdAt).toISOString().slice(0, 10) : '']];
   if (i.deleted) known.push(['status', 'arquivado']);
   const front = writeFront(known, (keep.entries || []).filter(e => e.key !== 'status' || i.deleted), known.map(k => k[0]).concat('status'));
@@ -214,7 +214,7 @@ export function inspFromMd(text, name) {
   return {
     id: str(f('mandalando_id')).trim() || null,
     archived: statusFromMd(f('status')) === 'arquivado',
-    insp: { title: name, url: str(f('link')).trim(), tags: list(f('etiquetas')), note: lines.join('\n').trim(), imageUrl: vpath ? '' : (/^https?:\/\//.test(imgRaw) ? imgRaw : '') },
+    insp: { title: name, url: str(f('link')).trim(), category: str(f('categoria')).trim(), tags: list(f('etiquetas')), note: lines.join('\n').trim(), imageUrl: vpath ? '' : (/^https?:\/\//.test(imgRaw) ? imgRaw : '') },
     vpath, keep: { entries },
   };
 }
