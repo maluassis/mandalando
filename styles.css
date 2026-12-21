@@ -323,3 +323,9 @@ h1,h2,h3,legend,.brand,#splash p,.big,.stats b,.total b,.cmeta b,.week .wk b,.tb
 h1{letter-spacing:-.01em}
 .btn,.chip{letter-spacing:.01em}
 #splash small,.today .brand span{font-family:Nunito,system-ui,sans-serif}
+/* sincronização */
+.photo .phwait{display:grid;place-items:center;aspect-ratio:1;background:color-mix(in srgb,var(--acc) 12%,var(--card));color:var(--muted);font-size:.8rem;padding:8px;text-align:center}
+.syncadv{margin:10px 0}
+.syncadv summary{cursor:pointer;color:var(--link);font-weight:700}
+.syncwarn{border-left:4px solid var(--acc)}
+.syncwarn p{margin:0 0 10px}

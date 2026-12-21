@@ -1,0 +1,230 @@
+// Conversão entre os registros do app e as notas Markdown do Obsidian.
+// As notas guardam tudo: o que está no topo (propriedades) e as seções Notas, Diário e Fotos.
+// O que a Amanda escrever além disso (outras propriedades, outras seções) é preservado.
+
+const STATUS_MD = { andamento: 'em andamento', pausado: 'pausado', planejado: 'planejado', finalizado: 'finalizado' };
+const norm = s => String(s ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+export const statusFromMd = s => {
+  const n = norm(s);
+  if (!n) return 'andamento';
+  if (n.startsWith('arquiv')) return 'arquivado';
+  if (n.includes('andamento') || n === 'fazendo') return 'andamento';
+  if (n.startsWith('paus')) return 'pausado';
+  if (n.startsWith('planej') || n.startsWith('quero')) return 'planejado';
+  if (n.startsWith('finaliz') || n.startsWith('pront') || n.startsWith('conclu')) return 'finalizado';
+  return 'andamento';
+};
+
+/* ---------- nomes de arquivo ---------- */
+export const fileName = s => (String(s ?? '').replace(/[\\/:*?"<>|#^[\]]/g, '-').replace(/\s+/g, ' ').trim().slice(0, 80) || 'Sem título');
+
+/* ---------- YAML simples (o que o Obsidian grava nas propriedades) ---------- */
+const needsQuote = s => s === '' || /^\d{4}-\d\d-\d\d$/.test(s) ? false : /^[\s\-?:,[\]{}#&*!|>'"%@`]|: | #|^(true|false|null|yes|no|~)$|^[\d.+-]+$/i.test(s) || /\s$/.test(s) || s.includes('\n');
+const yval = v => {
+  if (v === null || v === undefined || v === '') return '';
+  if (typeof v === 'number' || typeof v === 'boolean') return String(v);
+  const s = String(v);
+  return needsQuote(s) ? JSON.stringify(s) : s;
+};
+const ydate = v => (/^\d{4}-\d\d-\d\d$/.test(v || '') ? v : '');
+function unquote(s) {
+  s = s.trim();
+  if (s.startsWith('"') && s.endsWith('"') && s.length > 1) { try { return JSON.parse(s); } catch { return s.slice(1, -1); } }
+  if (s.startsWith("'") && s.endsWith("'") && s.length > 1) return s.slice(1, -1).replace(/''/g, "'");
+  return s.replace(/\s+#.*$/, '');
+}
+function scalar(s) {
+  const t = s.trim();
+  if (t === '' || t === '~' || t === 'null') return '';
+  if (t.startsWith('[') && t.endsWith(']')) return t.slice(1, -1).split(',').map(unquote).map(x => x.trim()).filter(Boolean);
+  return unquote(t);
+}
+// Lê o bloco de propriedades em uma lista ordenada de { key, value, raw }.
+export function parseFront(text) {
+  const m = text.match(/^\uFEFF?---\r?\n([\s\S]*?)\r?\n---[ \t]*(?:\r?\n|$)/);
+  if (!m) return { entries: [], body: text, had: false };
+  const lines = m[1].split(/\r?\n/), entries = [];
+  for (let i = 0; i < lines.length; i++) {
+    const km = lines[i].match(/^([^\s#:][^:]*?):(?:\s+(.*)|\s*)$/);
+    if (!km) { if (entries.length) entries[entries.length - 1].raw.push(lines[i]); continue; }
+    const e = { key: km[1].trim(), raw: [lines[i]], value: scalar(km[2] ?? '') };
+    while (i + 1 < lines.length && /^(\s+|-\s|-$)/.test(lines[i + 1])) {
+      i++; e.raw.push(lines[i]);
+      const li = lines[i].match(/^\s*-\s*(.*)$/);
+      if (li) { if (!Array.isArray(e.value)) e.value = []; const v = scalar(li[1]); if (v !== '') e.value.push(v); }
+    }
+    entries.push(e);
+  }
+  return { entries, body: text.slice(m[0].length), had: true };
+}
+const getF = (entries, k) => entries.find(e => e.key === k)?.value;
+const str = v => Array.isArray(v) ? v.join(', ') : String(v ?? '');
+const num = v => { const n = parseInt(str(v), 10); return Number.isFinite(n) && n >= 0 ? n : 0; };
+const list = v => (Array.isArray(v) ? v : v ? [v] : []).map(x => String(x).trim()).filter(Boolean);
+function writeFront(known, entries, order) {
+  // known: [key, value] na ordem desejada. Chaves desconhecidas das notas ficam como estavam.
+  const out = ['---'];
+  const knownKeys = new Set(order);
+  for (const [k, v] of known) {
+    if (Array.isArray(v)) { if (!v.length) { out.push(`${k}: []`); continue; } out.push(`${k}:`); for (const x of v) out.push(`  - ${yval(x)}`); }
+    else out.push(`${k}: ${yval(v)}`.replace(/ $/, ''));
+  }
+  for (const e of entries) if (!knownKeys.has(e.key)) out.push(...e.raw);
+  out.push('---');
+  return out.join('\n');
+}
+
+/* ---------- seções do corpo ---------- */
+const SEC = { notas: 'notas', diario: 'diario', fotos: 'fotos' };
+function splitSections(body) {
+  const lines = body.split(/\r?\n/);
+  const out = { pre: [], notas: null, diario: null, fotos: null, extra: [] };
+  let cur = out.pre, curKey = 'pre';
+  for (const l of lines) {
+    const h = l.match(/^##\s+(.+?)\s*#*\s*$/);
+    if (h) {
+      const k = SEC[norm(h[1])];
+      if (k && out[k] === null) { out[k] = []; cur = out[k]; curKey = k; continue; }
+      curKey = 'extra'; cur = out.extra;
+    }
+    cur.push(l);
+  }
+  // título "# Nome" no começo é gerado pelo app, não é conteúdo
+  while (out.pre.length && !out.pre[0].trim()) out.pre.shift();
+  if (out.pre[0] && /^#\s/.test(out.pre[0])) out.pre.shift();
+  const trimBlock = a => (a || []).join('\n').replace(/^\s*\n/, '').replace(/\s+$/, '');
+  return { pre: trimBlock(out.pre), notas: trimBlock(out.notas), diario: out.diario || [], fotos: out.fotos || [], extra: trimBlock(out.extra) };
+}
+
+/* ---------- duração ---------- */
+export const fmtDur = m => { m = Math.round(+m || 0); const h = Math.floor(m / 60), r = m % 60; return h ? `${h}h${r ? String(r).padStart(2, '0') : ''}` : `${r} min`; };
+export function parseDur(s) {
+  const t = norm(s).replace(/\s+/g, '');
+  let m = t.match(/^(\d+)h(?:(\d+)(?:min|m)?)?$/); if (m) return +m[1] * 60 + (+m[2] || 0);
+  m = t.match(/^(\d+)(?:min|m|minutos?)$/); if (m) return +m[1];
+  return null;
+}
+
+/* ---------- projeto ---------- */
+// Linhas: "marca Círculo; cor Rosa chá; código 3526; lote 12; espessura 4 fios; quantidade 2 novelos"
+const YK = [['brand', 'marca'], ['color', 'cor'], ['code', 'código'], ['lot', 'lote'], ['weight', 'espessura'], ['qty', 'quantidade']];
+export const yarnToMd = y => YK.filter(([k]) => y[k]).map(([k, l]) => `${l} ${y[k]}`).join('; ');
+export function yarnFromMd(s) {
+  const y = { brand: '', color: '', code: '', lot: '', weight: '', qty: '' };
+  const parts = String(s).split(';').map(x => x.trim()).filter(Boolean);
+  parts.forEach((p, i) => {
+    const hit = YK.find(([, l]) => norm(p).startsWith(norm(l) + ' ') || norm(p) === norm(l));
+    if (hit) y[hit[0]] ||= p.slice(hit[1].length).trim();
+    else if (i === 0 && !y.brand) y.brand = p;
+    else y.qty = [y.qty, p].filter(Boolean).join('; ');
+  });
+  return y;
+}
+
+// photos: [{ id, date, caption, final, vpath }]  (vpath = caminho dentro do cofre)
+export function projectToMd(p, sessions, photos, keep = {}) {
+  const c = p.counters || {};
+  const pt = p.pattern || {};
+  const cover = photos.find(f => f.id === p.coverId) || null;
+  const known = [
+    ['mandalando', 'projeto'], ['mandalando_id', p.id], ['status', p.deleted ? 'arquivado' : (STATUS_MD[p.status] || 'em andamento')],
+    ['inicio', ydate(p.startDate)], ['fim', ydate(p.endDate)],
+    ['receita', pt.title || ''], ['receita_origem', pt.source || ''], ['receita_autoria', pt.author || ''], ['receita_link', pt.link || ''],
+    ['linhas', (p.yarns || []).map(yarnToMd).filter(Boolean)], ['agulha', p.hooks || ''],
+    ['carreira', c.rows || 0], ['pontos', c.stitches || 0], ['meta_carreiras', c.rowGoal || 0], ['meta_pontos', c.stitchGoal || 0],
+    ['capa', cover?.vpath ? `[[${cover.vpath}]]` : ''],
+    ['minutos', sessions.reduce((t, s) => t + (+s.minutes || 0), 0)],
+  ];
+  const order = known.map(k => k[0]);
+  const front = writeFront(known, keep.entries || [], order);
+  const sess = [...sessions].sort((a, b) => (b.date + (b.start || '')).localeCompare(a.date + (a.start || '')));
+  const diary = sess.map(s => {
+    const rr = (s.rowsFrom !== '' && s.rowsFrom != null && s.rowsTo !== '' && s.rowsTo != null) ? `carreiras ${s.rowsFrom} → ${s.rowsTo}` : '';
+    return `- ${[`${s.date}${s.start ? ' ' + s.start : ''}`, fmtDur(s.minutes), rr, (s.note || '').replace(/\s*\n\s*/g, ' ')].filter(Boolean).join(' · ')} %%s:${s.id}%%`;
+  });
+  const ph = [...photos].filter(f => f.vpath).sort((a, b) => (a.date || '').localeCompare(b.date || '') || (a.createdAt || 0) - (b.createdAt || 0)).map(f =>
+    `- ![[${f.vpath}|260]] ${[f.date, (f.caption || '').replace(/\s*\n\s*/g, ' '), f.final ? 'final' : ''].filter(Boolean).join(' · ')} %%f:${f.id}%%`);
+  const parts = [front];
+  if (keep.pre) parts.push(keep.pre);
+  parts.push('## Notas', p.notes || '', '## Diário', [...diary, ...(keep.diaryExtra || [])].join('\n'), '## Fotos', [...ph, ...(keep.photoExtra || [])].join('\n'));
+  if (keep.extra) parts.push(keep.extra);
+  return parts.join('\n\n').replace(/\n{3,}/g, '\n\n').replace(/\s*$/, '\n');
+}
+
+export function projectFromMd(text, name) {
+  const { entries, body } = parseFront(text);
+  const sec = splitSections(body);
+  const f = k => getF(entries, k);
+  const status = statusFromMd(f('status'));
+  const sessions = [], diaryExtra = [];
+  for (const l of sec.diario) {
+    if (!l.trim()) continue;
+    const m = l.match(/^\s*[-*]\s+(\d{4}-\d\d-\d\d)(?:\s+(\d{1,2}:\d\d))?\s*(.*?)\s*(?:%%s:([\w-]+)%%)?\s*$/);
+    if (!m) { diaryExtra.push(l); continue; }
+    const parts = m[3].replace(/^·\s*/, '').split(/\s+·\s+|^·\s*/).map(x => x.trim()).filter(Boolean);
+    let minutes = 0, rowsFrom = '', rowsTo = '';
+    if (parts.length && parseDur(parts[0]) !== null) minutes = parseDur(parts.shift());
+    if (parts.length) { const r = parts[0].match(/^carreiras?\s+(\d+)\s*(?:→|->|a|até)\s*(\d+)$/i); if (r) { rowsFrom = r[1]; rowsTo = r[2]; parts.shift(); } }
+    sessions.push({ id: m[4] || null, date: m[1], start: m[2] || '', minutes, rowsFrom, rowsTo, note: parts.join(' · ') });
+  }
+  const photos = [], photoExtra = [];
+  for (const l of sec.fotos) {
+    if (!l.trim()) continue;
+    const m = l.match(/^\s*[-*]\s+!\[\[([^\]|]+)(?:\|[^\]]*)?\]\]\s*(.*?)\s*%%f:([\w-]+)%%\s*$/);
+    if (!m) { photoExtra.push(l); continue; }
+    const parts = m[2].split(/\s+·\s+/).map(x => x.trim()).filter(Boolean);
+    let date = '', fin = false;
+    if (parts.length && /^\d{4}-\d\d-\d\d$/.test(parts[0])) date = parts.shift();
+    if (parts.length && /^(final|⭐\s*final|⭐)$/i.test(parts[parts.length - 1])) { fin = true; parts.pop(); }
+    photos.push({ id: m[3], vpath: m[1].trim(), date, caption: parts.join(' · '), final: fin });
+  }
+  const capa = str(f('capa')).match(/\[\[([^\]|]+)/)?.[1]?.trim() || '';
+  return {
+    id: str(f('mandalando_id')).trim() || null,
+    archived: status === 'arquivado',
+    project: {
+      name, status: status === 'arquivado' ? 'andamento' : status,
+      startDate: ydate(str(f('inicio')).trim()), endDate: ydate(str(f('fim')).trim()),
+      pattern: { title: str(f('receita')), source: str(f('receita_origem')), author: str(f('receita_autoria')), link: str(f('receita_link')).trim() },
+      yarns: list(f('linhas')).map(yarnFromMd), hooks: str(f('agulha')), notes: sec.notas,
+      counters: { rows: num(f('carreira')), stitches: num(f('pontos')), rowGoal: num(f('meta_carreiras')), stitchGoal: num(f('meta_pontos')) },
+    },
+    coverPath: capa, sessions, photos,
+    keep: { entries, pre: sec.pre, extra: sec.extra, diaryExtra, photoExtra },
+  };
+}
+
+/* ---------- inspiração ---------- */
+export function inspToMd(i, vpath, keep = {}) {
+  const img = vpath ? `[[${vpath}]]` : (i.imageUrl || '');
+  const known = [['mandalando', 'inspiração'], ['mandalando_id', i.id], ['link', i.url || ''], ['imagem', img], ['etiquetas', i.tags || []],
+    ['criada', i.createdAt ? new Date(i.createdAt).toISOString().slice(0, 10) : '']];
+  if (i.deleted) known.push(['status', 'arquivado']);
+  const front = writeFront(known, (keep.entries || []).filter(e => e.key !== 'status' || i.deleted), known.map(k => k[0]).concat('status'));
+  const pic = vpath ? `![[${vpath}|400]]` : i.imageUrl ? `![](${i.imageUrl})` : '';
+  return [front, pic, i.note || ''].filter(Boolean).join('\n\n').replace(/\s*$/, '\n');
+}
+export function inspFromMd(text, name) {
+  const { entries, body } = parseFront(text);
+  const f = k => getF(entries, k);
+  const lines = body.replace(/^\s+/, '').split(/\r?\n/);
+  if (lines[0] && /^!\[/.test(lines[0].trim())) lines.shift();
+  const imgRaw = str(f('imagem')).trim();
+  const vpath = imgRaw.match(/\[\[([^\]|]+)/)?.[1]?.trim() || '';
+  return {
+    id: str(f('mandalando_id')).trim() || null,
+    archived: statusFromMd(f('status')) === 'arquivado',
+    insp: { title: name, url: str(f('link')).trim(), tags: list(f('etiquetas')), note: lines.join('\n').trim(), imageUrl: vpath ? '' : (/^https?:\/\//.test(imgRaw) ? imgRaw : '') },
+    vpath, keep: { entries },
+  };
+}
+
+/* ---------- nota do dia: marca croche: true ---------- */
+export function markCroche(text) {
+  const m = text.match(/^\uFEFF?---\r?\n([\s\S]*?)\r?\n---/);
+  if (!m) return '---\ncroche: true\n---\n' + text;
+  const fm = m[1];
+  if (/^croche:\s*true\s*$/m.test(fm)) return null; // já marcado
+  const nfm = /^croche:.*$/m.test(fm) ? fm.replace(/^croche:.*$/m, 'croche: true') : fm + '\ncroche: true';
+  return text.replace(m[1], nfm);
+}

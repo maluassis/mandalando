@@ -1,5 +1,6 @@
 // Mandalando: Crochê Track — diário de crochê (PWA pessoal). Dados ficam no próprio aparelho (IndexedDB).
-const APP_VERSION = '0.6.1';
+import { createSync } from './sync.js';
+const APP_VERSION = '0.7.0';
 
 /* ---------- utilidades ---------- */
 const $ = (s, r = document) => r.querySelector(s);
@@ -84,15 +85,28 @@ async function load() {
   for (const k of ['projects', 'sessions', 'photos', 'insp']) S[k] = await db.all(STORES[k]).catch(() => []);
   for (const m of await db.all('meta').catch(() => [])) S.meta[m.id] = m;
 }
-async function save(key, obj) {
-  obj.updatedAt = Date.now();
+// opts.remote: mudança que veio do OneDrive (não precisa ser enviada de volta)
+async function save(key, obj, opts = {}) {
+  if (!opts.keepTime) obj.updatedAt = Date.now();
   const arr = S[key], i = arr.findIndex(x => x.id === obj.id);
   if (i < 0) arr.push(obj); else arr[i] = obj;
   try { await db.put(STORES[key], obj); } catch (e) { toast('Não consegui salvar: ' + e.message); }
+  if (!opts.remote) localChange(key, obj);
 }
-async function removeRec(key, id) {
+async function removeRec(key, id, opts = {}) {
+  const rec = S[key].find(x => x.id === id);
   S[key] = S[key].filter(x => x.id !== id);
   await db.del(STORES[key], id).catch(() => {});
+  if (!opts.remote && rec) localChange(key, rec);
+}
+// sessões e fotos fazem parte da nota do projeto: marca o projeto como alterado
+function localChange(key, rec) {
+  if ((key === 'sessions' || key === 'photos') && rec.projectId) {
+    const p = S.projects.find(x => x.id === rec.projectId);
+    if (p) { p.updatedAt = Date.now(); db.put('projects', p).catch(() => {}); }
+  }
+  if (key === 'sessions' && S.sessions.includes(rec)) sync.onSession(rec.date);
+  sync.schedule();
 }
 async function setMeta(id, val) { S.meta[id] = { id, ...val }; await db.put('meta', S.meta[id]).catch(() => {}); }
 async function delMeta(id) { delete S.meta[id]; await db.del('meta', id).catch(() => {}); }
@@ -132,7 +146,7 @@ function coverOf(p) {
 }
 function coverHtml(p, cls = 'cover') {
   const c = coverOf(p);
-  return c ? `<img class="${cls}" src="${imgUrl(c)}" alt="">` : `<div class="${cls} ph" style="--c:${palColor(p.id)}"></div>`;
+  return c?.blob ? `<img class="${cls}" src="${imgUrl(c)}" alt="">` : `<div class="${cls} ph" style="--c:${palColor(p.id)}"></div>`;
 }
 const counters = p => (p.counters ??= { rows: 0, stitches: 0, rowGoal: 0, stitchGoal: 0, autoReset: true });
 
@@ -237,6 +251,7 @@ function vToday() {
     ${mandalaSvg('spin')}
   </header>
   ${timerBanner()}
+  ${sync.banner(esc) ? `<section class="band">${sync.banner(esc)}</section>` : ''}
   <section class="band tgrid">
     ${name ? '' : `<form class="card namecard" id="nameform"><label class="f">Qual é o seu nome?<input id="u-name" name="name" placeholder="Para a saudação aqui em cima" autocomplete="given-name"></label><button class="btn primary">Salvar</button></form>`}
     ${curHtml}
@@ -347,7 +362,7 @@ function tPhotos(p) {
   return `<section class="band">
     <label class="btn primary upl">+ Adicionar fotos<input type="file" accept="image/*" multiple id="photoIn" data-pid="${p.id}"></label>
     <p class="hint" style="margin-top:8px">No celular dá para tirar a foto na hora ou escolher da galeria.</p>
-    <div class="photos">${ph.map(f => `<button class="photo" data-act="pview" data-id="${f.id}"><img src="${imgUrl(f)}" alt="${esc(f.caption || 'Foto do projeto')}" loading="lazy"><span>${fmtDate(f.date)}</span>${f.final ? '<span class="fin">Final</span>' : ''}</button>`).join('')}</div>
+    <div class="photos">${ph.map(f => `<button class="photo" data-act="pview" data-id="${f.id}">${f.blob ? `<img src="${imgUrl(f)}" alt="${esc(f.caption || 'Foto do projeto')}" loading="lazy">` : '<span class="phwait">Baixando do OneDrive…</span>'}<span>${fmtDate(f.date)}</span>${f.final ? '<span class="fin">Final</span>' : ''}</button>`).join('')}</div>
     ${ph.length ? '' : '<div class="empty"><p>Fotos do progresso e do resultado final aparecem aqui.</p></div>'}
   </section>`;
 }
@@ -591,8 +606,9 @@ function vSettings() {
     <div class="card"><h2>Instalar no celular</h2>
       ${standalone ? '<p>O app já está instalado neste aparelho.</p>' : installEvt ? '<p>Instale para abrir pela tela inicial, funcionar sem internet e receber pins compartilhados.</p><button class="btn primary" data-act="install">Instalar app</button>' : '<p>No Chrome do Android: toque no menu ⋮ e depois em “Instalar app” ou “Adicionar à tela inicial”.</p>'}
     </div>
+    ${sync.settingsCard(esc)}
     <div class="card"><h2>Backup</h2>
-      <p>Seus dados ficam só neste aparelho. Faça um backup de vez em quando e guarde no Google Drive.</p>
+      <p>${sync.connected() ? 'Um arquivo com tudo, para guardar à parte. Seus dados também estão no OneDrive.' : 'Seus dados ficam só neste aparelho. Faça um backup de vez em quando e guarde no Google Drive.'}</p>
       <div class="actions" style="margin-top:0"><button class="btn primary" data-act="export">Salvar backup</button>
       <label class="btn upl">Restaurar backup<input type="file" accept="application/json,.json" id="importIn"></label></div>
       <p class="hint" id="usage" style="margin-top:12px">${S.projects.length} projetos · ${S.photos.length} fotos · ${S.insp.length} inspirações</p>
@@ -676,7 +692,7 @@ async function touchProject(p) {
 function photoView(id) {
   const f = S.photos.find(x => x.id === id); if (!f) return;
   const p = proj(f.projectId);
-  openDlg(`<form id="phform"><img class="dimg" src="${imgUrl(f)}" alt=""><div class="dform">
+  openDlg(`<form id="phform">${f.blob ? `<img class="dimg" src="${imgUrl(f)}" alt="">` : ''}<div class="dform">
     <div class="row2"><label class="f">Data<input type="date" name="date" id="ph-date" value="${esc(f.date)}"></label></div>
     <label class="f">Legenda<input name="caption" id="ph-cap" value="${esc(f.caption)}" placeholder="Ex.: terminei a frente"></label>
     <label class="switch"><input type="checkbox" name="final" id="ph-final" ${f.final ? 'checked' : ''}> Foto do resultado final</label>
@@ -743,11 +759,12 @@ const ACT = {
   finish: async el => { const p = proj(el.dataset.id); p.status = 'finalizado'; p.endDate ||= today(); await save('projects', p); toast('Parabéns pela peça pronta!'); render(); },
   pdel: async el => {
     const p = proj(el.dataset.id);
-    if (!await ask(`Excluir “${p.name}” com todas as sessões e fotos? Não dá para desfazer.`)) return;
-    for (const s of sessionsOf(p.id)) await removeRec('sessions', s.id);
-    for (const f of photosOf(p.id)) await removeRec('photos', f.id);
+    if (!await ask(`Excluir “${p.name}” com todas as sessões e fotos?${sync.connected() ? ' A nota no Obsidian fica guardada como arquivada.' : ' Não dá para desfazer.'}`)) return;
+    sync.onDelete('projects', p);
+    for (const s of sessionsOf(p.id)) await removeRec('sessions', s.id, { remote: true });
+    for (const f of photosOf(p.id)) await removeRec('photos', f.id, { remote: true });
     if (S.meta.timer?.projectId === p.id) await delMeta('timer');
-    await removeRec('projects', p.id); toast('Projeto excluído'); go('#projetos');
+    await removeRec('projects', p.id, { remote: true }); toast('Projeto excluído'); go('#projetos');
   },
   addYarn: () => $('#yarns').insertAdjacentHTML('beforeend', yarnRow()),
   rmYarn: el => el.closest('.yrow').remove(),
@@ -765,7 +782,14 @@ const ACT = {
       await save('insp', i); toast('Imagem encontrada'); inspView(i.id); if (lastHash === 'inspiracoes') { const l = $('#ilist'); if (l) l.innerHTML = inspCards(); }
     } catch (e) { toast('Não consegui buscar: ' + e.message); el.disabled = false; el.textContent = 'Tentar de novo'; }
   },
-  idel: async el => { if (await ask('Excluir esta inspiração?')) { await removeRec('insp', el.dataset.id); render(); } },
+  idel: async el => {
+    const i = S.insp.find(x => x.id === el.dataset.id); if (!i) return;
+    if (!await ask('Excluir esta inspiração?')) return;
+    sync.onDelete('insp', i); await removeRec('insp', i.id, { remote: true }); render();
+  },
+  'sync-connect': () => sync.login(),
+  'sync-now': () => { toast('Sincronizando…'); sync.run(); },
+  'sync-off': async () => { if (!await ask('Desconectar do OneDrive? As notas continuam no cofre e os dados continuam neste aparelho.', 'Desconectar')) return; await sync.disconnect(); toast('Desconectado'); render(); },
   itag: el => { inspTag = el.dataset.t; render(); },
   'ito-proj': async el => {
     const i = S.insp.find(x => x.id === el.dataset.id); dlg.close();
@@ -805,6 +829,7 @@ document.addEventListener('change', async e => {
 });
 document.addEventListener('submit', async e => {
   if (e.target.id === 'pform') { e.preventDefault(); submitProject(e.target); }
+  else if (e.target.id === 'syncform') { e.preventDefault(); await sync.saveSettings(new FormData(e.target)); render(); }
   else if (e.target.id === 'nameform') { e.preventDefault(); const n = $('#u-name', e.target).value.trim(); await setMeta('user', { name: n }); toast(n ? `Prazer, ${n}!` : 'Nome removido'); render(); }
 });
 document.addEventListener('input', e => { if (e.target.id === 'isearch') { inspQuery = e.target.value; $('#ilist').innerHTML = inspCards(); } });
@@ -813,6 +838,17 @@ function afterRender() {}
 
 /* exportação da lista (visualizador do Claude) */
 addEventListener('claude:export', e => e.detail?.setRows?.('#list', S.projects.map(p => ({ Projeto: p.name, Status: STATUS[p.status] || '', Início: fmtDate(p.startDate), Fim: fmtDate(p.endDate), Carreira: String(counters(p).rows), Tempo: fmtMin(minutesOf(p.id)) }))));
+
+/* ---------- sincronização com o OneDrive / Obsidian ---------- */
+let refreshPending = false;
+function refresh() {
+  // não redesenha no meio de um formulário ou diálogo aberto; espera fechar
+  if (dlg.open || /^(novo|editar-)/.test(lastHash || '')) { refreshPending = true; return; }
+  refreshPending = false; render();
+}
+dlg.addEventListener('close', () => { if (refreshPending) setTimeout(refresh, 50); });
+addEventListener('hashchange', () => { refreshPending = false; });
+const sync = createSync({ S, save, removeRec, setMeta, delMeta, toast, uid, today, refresh });
 
 /* ---------- remove os exemplos das primeiras versões ---------- */
 // Versões antigas criavam 1 projeto e 2 inspirações de exemplo. Apaga só esses itens, pelo nome exato.
@@ -847,8 +883,10 @@ showSplash();
   await load();
   if (S.meta.pal?.v && S.meta.pal.v !== palId) applyPalette(S.meta.pal.v);
   await removeExamples();
+  await sync.handleRedirect();
   render();
   handleShare();
+  sync.start();
   if ('serviceWorker' in navigator) {
     // quando uma versão nova do app assume, recarrega uma vez para já usar o código novo
     const hadController = !!navigator.serviceWorker.controller;

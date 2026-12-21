@@ -1,7 +1,7 @@
 // Service worker: deixa o app abrir sem internet.
 // Arquivos do próprio app: busca a versão nova na internet primeiro e usa a cópia guardada só quando estiver offline.
-const V = 'croche-v12';
-const ASSETS = ['./', 'index.html', 'styles.css', 'app.js', 'manifest.webmanifest', 'icons/favicon-64.png', 'icons/mandala.png', 'icons/icon-192.png', 'icons/icon-512.png'];
+const V = 'croche-v13';
+const ASSETS = ['./', 'index.html', 'styles.css', 'app.js', 'md.js', 'sync.js', 'manifest.webmanifest', 'icons/favicon-64.png', 'icons/mandala.png', 'icons/icon-192.png', 'icons/icon-512.png'];
 
 self.addEventListener('install', e => { e.waitUntil(caches.open(V).then(c => c.addAll(ASSETS.map(a => new Request(a, { cache: 'reload' }))))); self.skipWaiting(); });
 self.addEventListener('activate', e => {
@@ -20,6 +20,8 @@ self.addEventListener('fetch', e => {
       .catch(() => caches.match(key, { ignoreSearch: req.mode === 'navigate' })));
     return;
   }
+  // OneDrive, login da Microsoft e qualquer outra chamada: sempre direto da internet
+  if (!['font', 'style', 'image'].includes(req.destination)) return;
   // fontes e imagens de fora: responde do cache e atualiza em segundo plano
   e.respondWith(caches.open(V).then(async c => {
     const hit = await c.match(req);

@@ -1,0 +1,471 @@
+// Sincronização com o OneDrive: o app guarda cada projeto e cada inspiração como nota Markdown
+// dentro do cofre do Obsidian, e lê de volta o que for editado lá (ou em outro aparelho).
+import { projectToMd, projectFromMd, inspToMd, inspFromMd, markCroche, fileName } from './md.js';
+
+export const MS_CLIENT_ID = '912ce7ca-0fa4-4772-a9f1-417599893f12';
+const AUTH = 'https://login.microsoftonline.com/consumers/oauth2/v2.0';
+const GRAPH = 'https://graph.microsoft.com/v1.0';
+const SCOPES = 'Files.ReadWrite offline_access';
+export const SYNC_DEFAULTS = { vault: 'Documentos/All Obsidian Vaults/Academia', folder: 'Projetos/Crochê', daily: 'Daily Notes', markDaily: true };
+
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const b64url = buf => btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+const rand = n => b64url(crypto.getRandomValues(new Uint8Array(n)));
+const enc = s => new TextEncoder().encode(s);
+const drivePath = p => '/me/drive/root:/' + p.split('/').filter(Boolean).map(encodeURIComponent).join('/') + ':';
+class NeedLogin extends Error { constructor() { super('É preciso entrar de novo na conta Microsoft'); this.needLogin = true; } }
+
+export function createSync(api) {
+  const { S } = api;
+  const cfg = () => ({ ...SYNC_DEFAULTS, ...(S.meta.synccfg || {}) });
+  const auth = () => S.meta.msauth || null;
+  const map = () => (S.meta.syncmap ??= { id: 'syncmap', items: {} }).items;
+  const root = () => `${cfg().vault}/${cfg().folder}`;
+  const vpathOf = dpath => dpath.slice(cfg().vault.length + 1); // caminho dentro do cofre
+  const dpathOf = vpath => `${cfg().vault}/${vpath}`;
+  const redirectUri = () => location.origin + location.pathname.replace(/index\.html$/, '');
+
+  const state = { running: false, again: false, status: '', error: '', last: 0, timer: null };
+  const configured = () => !!MS_CLIENT_ID;
+  const connected = () => !!auth()?.refresh;
+  const needsLogin = () => connected() && !!auth().needsLogin;
+  const saveAuth = a => api.setMeta('msauth', a);
+  const saveMap = () => api.setMeta('syncmap', { items: map() });
+  const setStatus = (status, error = '') => { state.status = status; state.error = error; const el = document.getElementById('syncstatus'); if (el) el.textContent = statusText(); };
+  const statusText = () => {
+    if (needsLogin()) return 'Sincronização pausada: entre de novo na conta Microsoft.';
+    if (state.status === 'run') return 'Sincronizando…';
+    if (state.error) return 'Não consegui sincronizar: ' + state.error;
+    const t = state.last || S.meta.synclast?.at;
+    return t ? `Sincronizado ${new Date(t).toLocaleString('pt-BR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}` : 'Ainda não sincronizado.';
+  };
+
+  /* ---------- entrar na conta (OAuth com PKCE, sem servidor) ---------- */
+  async function login(silent = false) {
+    const verifier = rand(48);
+    const challenge = b64url(await crypto.subtle.digest('SHA-256', enc(verifier)));
+    const st = rand(16);
+    localStorage.setItem('ms_pkce', JSON.stringify({ verifier, state: st, ret: location.hash || '#ajustes', silent }));
+    const q = new URLSearchParams({ client_id: MS_CLIENT_ID, response_type: 'code', redirect_uri: redirectUri(), scope: SCOPES, code_challenge: challenge, code_challenge_method: 'S256', state: st, response_mode: 'query' });
+    if (silent) q.set('prompt', 'none');
+    if (auth()?.hint) q.set('login_hint', auth().hint);
+    location.assign(`${AUTH}/authorize?${q}`);
+  }
+  async function tokenReq(params) {
+    const r = await fetch(`${AUTH}/token`, { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams({ client_id: MS_CLIENT_ID, scope: SCOPES, ...params }) });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) { const e = new Error(j.error_description?.split('\r\n')[0] || j.error || `erro ${r.status}`); e.code = j.error; throw e; }
+    return j;
+  }
+  const storeTokens = async (j, extra = {}) => saveAuth({ ...(auth() || {}), ...extra, access: j.access_token, refresh: j.refresh_token || auth()?.refresh, exp: Date.now() + ((j.expires_in || 3600) - 120) * 1000, needsLogin: false });
+  // Volta da tela da Microsoft com ?code=…  Retorna true se tratou algo.
+  async function handleRedirect() {
+    const q = new URLSearchParams(location.search);
+    if (!q.has('code') && !q.has('error')) return false;
+    let saved = {}; try { saved = JSON.parse(localStorage.getItem('ms_pkce') || '{}'); } catch {}
+    localStorage.removeItem('ms_pkce');
+    history.replaceState(null, '', location.pathname + (saved.ret || '#ajustes'));
+    if (q.get('state') !== saved.state) return true;
+    if (q.has('error')) {
+      if (saved.silent && auth()) await saveAuth({ ...auth(), needsLogin: true, silentAt: Date.now() });
+      else api.toast('A conta Microsoft não foi conectada: ' + (q.get('error_description') || q.get('error')).split('\n')[0].slice(0, 120));
+      return true;
+    }
+    try {
+      const j = await tokenReq({ grant_type: 'authorization_code', code: q.get('code'), redirect_uri: redirectUri(), code_verifier: saved.verifier });
+      await storeTokens(j, { since: auth()?.since || Date.now() });
+      const me = await gjson('/me/drive?$select=owner').catch(() => null);
+      const who = me?.owner?.user?.displayName || '';
+      await saveAuth({ ...auth(), who });
+      if (!saved.silent) api.toast('OneDrive conectado! Sincronizando…');
+      schedule(300);
+    } catch (e) { api.toast('Não consegui conectar: ' + e.message); }
+    return true;
+  }
+  async function token() {
+    const a = auth();
+    if (!a?.refresh) throw new NeedLogin();
+    if (a.access && a.exp > Date.now()) return a.access;
+    try { const j = await tokenReq({ grant_type: 'refresh_token', refresh_token: a.refresh }); await storeTokens(j); return auth().access; }
+    catch (e) {
+      if (e.code === 'invalid_grant' || e.code === 'interaction_required') { await saveAuth({ ...a, needsLogin: true }); throw new NeedLogin(); }
+      throw e;
+    }
+  }
+  async function disconnect() { await api.delMeta('msauth'); await api.delMeta('syncmap'); await api.delMeta('synclast'); state.last = 0; setStatus(''); }
+
+  /* ---------- Microsoft Graph ---------- */
+  async function g(path, { method = 'GET', body, headers = {} } = {}) {
+    for (let k = 0; k < 4; k++) {
+      const r = await fetch(path.startsWith('http') ? path : GRAPH + path, { method, body, headers: { Authorization: 'Bearer ' + await token(), ...headers } });
+      if (r.status === 401 && k === 0) { await saveAuth({ ...auth(), exp: 0 }); continue; }
+      if (r.status === 429 || r.status === 503 || r.status === 504) { await sleep(Math.min(20, +r.headers.get('Retry-After') || 2 ** k) * 1000); continue; }
+      return r;
+    }
+    throw new Error('o OneDrive está ocupado, tento de novo daqui a pouco');
+  }
+  async function gjson(path, opts) { const r = await g(path, opts); if (!r.ok) throw await gerr(r); return r.json(); }
+  async function gerr(r) { const j = await r.json().catch(() => ({})); const e = new Error(j.error?.message || `erro ${r.status} do OneDrive`); e.status = r.status; return e; }
+  async function listMd(folder) {
+    const out = [];
+    let url = drivePath(folder) + '/children?$top=200';
+    while (url) {
+      const r = await g(url);
+      if (r.status === 404) return out;
+      if (!r.ok) throw await gerr(r);
+      const j = await r.json();
+      out.push(...j.value.filter(x => x.file && /\.md$/i.test(x.name)));
+      url = j['@odata.nextLink'] || null;
+    }
+    return out;
+  }
+  async function download(item) {
+    let u = item['@microsoft.graph.downloadUrl'];
+    if (!u) u = (await gjson(`/me/drive/items/${item.id}`))['@microsoft.graph.downloadUrl'];
+    const r = await fetch(u);
+    if (!r.ok) throw new Error(`erro ${r.status} ao baixar ${item.name}`);
+    return r;
+  }
+  const putNew = (dpath, body, type, behavior = 'fail') => g(drivePath(dpath) + `/content?@microsoft.graph.conflictBehavior=${behavior}`, { method: 'PUT', body, headers: { 'Content-Type': type } });
+  const putItem = (id, body, eTag) => g(`/me/drive/items/${id}/content`, { method: 'PUT', body, headers: { 'Content-Type': 'text/markdown', ...(eTag ? { 'If-Match': eTag } : {}) } });
+  // cria a nota; se o nome já existir, tenta "Nome (2)", "Nome (3)"…
+  async function createNote(folder, base, text) {
+    for (let n = 1; n < 30; n++) {
+      const r = await putNew(`${folder}/${base}${n > 1 ? ` (${n})` : ''}.md`, text, 'text/markdown');
+      if (r.status === 409) continue;
+      if (!r.ok) throw await gerr(r);
+      return r.json();
+    }
+    throw new Error('nomes de nota repetidos demais');
+  }
+  async function rename(item, base) {
+    for (let n = 1; n < 30; n++) {
+      const r = await g(`/me/drive/items/${item.id}`, { method: 'PATCH', body: JSON.stringify({ name: `${base}${n > 1 ? ` (${n})` : ''}.md` }), headers: { 'Content-Type': 'application/json' } });
+      if (r.status === 409) continue;
+      if (!r.ok) throw await gerr(r);
+      return r.json();
+    }
+    return item;
+  }
+
+  /* ---------- quando agendar ---------- */
+  function schedule(ms = 6000) {
+    if (!configured() || !connected() || needsLogin()) return;
+    clearTimeout(state.timer);
+    state.timer = setTimeout(() => run(), ms);
+  }
+  async function run() {
+    if (!connected() || needsLogin() || !navigator.onLine) return;
+    if (state.running) { state.again = true; return; }
+    state.running = true; setStatus('run');
+    try {
+      const changed = await syncAll();
+      state.last = Date.now(); await api.setMeta('synclast', { at: state.last });
+      setStatus('ok');
+      if (changed) { api.refresh(); }
+      fetchMissingBlobs();
+    } catch (e) {
+      console.warn('sync', e);
+      setStatus('erro', e.needLogin ? '' : (e.message || String(e)));
+      if (e.needLogin) api.refresh();
+    } finally {
+      state.running = false;
+      if (state.again) { state.again = false; schedule(1500); }
+    }
+  }
+
+  /* ---------- sincronização ---------- */
+  const kids = (key, pid) => S[key].filter(x => x.projectId === pid);
+  const photoInfo = f => ({ ...f, vpath: map()[f.id]?.vpath || f.vpath || '' });
+  const isDirty = (rec, m) => !m || rec.updatedAt !== m.v;
+
+  async function syncAll() {
+    let changed = false;
+    const R = root();
+    await processTombs();
+    // projetos
+    const pItems = await listMd(`${R}/projetos`);
+    changed = await syncKind('projects', pItems, `${R}/projetos`) || changed;
+    // inspirações
+    const iItems = await listMd(`${R}/inspirações`);
+    changed = await syncKind('insp', iItems, `${R}/inspirações`) || changed;
+    await markDailyNotes();
+    await saveMap();
+    return changed;
+  }
+
+  async function syncKind(key, items, folder) {
+    let changed = false;
+    const M = map();
+    const byItem = new Map(Object.entries(M).filter(([, m]) => m.kind === key).map(([rid, m]) => [m.itemId, rid]));
+    const seen = new Set();
+    const pushes = [];
+    for (const item of items) {
+      const base = item.name.replace(/\.md$/i, '');
+      let rid = byItem.get(item.id), rec = rid && S[key].find(x => x.id === rid), m = rid && M[rid];
+      if (rec && m && item.cTag === m.cTag) { seen.add(rec.id); if (isDirty(rec, m)) pushes.push([rec, item]); continue; }
+      if (!rec && M['arch:' + item.id] === item.cTag) continue; // nota arquivada, já vista
+      // nota nova ou alterada: lê o conteúdo
+      const text = await (await download(item)).text();
+      const parsed = key === 'projects' ? projectFromMd(text, base) : inspFromMd(text, base);
+      if (!rec) {
+        rid = parsed.id;
+        rec = rid && S[key].find(x => x.id === rid);
+        // cópia de nota (mesmo id já ligado a outro arquivo que ainda existe): vira registro novo
+        if (rec && M[rec.id]?.itemId && M[rec.id].itemId !== item.id && items.some(x => x.id === M[rec.id].itemId)) { rec = null; rid = null; }
+        m = rec ? M[rec.id] : null;
+      }
+      if (parsed.archived) {
+        if (rec) { await removeLocal(key, rec.id); changed = true; }
+        if (rid) delete M[rid];
+        M['arch:' + item.id] = item.cTag;
+        continue;
+      }
+      const remoteTime = Date.parse(item.lastModifiedDateTime) || Date.now();
+      if (rec && m && isDirty(rec, m) && rec.updatedAt > remoteTime) {
+        // mudou nos dois lugares e a mudança daqui é mais nova: ela vence
+        seen.add(rec.id); pushes.push([rec, item, parsed.keep]); continue;
+      }
+      const id = rec?.id || rid || api.uid();
+      const keepDirty = await applyRemote(key, id, rec, parsed, item);
+      changed = true; seen.add(id);
+      const now = S[key].find(x => x.id === id);
+      M[id] = { ...(M[id] || {}), kind: key, itemId: item.id, eTag: item.eTag, cTag: item.cTag, name: item.name, v: now.updatedAt, keep: parsed.keep };
+      if (key === 'projects') M[id].sess = parsed.sessions.map(s => s.id);
+      if (!parsed.id || keepDirty || (key === 'projects' && base !== fileName(now.name))) pushes.push([now, item, parsed.keep, true]);
+    }
+    // registros locais: novos, ou cuja nota sumiu do cofre (recria a nota)
+    for (const rec of S[key]) {
+      if (seen.has(rec.id)) continue;
+      const m = M[rec.id];
+      if (m?.itemId) delete M[rec.id];
+      pushes.push([rec, null]);
+    }
+    for (const [rec, item, keep, force] of pushes) await pushRec(key, rec, item, folder, keep, force);
+    return changed;
+  }
+
+  async function pushRec(key, rec, item, folder, keep, force) {
+    const M = map(), m = M[rec.id];
+    if (key === 'projects') await uploadPhotos(rec);
+    else await uploadInspImage(rec);
+    const text = key === 'projects'
+      ? projectToMd(rec, kids('sessions', rec.id), kids('photos', rec.id).map(photoInfo), keep || m?.keep || {})
+      : inspToMd(rec, M['img:' + rec.id]?.vpath || '', keep || m?.keep || {});
+    const base = fileName(key === 'projects' ? rec.name : (rec.title || 'Inspiração'));
+    let res;
+    if (item || m?.itemId) {
+      const r = await putItem(item?.id || m.itemId, text, item?.eTag || m.eTag);
+      if (r.status === 412) { state.again = true; return; } // mudou no cofre enquanto isso: lê de novo na próxima volta
+      if (r.status === 404) { delete M[rec.id]; return pushRec(key, rec, null, folder, keep, force); }
+      if (!r.ok) throw await gerr(r);
+      res = await r.json();
+      if (res.name.replace(/\.md$/i, '').replace(/ \(\d+\)$/, '') !== base) res = await rename(res, base);
+    } else res = await createNote(folder, base, text);
+    const parsedKeep = keep || m?.keep || null;
+    M[rec.id] = { kind: key, itemId: res.id, eTag: res.eTag, cTag: res.cTag, name: res.name, v: rec.updatedAt, keep: parsedKeep };
+    // sessões e fotos que já estão na nota (para saber, depois, o que foi apagado no Obsidian)
+    if (key === 'projects') M[rec.id].sess = kids('sessions', rec.id).map(s => s.id);
+  }
+
+  async function applyRemote(key, id, rec, parsed, item) {
+    let keepDirty = false;
+    if (key === 'insp') {
+      const cur = rec || { id, createdAt: Date.parse(item.createdDateTime) || Date.now() };
+      const next = { ...cur, ...parsed.insp, id };
+      if (parsed.vpath) {
+        const mi = map()['img:' + id];
+        if (!mi || mi.vpath !== parsed.vpath || !cur.image) { map()['img:' + id] = { vpath: parsed.vpath }; next.image = null; }
+      } else if (!parsed.insp.imageUrl && cur.image && map()['img:' + id]) { next.image = null; delete map()['img:' + id]; }
+      next.previewTried = true;
+      await api.save('insp', next, { remote: true });
+      return keepDirty;
+    }
+    const P = parsed.project, old = rec || { id, createdAt: Date.parse(item.createdDateTime) || Date.now() };
+    const c = { autoReset: true, ...(old.counters || {}), ...P.counters };
+    const next = { ...old, ...P, id, counters: c };
+    // sessões
+    const known = new Set(map()[id]?.sess || []);
+    const local = kids('sessions', id);
+    const remoteIds = new Set();
+    for (const s of parsed.sessions) {
+      if (!s.id) { s.id = api.uid(); keepDirty = true; }
+      remoteIds.add(s.id);
+      const cur = local.find(x => x.id === s.id);
+      const ns = { ...(cur || {}), ...s, projectId: id };
+      if (!cur || JSON.stringify([cur.date, cur.start || '', +cur.minutes, String(cur.rowsFrom ?? ''), String(cur.rowsTo ?? ''), cur.note || '']) !== JSON.stringify([ns.date, ns.start || '', +ns.minutes, String(ns.rowsFrom ?? ''), String(ns.rowsTo ?? ''), ns.note || '']))
+        await api.save('sessions', ns, { remote: true });
+    }
+    for (const s of local) {
+      if (remoteIds.has(s.id)) continue;
+      if (known.has(s.id)) await api.removeRec('sessions', s.id, { remote: true }); // apagada no Obsidian
+      else keepDirty = true; // nova aqui, ainda não enviada
+    }
+    // fotos
+    const lp = kids('photos', id), rp = new Set();
+    for (const f of parsed.photos) {
+      rp.add(f.id);
+      const cur = lp.find(x => x.id === f.id);
+      if (cur) {
+        if (cur.date !== (f.date || cur.date) || (cur.caption || '') !== f.caption || !!cur.final !== f.final) await api.save('photos', { ...cur, date: f.date || cur.date, caption: f.caption, final: f.final }, { remote: true });
+        if (!map()[f.id]) map()[f.id] = { vpath: f.vpath };
+      } else {
+        map()[f.id] = { vpath: f.vpath };
+        await api.save('photos', { id: f.id, projectId: id, blob: null, vpath: f.vpath, date: f.date, caption: f.caption, final: f.final, createdAt: Date.now() }, { remote: true });
+      }
+    }
+    for (const f of lp) {
+      if (rp.has(f.id)) continue;
+      if (map()[f.id]) { await api.removeRec('photos', f.id, { remote: true }); delete map()[f.id]; } // tirada da nota no Obsidian
+      else keepDirty = true;
+    }
+    const cover = parsed.coverPath && kids('photos', id).find(f => (map()[f.id]?.vpath || f.vpath) === parsed.coverPath);
+    next.coverId = cover ? cover.id : (parsed.coverPath ? old.coverId : null);
+    delete next.deleted;
+    await api.save('projects', next, { remote: true });
+    return keepDirty;
+  }
+
+  async function removeLocal(key, id) {
+    if (key === 'projects') {
+      for (const s of kids('sessions', id)) await api.removeRec('sessions', s.id, { remote: true });
+      for (const f of kids('photos', id)) { await api.removeRec('photos', f.id, { remote: true }); delete map()[f.id]; }
+    }
+    await api.removeRec(key, id, { remote: true });
+  }
+
+  /* ---------- fotos ---------- */
+  async function uploadPhotos(p) {
+    const folder = `${root()}/fotos/${fileName(p.name)}`;
+    for (const f of kids('photos', p.id)) {
+      if (map()[f.id]?.vpath || !f.blob) continue;
+      const dpath = `${folder}/${f.date || api.today()}-${f.id}.jpg`;
+      const r = await putNew(dpath, f.blob, f.blob.type || 'image/jpeg', 'replace');
+      if (!r.ok) throw await gerr(r);
+      map()[f.id] = { vpath: vpathOf(dpath) };
+    }
+  }
+  async function uploadInspImage(i) {
+    const k = 'img:' + i.id;
+    if (map()[k]?.vpath || !i.image) return;
+    const dpath = `${root()}/fotos/inspirações/${i.id}.jpg`;
+    const r = await putNew(dpath, i.image, i.image.type || 'image/jpeg', 'replace');
+    if (!r.ok) throw await gerr(r);
+    map()[k] = { vpath: vpathOf(dpath) };
+  }
+  let fetching = false;
+  async function fetchMissingBlobs() {
+    if (fetching) return; fetching = true;
+    try {
+      const todo = [...S.photos.filter(f => !f.blob && (map()[f.id]?.vpath || f.vpath)).map(f => ['photos', f, 'blob', map()[f.id]?.vpath || f.vpath]),
+        ...S.insp.filter(i => !i.image && map()['img:' + i.id]?.vpath).map(i => ['insp', i, 'image', map()['img:' + i.id].vpath])];
+      let n = 0;
+      for (const [key, rec, field, vpath] of todo) {
+        try {
+          const meta = await gjson(drivePath(dpathOf(vpath)));
+          const blob = await (await download(meta)).blob();
+          const cur = S[key].find(x => x.id === rec.id); if (!cur) continue;
+          await api.save(key, { ...cur, [field]: blob }, { remote: true, keepTime: true });
+          if (++n % 4 === 0) api.refresh();
+        } catch (e) { console.warn('foto', vpath, e); }
+      }
+      if (n) api.refresh();
+    } finally { fetching = false; }
+  }
+
+  /* ---------- exclusões: a nota fica no cofre como "arquivado" ---------- */
+  function onDelete(key, rec) {
+    const m = map()[rec.id];
+    if (!m?.itemId) { delete map()[rec.id]; return; }
+    const tombs = (S.meta.synctombs ??= { id: 'synctombs', list: [] }).list;
+    tombs.push({ key, id: rec.id, itemId: m.itemId, snapshot: key === 'projects' ? { rec: { ...rec, deleted: true }, sessions: kids('sessions', rec.id), photos: kids('photos', rec.id).map(photoInfo) } : { rec: { ...rec, deleted: true, image: null } }, keep: m.keep, img: map()['img:' + rec.id]?.vpath || '' });
+    delete map()[rec.id];
+    api.setMeta('synctombs', { list: tombs });
+    schedule(1500);
+  }
+  async function processTombs() {
+    const tombs = S.meta.synctombs?.list || [];
+    while (tombs.length) {
+      const t = tombs[0];
+      const sn = t.snapshot;
+      const text = t.key === 'projects' ? projectToMd(sn.rec, sn.sessions, sn.photos, t.keep || {}) : inspToMd(sn.rec, t.img, t.keep || {});
+      const r = await putItem(t.itemId, text);
+      if (!r.ok && r.status !== 404) throw await gerr(r);
+      tombs.shift();
+      await api.setMeta('synctombs', { list: tombs });
+    }
+  }
+
+  /* ---------- nota do dia: croche: true ---------- */
+  function onSession(date) {
+    if (!connected() || !cfg().markDaily || !date) return;
+    const q = (S.meta.dailyq ??= { id: 'dailyq', dates: [] }).dates;
+    if (!q.includes(date)) { q.push(date); api.setMeta('dailyq', { dates: q }); }
+  }
+  async function markDailyNotes() {
+    const q = S.meta.dailyq?.dates || [];
+    if (!q.length) return;
+    if (!cfg().markDaily) { await api.setMeta('dailyq', { dates: [] }); return; }
+    const left = [];
+    for (const d of q) {
+      const r = await g(drivePath(`${cfg().vault}/${cfg().daily}/${d}.md`));
+      if (r.status === 404) { if (d >= api.today()) left.push(d); continue; } // sem nota do dia: o app não cria; tenta de novo enquanto for hoje
+      if (!r.ok) { left.push(d); continue; }
+      const item = await r.json();
+      const text = await (await download(item)).text();
+      const next = markCroche(text);
+      if (next === null) continue;
+      const w = await putItem(item.id, next, item.eTag);
+      if (w.status === 412) left.push(d);
+      else if (!w.ok) throw await gerr(w);
+    }
+    await api.setMeta('dailyq', { dates: left });
+  }
+
+  /* ---------- tela de ajustes ---------- */
+  function settingsCard(esc) {
+    const c = cfg();
+    if (!configured()) return `<div class="card"><h2>OneDrive e Obsidian</h2><p>A sincronização ainda não foi configurada.</p></div>`;
+    const where = `<p class="hint">Pasta: <b>${esc(c.folder)}</b> no cofre <b>${esc(c.vault.split('/').pop())}</b></p>`;
+    if (!connected()) return `<div class="card"><h2>OneDrive e Obsidian</h2>
+      <p>Guarde projetos e inspirações como notas no seu cofre do Obsidian e use o app no celular e no computador com os mesmos dados.</p>${where}
+      <details class="syncadv"><summary>Mudar pastas</summary>${folderForm(c, esc)}</details>
+      <button class="btn primary" data-act="sync-connect">Conectar ao OneDrive</button></div>`;
+    return `<div class="card"><h2>OneDrive e Obsidian</h2>
+      <p>${auth().who ? `Conectado como <b>${esc(auth().who)}</b>.` : 'Conectado.'} Edições no app vão para o cofre e o que você mudar nas notas volta para cá.</p>${where}
+      <p class="hint" id="syncstatus">${esc(statusText())}</p>
+      <div class="actions" style="margin-top:8px">${needsLogin() ? '<button class="btn primary" data-act="sync-connect">Entrar de novo</button>' : '<button class="btn primary" data-act="sync-now">Sincronizar agora</button>'}
+      <button class="btn ghost" data-act="sync-off">Desconectar</button></div>
+      <details class="syncadv"><summary>Mais opções</summary>${folderForm(c, esc)}</details></div>`;
+  }
+  const folderForm = (c, esc) => `<form id="syncform" class="dform" style="padding:8px 0 0">
+      <label class="f">Cofre no OneDrive<input name="vault" id="sy-vault" value="${esc(c.vault)}"></label>
+      <label class="f">Pasta do Mandalando no cofre<input name="folder" id="sy-folder" value="${esc(c.folder)}"></label>
+      <label class="f">Pasta das notas diárias<input name="daily" id="sy-daily" value="${esc(c.daily)}"></label>
+      <label class="switch"><input type="checkbox" name="markDaily" id="sy-mark" ${c.markDaily ? 'checked' : ''}> Marcar <code>croche: true</code> na nota do dia quando eu registrar uma sessão</label>
+      <button class="btn small">Salvar opções</button></form>`;
+  async function saveSettings(fd) {
+    const clean = s => String(s || '').trim().replace(/^\/+|\/+$/g, '');
+    const next = { vault: clean(fd.get('vault')) || SYNC_DEFAULTS.vault, folder: clean(fd.get('folder')) || SYNC_DEFAULTS.folder, daily: clean(fd.get('daily')) || SYNC_DEFAULTS.daily, markDaily: fd.get('markDaily') === 'on' };
+    const moved = next.vault !== cfg().vault || next.folder !== cfg().folder;
+    await api.setMeta('synccfg', next);
+    if (moved) { await api.setMeta('syncmap', { items: {} }); }
+    api.toast('Opções salvas'); schedule(500);
+  }
+  const banner = esc => needsLogin() ? `<div class="card syncwarn"><p>A sincronização com o Obsidian está pausada. A Microsoft pede para entrar de novo de vez em quando.</p><button class="btn primary small" data-act="sync-connect">Entrar de novo</button></div>` : '';
+
+  /* ---------- gatilhos ---------- */
+  function start() {
+    if (!configured() || !connected()) return;
+    // a Microsoft expira o acesso de apps no navegador a cada 24 h: tenta renovar sozinho na abertura (no máximo 1x a cada 6 h)
+    if (needsLogin() && navigator.onLine && Date.now() - (auth().silentAt || 0) > 6 * 3600e3 && !new URLSearchParams(location.search).has('url')) {
+      saveAuth({ ...auth(), silentAt: Date.now() }).then(() => login(true)); return;
+    }
+    schedule(800);
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) schedule(800); else if (state.timer) { clearTimeout(state.timer); run(); } });
+    addEventListener('online', () => schedule(500));
+    setInterval(() => { if (!document.hidden) schedule(100); }, 90 * 1000);
+  }
+
+  return { handleRedirect, start, schedule, run, login, disconnect, onDelete, onSession, settingsCard, saveSettings, banner, connected, configured, fetchMissingBlobs, _state: state };
+}
