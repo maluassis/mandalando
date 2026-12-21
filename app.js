@@ -1,5 +1,5 @@
 // Mandalando: Crochê Track — diário de crochê (PWA pessoal). Dados ficam no próprio aparelho (IndexedDB).
-const APP_VERSION = '0.6.0';
+const APP_VERSION = '0.6.1';
 
 /* ---------- utilidades ---------- */
 const $ = (s, r = document) => r.querySelector(s);
@@ -449,7 +449,26 @@ async function submitProject(f) {
 
 /* ---------- inspirações ---------- */
 let inspQuery = '', inspTag = '';
+let filling = false;
+async function fillMissingImages() {
+  if (filling || !navigator.onLine) return;
+  const todo = S.insp.filter(i => safeUrl(i.url) && !i.image && !i.imageUrl && !i.previewTried);
+  if (!todo.length) return;
+  filling = true;
+  try {
+    for (const i of todo) {
+      try {
+        const pv = await linkPreview(i.url);
+        if (pv.image) { const blob = await fetchImageBlob(pv.image); if (blob) i.image = blob; else i.imageUrl = pv.image; }
+        i.previewTried = true; // só marca quando o serviço respondeu; sem internet, tenta de novo depois
+      } catch { continue; }
+      await save('insp', i);
+      if (lastHash === 'inspiracoes') { const l = $('#ilist'); if (l) l.innerHTML = inspCards(); }
+    }
+  } finally { filling = false; }
+}
 function vInsp() {
+  setTimeout(fillMissingImages, 300);
   const tags = [...new Set(S.insp.flatMap(i => i.tags || []))].sort();
   return `<header class="ihead band"><div class="ih"><h1>Inspirações</h1><p>Pins, vídeos e ideias para os próximos projetos. No Pinterest, toque em Compartilhar e escolha este app.</p>
     <button class="btn plum" data-act="iadd">+ Nova inspiração</button></div>${mandalaSvg('spin')}</header>
@@ -476,7 +495,7 @@ async function linkPreview(url) {
   if (yt) return { image: `https://i.ytimg.com/vi/${yt}/hqdefault.jpg`, title: '' };
   // serviço gratuito de prévia de links (lê a imagem principal da página, como no WhatsApp)
   const r = await fetch(`https://api.microlink.io/?url=${encodeURIComponent(url)}`);
-  if (!r.ok) throw new Error('prévia indisponível');
+  if (!r.ok) throw new Error(r.status === 429 ? 'limite diário do serviço de prévia' : `serviço de prévia respondeu ${r.status}`);
   const j = await r.json();
   return { image: safeUrl(j.data?.image?.url || ''), title: j.data?.title || '' };
 }
@@ -490,7 +509,7 @@ async function fetchImageBlob(src) {
 }
 
 function inspForm(i = {}) {
-  let newImage = null, newImageUrl = '', busy = false;
+  let newImage = null, newImageUrl = '', busy = null;
   openDlg(`<form class="dform" id="iform"><h2>${i.id ? 'Editar inspiração' : 'Nova inspiração'}</h2>
     <label class="f">Link do pin ou vídeo<input type="url" name="url" id="i-url" value="${esc(i.url)}" placeholder="https://pin.it/…"></label>
     <div class="crow"><button type="button" class="btn small" id="i-fetch">Buscar imagem do link</button><span class="hint" id="i-status" aria-live="polite"></span></div>
@@ -501,6 +520,9 @@ function inspForm(i = {}) {
     <label class="f">Nota<textarea name="note" id="i-note" placeholder="O que chamou atenção, que linha usaria…">${esc(i.note)}</textarea></label>
     <div class="actions end"><button type="button" class="btn ghost" data-close>Cancelar</button><button class="btn primary">Salvar</button></div></form>`,
     async fd => {
+      // se a busca da imagem ainda está rodando (ou nem começou), espera antes de salvar
+      if (busy) await busy;
+      else if (!newImage && !newImageUrl && !i.image && !i.imageUrl && safeUrl(fd.get('url').trim())) await fromLink(true);
       const rec = { ...i, id: i.id || uid(), createdAt: i.createdAt || Date.now(), url: fd.get('url').trim(), title: fd.get('title').trim(), note: fd.get('note').trim(),
         tags: fd.get('tags').split(',').map(t => t.trim().toLowerCase()).filter(Boolean) };
       if (newImage) { rec.image = newImage; delete rec.imageUrl; }
@@ -511,19 +533,23 @@ function inspForm(i = {}) {
     });
   const status = t => { const el = $('#i-status'); if (el) el.textContent = t; };
   const showPrev = src => { const pv = $('#i-prev'); if (!pv) return; pv.src = src; pv.classList.remove('hidden'); };
-  async function fromLink(auto) {
+  function fromLink(auto) {
     const url = safeUrl($('#i-url')?.value.trim());
-    if (!url) { if (!auto) status('Cole um link primeiro.'); return; }
-    if (busy) return; busy = true; status('Buscando imagem…');
-    try {
-      const pv = await linkPreview(url);
-      const t = $('#i-title'); if (t && !t.value.trim() && pv.title) t.value = pv.title.slice(0, 120);
-      if (!pv.image) { status('Não achei imagem nesse link. Você pode anexar um print.'); return; }
-      const blob = await fetchImageBlob(pv.image);
-      if (blob) { newImage = blob; newImageUrl = ''; showPrev(URL.createObjectURL(blob)); status('Imagem encontrada.'); }
-      else { newImage = null; newImageUrl = pv.image; showPrev(pv.image); status('Imagem encontrada (aparece só com internet).'); }
-    } catch { status('Não consegui buscar agora. Confira a internet ou anexe um print.'); }
-    finally { busy = false; }
+    if (!url) { if (!auto) status('Cole um link primeiro.'); return Promise.resolve(); }
+    if (busy) return busy;
+    status('Buscando imagem…');
+    busy = (async () => {
+      try {
+        const pv = await linkPreview(url);
+        const t = $('#i-title'); if (t && !t.value.trim() && pv.title) t.value = pv.title.slice(0, 120);
+        if (!pv.image) { status('Não achei imagem nesse link. Você pode anexar um print.'); return; }
+        const blob = await fetchImageBlob(pv.image);
+        if (blob) { newImage = blob; newImageUrl = ''; showPrev(URL.createObjectURL(blob)); status('Imagem encontrada.'); }
+        else { newImage = null; newImageUrl = pv.image; showPrev(pv.image); status('Imagem encontrada (aparece só com internet).'); }
+      } catch (e) { status(`Não consegui buscar agora (${e.message}). Confira a internet ou anexe um print.`); }
+      finally { busy = null; }
+    })();
+    return busy;
   }
   $('#i-fetch').onclick = () => fromLink(false);
   $('#i-url').addEventListener('change', () => { if (!newImage && !newImageUrl && !i.image && !i.imageUrl) fromLink(true); });
@@ -542,6 +568,7 @@ function inspView(id) {
     ${i.tags?.length ? `<div class="tags">${i.tags.map(t => `<span class="tag">${esc(t)}</span>`).join('')}</div>` : ''}
     ${i.note ? `<p class="notes">${esc(i.note)}</p>` : ''}
     ${link ? `<a class="btn" href="${esc(link)}" target="_blank" rel="noopener">Abrir link original</a>` : ''}
+    ${link && !inspImg(i) ? `<button class="btn small" data-act="ifetch" data-id="${i.id}">Buscar imagem do link</button>` : ''}
     <div class="actions"><button class="btn primary" data-act="ito-proj" data-id="${i.id}">Começar projeto com esta ideia</button>
       <button class="btn small" data-act="iedit" data-id="${i.id}">Editar</button>
       <button class="btn small danger" data-act="idel" data-id="${i.id}">Excluir</button>
@@ -727,6 +754,17 @@ const ACT = {
   iadd: () => inspForm(),
   iview: el => inspView(el.dataset.id),
   iedit: el => inspForm(S.insp.find(x => x.id === el.dataset.id)),
+  ifetch: async el => {
+    const i = S.insp.find(x => x.id === el.dataset.id); if (!i) return;
+    el.disabled = true; el.textContent = 'Buscando…';
+    try {
+      const pv = await linkPreview(i.url);
+      if (!pv.image) { toast('Não achei imagem nesse link'); el.textContent = 'Sem imagem nesse link'; return; }
+      const blob = await fetchImageBlob(pv.image);
+      if (blob) i.image = blob; else i.imageUrl = pv.image;
+      await save('insp', i); toast('Imagem encontrada'); inspView(i.id); if (lastHash === 'inspiracoes') { const l = $('#ilist'); if (l) l.innerHTML = inspCards(); }
+    } catch (e) { toast('Não consegui buscar: ' + e.message); el.disabled = false; el.textContent = 'Tentar de novo'; }
+  },
   idel: async el => { if (await ask('Excluir esta inspiração?')) { await removeRec('insp', el.dataset.id); render(); } },
   itag: el => { inspTag = el.dataset.t; render(); },
   'ito-proj': async el => {
@@ -811,5 +849,11 @@ showSplash();
   await removeExamples();
   render();
   handleShare();
-  if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+  if ('serviceWorker' in navigator) {
+    // quando uma versão nova do app assume, recarrega uma vez para já usar o código novo
+    const hadController = !!navigator.serviceWorker.controller;
+    let reloaded = false;
+    navigator.serviceWorker.addEventListener('controllerchange', () => { if (hadController && !reloaded && !dlg.open) { reloaded = true; location.reload(); } });
+    navigator.serviceWorker.register('sw.js').then(r => r.update()).catch(() => {});
+  }
 })();
