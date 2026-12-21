@@ -1,0 +1,219 @@
+// Leitor de PDF do Mandalando (usa o pdf.js, guardado no próprio app para funcionar sem internet).
+// Páginas em rolagem vertical, zoom de pinça, lembra a posição e tem uma régua de leitura
+// (faixa transparente) que marca a linha da receita e desce a cada carreira contada.
+
+let lib = null;
+async function pdfjs() {
+  if (lib) return lib;
+  lib = await import('./vendor/pdfjs/pdf.min.mjs');
+  lib.GlobalWorkerOptions.workerSrc = new URL('./vendor/pdfjs/pdf.worker.min.mjs', import.meta.url).href;
+  return lib;
+}
+async function loadDoc(blob) {
+  const L = await pdfjs();
+  return L.getDocument({ data: new Uint8Array(await blob.arrayBuffer()), standardFontDataUrl: new URL('./vendor/pdfjs/standard_fonts/', import.meta.url).href, isEvalSupported: false }).promise;
+}
+
+// Miniatura da 1ª página (capa da receita) e número de páginas.
+export async function pdfInfo(blob, width = 480) {
+  const doc = await loadDoc(blob);
+  try {
+    const page = await doc.getPage(1);
+    const v1 = page.getViewport({ scale: 1 });
+    const vp = page.getViewport({ scale: width / v1.width });
+    const cv = document.createElement('canvas');
+    cv.width = Math.round(vp.width); cv.height = Math.round(vp.height);
+    const ctx = cv.getContext('2d'); ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, cv.width, cv.height);
+    await page.render({ canvasContext: ctx, viewport: vp }).promise;
+    const thumb = await new Promise(r => cv.toBlob(r, 'image/jpeg', 0.8));
+    return { thumb, pages: doc.numPages };
+  } finally { doc.destroy(); }
+}
+
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+
+/**
+ * Abre o PDF dentro de `root` (um elemento com rolagem).
+ * state: { page, frac, zoom, ruler: { on, page, y, h } }   (page começa em 0; y e h em fração da altura da página)
+ * onState(state): chamado (com intervalo) quando a posição, o zoom ou a régua mudam.
+ */
+export async function openReader(root, blob, state = {}, onState = () => {}) {
+  const doc = await loadDoc(blob);
+  const n = doc.numPages;
+  const st = { page: 0, frac: 0, zoom: 1, ...state, ruler: { on: false, page: 0, y: 0.1, h: 0.04, ...(state.ruler || {}) } };
+  st.zoom = clamp(+st.zoom || 1, 1, 5);
+  const GAP = 10;
+  const inner = document.createElement('div'); inner.className = 'rd-pages';
+  root.replaceChildren(inner);
+  // tamanhos das páginas (para a rolagem ficar certa antes de desenhar)
+  const pages = [];
+  for (let i = 1; i <= n; i++) {
+    const pg = await doc.getPage(i);
+    const v = pg.getViewport({ scale: 1 });
+    const el = document.createElement('div'); el.className = 'rd-page'; el.dataset.i = i - 1;
+    inner.append(el);
+    pages.push({ pg, w: v.width, h: v.height, el, canvas: null, drawn: 0, task: null });
+  }
+  const ruler = document.createElement('div'); ruler.className = 'rd-ruler'; ruler.innerHTML = '<span class="rd-grip" aria-hidden="true"></span>';
+  ruler.setAttribute('role', 'slider'); ruler.setAttribute('aria-label', 'Régua de leitura');
+  inner.append(ruler);
+
+  let baseW = 0, tops = [], heights = [];
+  function layout() {
+    baseW = Math.max(200, root.clientWidth - 16);
+    let y = 8;
+    tops = []; heights = [];
+    for (const p of pages) {
+      const w = baseW * st.zoom, h = w * p.h / p.w;
+      p.el.style.cssText = `top:${y}px;width:${w}px;height:${h}px`;
+      tops.push(y); heights.push(h); y += h + GAP;
+    }
+    inner.style.height = y + 'px';
+    inner.style.width = baseW * st.zoom + 16 + 'px';
+    placeRuler();
+  }
+  const posFromScroll = () => {
+    const t = root.scrollTop;
+    let i = 0; while (i < n - 1 && tops[i + 1] <= t + 1) i++;
+    return { page: i, frac: clamp((t - tops[i]) / heights[i], 0, 1) };
+  };
+  const scrollToPos = (page, frac) => { root.scrollTop = tops[clamp(page, 0, n - 1)] + frac * heights[clamp(page, 0, n - 1)]; };
+
+  /* ---------- desenho das páginas (só as visíveis) ---------- */
+  const dpr = Math.min(3, window.devicePixelRatio || 1);
+  async function draw(p) {
+    const want = st.zoom;
+    if (p.drawn === want || p.task) return;
+    const scale = (baseW * want / p.w) * dpr;
+    const maxPx = 16e6, k = Math.min(1, Math.sqrt(maxPx / (p.w * p.h * scale * scale)));
+    const vp = p.pg.getViewport({ scale: scale * k });
+    const cv = document.createElement('canvas');
+    cv.width = Math.round(vp.width); cv.height = Math.round(vp.height);
+    const ctx = cv.getContext('2d'); ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, cv.width, cv.height);
+    p.task = p.pg.render({ canvasContext: ctx, viewport: vp });
+    try { await p.task.promise; } catch { p.task = null; return; }
+    p.task = null;
+    if (st.zoom !== want) return draw(p);
+    p.canvas?.remove(); p.canvas = cv; p.el.append(cv); p.drawn = want;
+  }
+  function visible() {
+    const a = root.scrollTop - root.clientHeight, b = root.scrollTop + root.clientHeight * 2;
+    return pages.filter((p, i) => tops[i] + heights[i] >= a && tops[i] <= b);
+  }
+  function drawVisible() {
+    const vis = new Set(visible());
+    for (const p of pages) if (!vis.has(p) && p.canvas && Math.abs(pages.indexOf(p) - posFromScroll().page) > 4) { p.canvas.remove(); p.canvas = null; p.drawn = 0; }
+    for (const p of vis) draw(p);
+  }
+
+  /* ---------- posição salva ---------- */
+  let saveT = null;
+  const emit = () => { clearTimeout(saveT); saveT = setTimeout(() => onState(JSON.parse(JSON.stringify(st))), 400); };
+  let rafScroll = 0;
+  root.addEventListener('scroll', () => {
+    if (rafScroll) return;
+    rafScroll = requestAnimationFrame(() => { rafScroll = 0; Object.assign(st, posFromScroll()); drawVisible(); emit(); });
+  }, { passive: true });
+
+  /* ---------- zoom (pinça, Ctrl+roda, botões) ---------- */
+  function setZoom(z, cx = root.clientWidth / 2, cy = root.clientHeight / 2) {
+    z = clamp(z, 1, 5); if (Math.abs(z - st.zoom) < 0.01) return;
+    const k = z / st.zoom;
+    const ax = root.scrollLeft + cx, ay = root.scrollTop + cy; // ponto que fica parado
+    st.zoom = z; layout();
+    root.scrollLeft = ax * k - cx; root.scrollTop = (ay - 8) * k + 8 - cy;
+    for (const p of pages) p.drawn = p.drawn && -1;
+    Object.assign(st, posFromScroll()); drawVisible(); emit();
+  }
+  const pts = new Map(); let pinch = null;
+  root.addEventListener('pointerdown', e => { if (e.pointerType === 'touch') pts.set(e.pointerId, { x: e.clientX, y: e.clientY }); if (pts.size === 2) startPinch(); });
+  root.addEventListener('pointermove', e => {
+    if (!pts.has(e.pointerId)) return; pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (pinch) { const d = dist(); const s = clamp(pinch.z0 * d / pinch.d0, 1, 5) / st.zoom; inner.style.transformOrigin = `${pinch.ox}px ${pinch.oy}px`; inner.style.transform = `scale(${s})`; pinch.s = s; }
+  });
+  const endPt = e => {
+    if (!pts.delete(e.pointerId) || !pinch) return;
+    const { s, cx, cy } = pinch; pinch = null; inner.style.transform = '';
+    setZoom(st.zoom * s, cx, cy);
+  };
+  root.addEventListener('pointerup', endPt); root.addEventListener('pointercancel', endPt);
+  const dist = () => { const [a, b] = [...pts.values()]; return Math.hypot(a.x - b.x, a.y - b.y) || 1; };
+  function startPinch() {
+    const [a, b] = [...pts.values()], r = root.getBoundingClientRect();
+    const cx = (a.x + b.x) / 2 - r.left, cy = (a.y + b.y) / 2 - r.top;
+    pinch = { d0: dist(), z0: st.zoom, s: 1, cx, cy, ox: root.scrollLeft + cx, oy: root.scrollTop + cy };
+  }
+  root.addEventListener('wheel', e => { if (!e.ctrlKey) return; e.preventDefault(); const r = root.getBoundingClientRect(); setZoom(st.zoom * (e.deltaY < 0 ? 1.15 : 1 / 1.15), e.clientX - r.left, e.clientY - r.top); }, { passive: false });
+
+  /* ---------- régua de leitura ---------- */
+  function placeRuler() {
+    const R = st.ruler;
+    ruler.hidden = !R.on;
+    if (!R.on || !tops.length) return;
+    R.page = clamp(R.page, 0, n - 1); R.h = clamp(R.h, 0.008, 0.5); R.y = clamp(R.y, 0, 1 - R.h);
+    const i = R.page, w = baseW * st.zoom;
+    ruler.style.cssText = `top:${tops[i] + R.y * heights[i]}px;height:${R.h * heights[i]}px;width:${w}px`;
+  }
+  function rulerIntoView() {
+    const top = parseFloat(ruler.style.top), h = parseFloat(ruler.style.height);
+    const a = root.scrollTop, b = a + root.clientHeight;
+    if (top < a + 40 || top + h > b - 120) root.scrollTo({ top: top - root.clientHeight * 0.35, behavior: 'smooth' });
+  }
+  // arrastar a régua (ou a alça, para mudar a altura)
+  let drag = null;
+  ruler.addEventListener('pointerdown', e => {
+    e.stopPropagation(); ruler.setPointerCapture(e.pointerId);
+    drag = { resize: e.target.classList.contains('rd-grip'), y0: e.clientY, top0: parseFloat(ruler.style.top), h0: parseFloat(ruler.style.height) };
+  });
+  ruler.addEventListener('pointermove', e => {
+    if (!drag) return; e.preventDefault();
+    const dy = e.clientY - drag.y0;
+    const R = st.ruler;
+    if (drag.resize) { R.h = clamp((drag.h0 + dy) / heights[R.page], 0.008, 0.5); }
+    else {
+      const y = drag.top0 + dy;
+      let i = 0; while (i < n - 1 && tops[i + 1] <= y + 1) i++;
+      R.page = i; R.y = clamp((y - tops[i]) / heights[i], 0, 1 - R.h);
+    }
+    placeRuler();
+  });
+  const dragEnd = () => { if (drag) { drag = null; emit(); } };
+  ruler.addEventListener('pointerup', dragEnd); ruler.addEventListener('pointercancel', dragEnd);
+  // toque duplo numa página: leva a régua até ali
+  inner.addEventListener('dblclick', e => {
+    if (!st.ruler.on || e.target.closest('.rd-ruler')) return;
+    const r = inner.getBoundingClientRect(), y = e.clientY - r.top;
+    let i = 0; while (i < n - 1 && tops[i + 1] <= y) i++;
+    st.ruler.page = i; st.ruler.y = clamp((y - tops[i]) / heights[i] - st.ruler.h / 2, 0, 1 - st.ruler.h); placeRuler(); emit();
+  });
+  function rulerStep(d) {
+    const R = st.ruler; if (!R.on) return;
+    R.y += d * R.h;
+    if (R.y > 1 - R.h + 1e-6) { if (R.page < n - 1) { R.page++; R.y = 0.04; } else R.y = 1 - R.h; }
+    else if (R.y < -1e-6) { if (R.page > 0) { R.page--; R.y = 1 - R.h - 0.04; } else R.y = 0; }
+    placeRuler(); rulerIntoView(); emit();
+  }
+  function setRuler(on) {
+    const R = st.ruler; R.on = on;
+    if (on) { // aparece onde a pessoa está olhando
+      const p = posFromScroll(); const mid = root.scrollTop + root.clientHeight * 0.35;
+      let i = p.page; while (i < n - 1 && tops[i + 1] <= mid) i++;
+      if (!(R.page === i && R.y >= 0)) { R.page = i; R.y = clamp((mid - tops[i]) / heights[i], 0, 1 - R.h); }
+    }
+    placeRuler(); emit();
+  }
+
+  const ro = new ResizeObserver(() => { const pos = posFromScroll(); const w = Math.max(200, root.clientWidth - 16); if (Math.abs(w - baseW) < 2) return; for (const p of pages) p.drawn = p.drawn && -1; layout(); scrollToPos(pos.page, pos.frac); drawVisible(); });
+  layout();
+  scrollToPos(st.page, st.frac);
+  drawVisible();
+  ro.observe(root);
+
+  return {
+    pages: n,
+    get state() { return JSON.parse(JSON.stringify(st)); },
+    zoomBy: f => setZoom(st.zoom * f),
+    rulerStep, setRuler,
+    destroy() { ro.disconnect(); clearTimeout(saveT); onState(JSON.parse(JSON.stringify(st))); for (const p of pages) p.task?.cancel(); doc.destroy(); root.replaceChildren(); },
+  };
+}

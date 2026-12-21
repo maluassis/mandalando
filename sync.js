@@ -1,6 +1,6 @@
 // Sincronização com o OneDrive: o app guarda cada projeto e cada inspiração como nota Markdown
 // dentro do cofre do Obsidian, e lê de volta o que for editado lá (ou em outro aparelho).
-import { projectToMd, projectFromMd, inspToMd, inspFromMd, markCroche, fileName } from './md.js';
+import { projectToMd, projectFromMd, inspToMd, inspFromMd, recipeToMd, recipeFromMd, markCroche, fileName } from './md.js';
 
 export const MS_CLIENT_ID = '912ce7ca-0fa4-4772-a9f1-417599893f12';
 const AUTH = 'https://login.microsoftonline.com/consumers/oauth2/v2.0';
@@ -183,6 +183,9 @@ export function createSync(api) {
     let changed = false;
     const R = root();
     await processTombs();
+    // receitas (antes dos projetos, que apontam para elas)
+    const rItems = await listMd(`${R}/receitas`);
+    changed = await syncKind('recipes', rItems, `${R}/receitas`) || changed;
     // projetos
     const pItems = await listMd(`${R}/projetos`);
     changed = await syncKind('projects', pItems, `${R}/projetos`) || changed;
@@ -207,7 +210,7 @@ export function createSync(api) {
       if (!rec && M['arch:' + item.id] === item.cTag) continue; // nota arquivada, já vista
       // nota nova ou alterada: lê o conteúdo
       const text = await (await download(item)).text();
-      const parsed = key === 'projects' ? projectFromMd(text, base) : inspFromMd(text, base);
+      const parsed = key === 'projects' ? projectFromMd(text, base) : key === 'recipes' ? recipeFromMd(text, base) : inspFromMd(text, base);
       if (!rec) {
         rid = parsed.id;
         rec = rid && S[key].find(x => x.id === rid);
@@ -232,7 +235,7 @@ export function createSync(api) {
       const now = S[key].find(x => x.id === id);
       M[id] = { ...(M[id] || {}), kind: key, itemId: item.id, eTag: item.eTag, cTag: item.cTag, name: item.name, v: now.updatedAt, keep: parsed.keep };
       if (key === 'projects') M[id].sess = parsed.sessions.map(s => s.id);
-      if (!parsed.id || keepDirty || (key === 'projects' && base !== fileName(now.name))) pushes.push([now, item, parsed.keep, true]);
+      if (!parsed.id || keepDirty || (key === 'projects' && base !== fileName(now.name)) || (key === 'recipes' && base !== fileName(now.title))) pushes.push([now, item, parsed.keep, true]);
     }
     // registros locais: novos, ou cuja nota sumiu do cofre (recria a nota)
     for (const rec of S[key]) {
@@ -248,11 +251,13 @@ export function createSync(api) {
   async function pushRec(key, rec, item, folder, keep, force) {
     const M = map(), m = M[rec.id];
     if (key === 'projects') await uploadPhotos(rec);
+    else if (key === 'recipes') await uploadRecipeFiles(rec);
     else await uploadInspImage(rec);
     const text = key === 'projects'
-      ? projectToMd(rec, kids('sessions', rec.id), kids('photos', rec.id).map(photoInfo), keep || m?.keep || {})
+      ? projectToMd(rec, kids('sessions', rec.id), kids('photos', rec.id).map(photoInfo), keep || m?.keep || {}, { recipeLink: recipeLink(rec.recipeId) })
+      : key === 'recipes' ? recipeToMd(rec, M['pdf:' + rec.id]?.vpath || '', M['thumb:' + rec.id]?.vpath || '', keep || m?.keep || {})
       : inspToMd(rec, M['img:' + rec.id]?.vpath || '', keep || m?.keep || {});
-    const base = fileName(key === 'projects' ? rec.name : (rec.title || 'Inspiração'));
+    const base = fileName(key === 'projects' ? rec.name : (rec.title || (key === 'recipes' ? 'Receita' : 'Inspiração')));
     let res;
     if (item || m?.itemId) {
       const r = await putItem(item?.id || m.itemId, text, item?.eTag || m.eTag);
@@ -268,8 +273,21 @@ export function createSync(api) {
     if (key === 'projects') M[rec.id].sess = kids('sessions', rec.id).map(s => s.id);
   }
 
+  // nome da nota da receita, para o link [[…]] no projeto
+  const recipeLink = rid => { const m = rid && map()[rid]; return m?.name ? `${cfg().folder}/receitas/${m.name.replace(/\.md$/i, '')}` : ''; };
+  const recipeFromLink = l => { if (!l) return ''; const b = l.split('/').pop().replace(/\.md$/i, ''); return Object.entries(map()).find(([, m]) => m.kind === 'recipes' && m.name?.replace(/\.md$/i, '') === b)?.[0] || ''; };
   async function applyRemote(key, id, rec, parsed, item) {
     let keepDirty = false;
+    if (key === 'recipes') {
+      const cur = rec || { id, createdAt: Date.parse(item.createdDateTime) || Date.now(), pdf: null, thumb: null };
+      const next = { ...cur, ...parsed.recipe, id };
+      const mp = map()['pdf:' + id], mt = map()['thumb:' + id];
+      if (parsed.pdf && (!mp || mp.vpath !== parsed.pdf)) { map()['pdf:' + id] = { vpath: parsed.pdf }; if (mp) next.pdf = null; else if (!cur.pdf) next.pdf = null; }
+      if (parsed.thumb && (!mt || mt.vpath !== parsed.thumb)) { map()['thumb:' + id] = { vpath: parsed.thumb }; next.thumb = null; }
+      if (!rec && !cur.pdf) next.pdf = null;
+      await api.save('recipes', next, { remote: true });
+      return keepDirty;
+    }
     if (key === 'insp') {
       const cur = rec || { id, createdAt: Date.parse(item.createdDateTime) || Date.now() };
       const next = { ...cur, ...parsed.insp, id };
@@ -282,6 +300,7 @@ export function createSync(api) {
       return keepDirty;
     }
     const P = parsed.project, old = rec || { id, createdAt: Date.parse(item.createdDateTime) || Date.now() };
+    P.recipeId = recipeFromLink(parsed.recipeLink) || (parsed.recipeLink ? old.recipeId || '' : '');
     const c = { autoReset: true, ...(old.counters || {}), ...P.counters };
     const next = { ...old, ...P, id, counters: c };
     // sessões
@@ -353,12 +372,69 @@ export function createSync(api) {
     if (!r.ok) throw await gerr(r);
     map()[k] = { vpath: vpathOf(dpath) };
   }
+  // envio de arquivos grandes (acima de 4 MB) em partes, como a Microsoft exige
+  async function putFile(dpath, blob, type) {
+    if (blob.size <= 4e6) { const r = await putNew(dpath, blob, type, 'rename'); if (!r.ok) throw await gerr(r); return r.json(); }
+    const s = await gjson(drivePath(dpath) + '/createUploadSession', { method: 'POST', body: JSON.stringify({ item: { '@microsoft.graph.conflictBehavior': 'rename' } }), headers: { 'Content-Type': 'application/json' } });
+    const CH = 320 * 1024 * 16; // 5 MB por parte (múltiplo de 320 KB)
+    let res = null;
+    for (let off = 0; off < blob.size; off += CH) {
+      const part = blob.slice(off, Math.min(off + CH, blob.size));
+      let r;
+      for (let k = 0; k < 4; k++) { r = await fetch(s.uploadUrl, { method: 'PUT', headers: { 'Content-Range': `bytes ${off}-${off + part.size - 1}/${blob.size}` }, body: part }).catch(() => null); if (r && r.status < 500) break; await sleep(1500 * (k + 1)); }
+      if (!r || (!r.ok && r.status !== 202)) throw new Error(`envio do PDF interrompido (${r?.status || 'sem internet'})`);
+      if (r.status === 200 || r.status === 201) res = await r.json();
+    }
+    return res;
+  }
+  async function uploadRecipeFiles(r) {
+    const dir = dpath => dpath.slice(0, dpath.lastIndexOf('/'));
+    if (!map()['pdf:' + r.id]?.vpath && r.pdf) {
+      const dpath = `${root()}/receitas/pdf/${fileName((r.pdfName || r.title || 'receita').replace(/\.pdf$/i, ''))}.pdf`;
+      const res = await putFile(dpath, r.pdf, 'application/pdf');
+      map()['pdf:' + r.id] = { vpath: vpathOf(`${dir(dpath)}/${res?.name || dpath.split('/').pop()}`) };
+    }
+    if (!map()['thumb:' + r.id]?.vpath && r.thumb) {
+      const dpath = `${root()}/fotos/receitas/${r.id}.jpg`;
+      const res = await putNew(dpath, r.thumb, 'image/jpeg', 'replace'); if (!res.ok) throw await gerr(res);
+      map()['thumb:' + r.id] = { vpath: vpathOf(dpath) };
+    }
+  }
+  // PDF de receita que veio de outro aparelho: só baixa quando for aberto
+  async function fetchRecipePdf(id) {
+    let vpath = map()['pdf:' + id]?.vpath;
+    if (!vpath) throw new Error('esta receita não tem PDF no cofre');
+    let meta;
+    if (!vpath.includes('/')) { // link curto do Obsidian ([[arquivo.pdf]]): procura no cofre
+      const j = await gjson(drivePath(cfg().vault) + `/search(q='${encodeURIComponent(vpath.replace(/'/g, "''"))}')?$top=20`);
+      meta = (j.value || []).find(x => x.file && x.name.toLowerCase() === vpath.toLowerCase());
+      if (!meta) throw new Error(`não achei ${vpath} no cofre`);
+    } else meta = await gjson(drivePath(dpathOf(vpath)));
+    const blob = new Blob([await (await download(meta)).blob()], { type: 'application/pdf' });
+    const cur = S.recipes.find(r => r.id === id);
+    if (cur) await api.save('recipes', { ...cur, pdf: blob, size: blob.size }, { remote: true, keepTime: true });
+    return blob;
+  }
+  // navegar no OneDrive para importar PDFs
+  async function browse(itemId) {
+    const folders = [], files = [];
+    let url = (itemId ? `/me/drive/items/${itemId}/children` : '/me/drive/root/children') + '?$top=200';
+    while (url) {
+      const j = await gjson(url);
+      for (const x of j.value) { if (x.folder) folders.push({ id: x.id, name: x.name }); else if (x.file && /\.pdf$/i.test(x.name)) files.push({ id: x.id, name: x.name, size: x.size }); }
+      url = j['@odata.nextLink'] || null;
+    }
+    const by = (a, b) => a.name.localeCompare(b.name, 'pt-BR');
+    return { folders: folders.sort(by), files: files.sort(by) };
+  }
+  async function downloadItem(id) { return (await download(await gjson(`/me/drive/items/${id}`))).blob(); }
   let fetching = false;
   async function fetchMissingBlobs() {
     if (fetching) return; fetching = true;
     try {
       const todo = [...S.photos.filter(f => !f.blob && (map()[f.id]?.vpath || f.vpath)).map(f => ['photos', f, 'blob', map()[f.id]?.vpath || f.vpath]),
-        ...S.insp.filter(i => !i.image && map()['img:' + i.id]?.vpath).map(i => ['insp', i, 'image', map()['img:' + i.id].vpath])];
+        ...S.insp.filter(i => !i.image && map()['img:' + i.id]?.vpath).map(i => ['insp', i, 'image', map()['img:' + i.id].vpath]),
+        ...S.recipes.filter(r => !r.thumb && map()['thumb:' + r.id]?.vpath).map(r => ['recipes', r, 'thumb', map()['thumb:' + r.id].vpath])];
       let n = 0;
       for (const [key, rec, field, vpath] of todo) {
         try {
@@ -378,7 +454,8 @@ export function createSync(api) {
     const m = map()[rec.id];
     if (!m?.itemId) { delete map()[rec.id]; return; }
     const tombs = (S.meta.synctombs ??= { id: 'synctombs', list: [] }).list;
-    tombs.push({ key, id: rec.id, itemId: m.itemId, snapshot: key === 'projects' ? { rec: { ...rec, deleted: true }, sessions: kids('sessions', rec.id), photos: kids('photos', rec.id).map(photoInfo) } : { rec: { ...rec, deleted: true, image: null } }, keep: m.keep, img: map()['img:' + rec.id]?.vpath || '' });
+    tombs.push({ key, id: rec.id, itemId: m.itemId, snapshot: key === 'projects' ? { rec: { ...rec, deleted: true }, sessions: kids('sessions', rec.id), photos: kids('photos', rec.id).map(photoInfo) } : { rec: { ...rec, deleted: true, image: null, pdf: null, thumb: null } }, keep: m.keep,
+      img: map()['img:' + rec.id]?.vpath || '', pdf: map()['pdf:' + rec.id]?.vpath || '', thumb: map()['thumb:' + rec.id]?.vpath || '' });
     delete map()[rec.id];
     api.setMeta('synctombs', { list: tombs });
     schedule(1500);
@@ -388,7 +465,7 @@ export function createSync(api) {
     while (tombs.length) {
       const t = tombs[0];
       const sn = t.snapshot;
-      const text = t.key === 'projects' ? projectToMd(sn.rec, sn.sessions, sn.photos, t.keep || {}) : inspToMd(sn.rec, t.img, t.keep || {});
+      const text = t.key === 'projects' ? projectToMd(sn.rec, sn.sessions, sn.photos, t.keep || {}) : t.key === 'recipes' ? recipeToMd(sn.rec, t.pdf, t.thumb, t.keep || {}) : inspToMd(sn.rec, t.img, t.keep || {});
       const r = await putItem(t.itemId, text);
       if (!r.ok && r.status !== 404) throw await gerr(r);
       tombs.shift();
@@ -467,5 +544,5 @@ export function createSync(api) {
     setInterval(() => { if (!document.hidden) schedule(100); }, 90 * 1000);
   }
 
-  return { handleRedirect, start, schedule, run, login, disconnect, onDelete, onSession, settingsCard, saveSettings, banner, connected, configured, fetchMissingBlobs, _state: state };
+  return { handleRedirect, start, schedule, run, login, disconnect, onDelete, onSession, settingsCard, saveSettings, banner, connected, configured, fetchMissingBlobs, fetchRecipePdf, browse, downloadItem, _state: state };
 }

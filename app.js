@@ -1,6 +1,7 @@
 // Mandalando: Crochê Track — diário de crochê (PWA pessoal). Dados ficam no próprio aparelho (IndexedDB).
 import { createSync } from './sync.js';
-const APP_VERSION = '0.8.0';
+import { pdfInfo, openReader } from './reader.js';
+const APP_VERSION = '0.9.0';
 
 /* ---------- utilidades ---------- */
 const $ = (s, r = document) => r.querySelector(s);
@@ -50,13 +51,13 @@ const yarnColor = y => NAMED.find(([r]) => r.test((y.color || '').toLowerCase())
 const colorFor = id => { let h = 0; for (const c of String(id)) h = (h * 31 + c.charCodeAt(0)) >>> 0; return YARN_COLORS[h % YARN_COLORS.length]; };
 
 /* ---------- banco de dados local ---------- */
-const STORES = { projects: 'projects', sessions: 'sessions', photos: 'photos', insp: 'inspirations', meta: 'meta' };
+const STORES = { projects: 'projects', sessions: 'sessions', photos: 'photos', insp: 'inspirations', recipes: 'recipes', meta: 'meta' };
 let idb = null;
 const mem = {};
 function openDB() {
   return new Promise((res, rej) => {
     try {
-      const r = indexedDB.open('diario-croche', 1);
+      const r = indexedDB.open('diario-croche', 2);
       r.onupgradeneeded = () => { for (const s of Object.values(STORES)) if (!r.result.objectStoreNames.contains(s)) r.result.createObjectStore(s, { keyPath: 'id' }); };
       r.onsuccess = () => res(r.result);
       r.onerror = () => rej(r.error);
@@ -77,12 +78,12 @@ const db = {
   clear: s => idb ? tx(s, 'readwrite', st => st.clear()) : Promise.resolve(mem[s] = {}),
 };
 
-const S = { projects: [], sessions: [], photos: [], insp: [], meta: {} };
+const S = { projects: [], sessions: [], photos: [], insp: [], recipes: [], meta: {} };
 let storageOk = true;
 
 async function load() {
   try { idb = await openDB(); } catch { idb = null; storageOk = false; }
-  for (const k of ['projects', 'sessions', 'photos', 'insp']) S[k] = await db.all(STORES[k]).catch(() => []);
+  for (const k of ['projects', 'sessions', 'photos', 'insp', 'recipes']) S[k] = await db.all(STORES[k]).catch(() => []);
   for (const m of await db.all('meta').catch(() => [])) S.meta[m.id] = m;
 }
 // opts.remote: mudança que veio do OneDrive (não precisa ser enviada de volta)
@@ -175,6 +176,9 @@ function ask(msg, ok = 'Excluir') {
 let lastHash = null, homeFilter = null;
 function render() {
   const h = location.hash.slice(1) || 'inicio';
+  const rm = h.match(/^ler-([a-z0-9]+)(?:-([a-z0-9]+))?$/);
+  if (RD && (!rm || rm[1] !== RD.rid)) closeReader();
+  if (rm && RD && $('#rcount')) { lastHash = h; $('#rcount').innerHTML = readerBar(recipe(rm[1]), readerProject(rm[1], rm[2])); return; }
   const changed = h !== lastHash; lastHash = h;
   let sec = 'inicio', html;
   let m;
@@ -188,7 +192,10 @@ function render() {
     sec = tab === 'contador' ? 'contador' : 'projetos';
     html = vProject(m[1], tab);
   }
-  else if (h === 'inspiracoes') { sec = 'inspiracoes'; html = vInsp(); }
+  else if (h === 'inspiracoes') { sec = 'inspiracoes'; html = vCollection('insp'); }
+  else if (h === 'receitas') { sec = 'receitas'; html = vCollection('recipes'); }
+  else if ((m = h.match(/^rec-([a-z0-9]+)$/))) { sec = 'receitas'; html = vRecipe(m[1]); }
+  else if ((m = h.match(/^ler-([a-z0-9]+)(?:-([a-z0-9]+))?$/))) { sec = 'receitas'; html = vReader(m[1], m[2]); }
   else if (h === 'ajustes') { sec = 'ajustes'; html = vSettings(); }
   else html = vToday();
   app.innerHTML = (storageOk ? '' : `<p class="warn">Este navegador não deixou salvar dados. O que você anotar agora some ao fechar a página. Instale o app para guardar tudo no aparelho.</p>`) + html;
@@ -196,6 +203,7 @@ function render() {
   $('#navCounter').href = last && proj(last) ? `#p-${last}-contador` : '#projetos';
   for (const a of $$('#nav a')) a.toggleAttribute('aria-current', a.dataset.sec === sec) && a.setAttribute('aria-current', 'page');
   if (changed) window.scrollTo(0, 0);
+  if (rm) mountReader(rm[1]);
   afterRender();
 }
 addEventListener('hashchange', render);
@@ -317,6 +325,7 @@ function vProject(id, tab) {
 
 function tCounter(p) {
   const c = counters(p), t = S.meta.timer;
+  const rec = recipe(p.recipeId);
   let timer;
   if (t && t.projectId === p.id) timer = `<div class="card timer on"><div><b>Sessão em andamento</b><br><strong class="tclock">${clock(Date.now() - t.startedAt)}</strong></div><button class="btn plum" data-act="tstop">Encerrar e salvar</button></div>`;
   else if (t) { const o = proj(t.projectId); timer = `<div class="card timer"><p>Há uma sessão aberta em <a href="#p-${t.projectId}-contador">${esc(o?.name || 'outro projeto')}</a>.</p></div>`; }
@@ -329,6 +338,7 @@ function tCounter(p) {
       <div class="cbtns"><button class="minus" data-act="cnt" data-k="${k}" data-d="-1" aria-label="Diminuir ${label.toLowerCase()}">−</button><button class="plus" data-act="cnt" data-k="${k}" data-d="1" aria-label="Aumentar ${label.toLowerCase()}">+</button></div></div>`;
   };
   return `<section class="band counter">
+    ${rec ? `<a class="btn primary readbtn" href="#ler-${rec.id}-${p.id}">Abrir a receita com o contador</a>` : ''}
     ${box('rows', 'Carreira', 'rowGoal', 'main')}
     ${box('stitches', 'Pontos', 'stitchGoal', 'sub')}
     <div class="crow">
@@ -388,6 +398,7 @@ function tSummary(p) {
       <dt>Terminou</dt><dd>${fmtDate(p.endDate)}</dd>
       <dt>Tempo</dt><dd>${fmtMin(minutesOf(p.id))} em ${ss.length} ${ss.length === 1 ? 'sessão' : 'sessões'}</dd>
     </dl></div>
+    ${recipe(p.recipeId) ? `<div class="card rlink"><h2>Receita em PDF</h2>${recipeChip(recipe(p.recipeId), p)}</div>` : ''}
     ${p.notes ? `<div class="card"><h2>Notas</h2><p class="notes">${esc(p.notes)}</p></div>` : ''}
     <div class="actions">
       <a class="btn primary" href="#editar-${p.id}">Editar</a>
@@ -433,6 +444,7 @@ function vForm(id) {
       <div id="yarns" style="display:grid;gap:10px">${(v.yarns?.length ? v.yarns : [{}]).map(yarnRow).join('')}</div>
       <button type="button" class="btn small" data-act="addYarn">+ Outra linha</button>
     </fieldset>
+    ${S.recipes.length ? `<label class="f">Receita salva (PDF)<select name="recipeId" id="f-recipe"><option value="">—</option>${[...S.recipes].sort((a, b) => (a.title || '').localeCompare(b.title || '', 'pt-BR')).map(r => `<option value="${r.id}" ${r.id === v.recipeId ? 'selected' : ''}>${esc(r.title || 'Sem título')}</option>`).join('')}</select></label>` : ''}
     <label class="f">Agulha<input name="hooks" id="f-hooks" value="${esc(v.hooks)}" placeholder="Ex.: 3,5 mm (corpo) e 2,5 mm (acabamento)"></label>
     <label class="f">Notas<textarea name="notes" id="f-notes" placeholder="Alterações na receita, medidas, para quem é…">${esc(v.notes)}</textarea></label>
     <div class="actions end"><a class="btn ghost" href="${back}">Cancelar</a><button class="btn primary">Salvar</button></div>
@@ -453,7 +465,7 @@ async function submitProject(f) {
     startDate: fd.get('startDate'),
     endDate: fd.get('endDate'),
     pattern: { source: fd.get('source'), title: fd.get('ptitle').trim(), author: fd.get('author').trim(), link: fd.get('link').trim() },
-    yarns, hooks: fd.get('hooks').trim(), notes: fd.get('notes').trim(),
+    yarns, hooks: fd.get('hooks').trim(), notes: fd.get('notes').trim(), recipeId: fd.has('recipeId') ? fd.get('recipeId') : (old.recipeId || ''),
   };
   if (p.status === 'finalizado' && !p.endDate) p.endDate = today();
   await save('projects', p);
@@ -470,7 +482,7 @@ let inspCat = null; // null = grade de categorias · '*' = todas · '' = sem cat
 const catKey = c => (c || '').trim().toLocaleLowerCase('pt-BR');
 function getCats() {
   const list = [...(S.meta.cats?.list || DEFAULT_CATS)];
-  for (const i of S.insp) if (i.category && !list.some(c => catKey(c) === catKey(i.category))) list.push(i.category);
+  for (const i of [...S.insp, ...S.recipes]) if (i.category && !list.some(c => catKey(c) === catKey(i.category))) list.push(i.category);
   return list;
 }
 const saveCats = list => setMeta('cats', { list });
@@ -490,43 +502,110 @@ async function fillMissingImages() {
         i.previewTried = true; // só marca quando o serviço respondeu; sem internet, tenta de novo depois
       } catch { continue; }
       await save('insp', i);
-      if (lastHash === 'inspiracoes') { const l = $('#ilist'); if (l) l.innerHTML = inspCards(); }
+      refreshList('insp');
     }
   } finally { filling = false; }
 }
-function vInsp() {
-  setTimeout(fillMissingImages, 300);
-  if (inspCat !== null && inspCat !== '*' && inspCat !== '' && !getCats().some(c => catKey(c) === catKey(inspCat))) inspCat = null;
-  const head = `<header class="ihead band"><div class="ih"><h1>Inspirações</h1><p>Pins, vídeos e ideias para os próximos projetos. No Pinterest, toque em Compartilhar e escolha este app.</p>
-    <button class="btn plum" data-act="iadd">+ Nova inspiração</button></div>${mandalaSvg('spin')}</header>`;
-  const search = `<input type="search" id="isearch" class="search" placeholder="Buscar por título, nota ou etiqueta" value="${esc(inspQuery)}" aria-label="Buscar inspirações">`;
-  if (inspCat === null && !inspQuery) {
-    const cover = list => { const w = list.filter(inspImg).sort((a, b) => b.createdAt - a.createdAt)[0]; return w ? `<img src="${esc(inspImg(w))}" alt="" loading="lazy" referrerpolicy="no-referrer">` : '<div class="cph"></div>'; };
-    const card = (c, list, cls = '') => `<button class="catcard ${cls}" data-act="icat" data-c="${esc(c)}">${cover(list)}<span><b>${esc(catLabel(c))}</b><small>${list.length} ${list.length === 1 ? 'ideia' : 'ideias'}</small></span></button>`;
-    const none = S.insp.filter(i => inCat(i, ''));
-    return `${head}<section class="band">${search}
-      <div class="catgrid" id="ilist">${card('*', S.insp, 'all')}${getCats().map(c => card(c, S.insp.filter(i => inCat(i, c)))).join('')}${none.length ? card('', none) : ''}</div>
+// Ideias e Receitas usam a mesma tela: grade de categorias → lista, busca, etiquetas e modo de seleção.
+const VS = { insp: { cat: null, q: '', tag: '', sel: null }, recipes: { cat: null, q: '', tag: '', sel: null } };
+const COL = {
+  insp: {
+    route: 'inspiracoes', one: 'ideia', many: 'ideias', items: () => S.insp, img: i => inspImg(i),
+    head: () => `<header class="ihead band"><div class="ih"><h1>Inspirações</h1><p>Pins, vídeos e ideias para os próximos projetos. No Pinterest, toque em Compartilhar e escolha este app.</p>
+      <button class="btn plum" data-act="iadd">+ Nova inspiração</button></div>${mandalaSvg('spin')}</header>`,
+    text: i => [i.title, i.note, ...(i.tags || [])].join(' '),
+    empty: 'Salve aqui os pins e vídeos que você quer fazer um dia.', listCls: 'masonry',
+    card: (i, attrs) => `<button class="icard" ${attrs}>
+      ${inspImg(i) ? `<img src="${esc(inspImg(i))}" alt="" loading="lazy" referrerpolicy="no-referrer">` : `<div class="ph" style="--c:${palColor(i.id)}">${esc(i.title || 'Inspiração')}</div>`}
+      <div class="t">${esc(i.title || 'Sem título')}${i.tags?.length ? `<div class="tags">${i.tags.map(t => `<span class="tag">${esc(t)}</span>`).join('')}</div>` : ''}</div></button>`,
+    open: 'iview',
+  },
+  recipes: {
+    route: 'receitas', one: 'receita', many: 'receitas', items: () => S.recipes, img: r => r.thumb ? imgUrl(r, 'thumb') : '',
+    head: () => `<header class="ihead band"><div class="ih"><h1>Receitas</h1><p>Seus PDFs de receitas num lugar só, com leitor, régua e contador.</p>
+      <div class="crow" style="margin-top:16px"><label class="btn plum upl">+ Adicionar PDF<input type="file" accept="application/pdf,.pdf" multiple id="pdfIn"></label>
+      ${sync.connected() ? '<button class="btn ghost onink" data-act="odimport">Importar do OneDrive</button>' : ''}</div></div>${mandalaSvg('spin')}</header>`,
+    text: r => [r.title, r.author, r.note, ...(r.tags || [])].join(' '),
+    empty: 'Adicione os PDFs das suas receitas. No Samsung Notes, use Compartilhar → Arquivo PDF e escolha o Mandalando.', listCls: 'rgrid',
+    card: (r, attrs) => `<button class="rcard" ${attrs}>${r.thumb ? `<img src="${imgUrl(r, 'thumb')}" alt="" loading="lazy">` : `<div class="ph" style="--c:${palColor(r.id)}">${esc(r.title || 'Receita')}</div>`}
+      <div class="t"><b>${esc(r.title || 'Sem título')}</b><small>${esc([r.author, r.pages && `${r.pages} ${r.pages === 1 ? 'página' : 'páginas'}`].filter(Boolean).join(' · '))}</small></div></button>`,
+    open: 'ropen',
+  },
+};
+const colKind = () => lastHash === 'receitas' ? 'recipes' : 'insp';
+function vCollection(k) {
+  const C = COL[k], V = VS[k], items = C.items();
+  if (k === 'insp') setTimeout(fillMissingImages, 300);
+  if (V.cat !== null && V.cat !== '*' && V.cat !== '' && !getCats().some(c => catKey(c) === catKey(V.cat))) V.cat = null;
+  const search = `<input type="search" id="csearch" data-k="${k}" class="search" placeholder="Buscar por título, nota ou etiqueta" value="${esc(V.q)}" aria-label="Buscar ${C.many}">`;
+  if (V.cat === null && !V.q) {
+    V.sel = null;
+    const cover = list => { const w = list.filter(C.img).sort((a, b) => b.createdAt - a.createdAt)[0]; return w ? `<img src="${esc(C.img(w))}" alt="" loading="lazy" referrerpolicy="no-referrer">` : '<div class="cph"></div>'; };
+    const card = (c, list, cls = '') => `<button class="catcard ${cls}" data-act="ccat" data-k="${k}" data-c="${esc(c)}">${cover(list)}<span><b>${esc(c === '*' ? `Todas as ${C.many}` : catLabel(c))}</b><small>${list.length} ${list.length === 1 ? C.one : C.many}</small></span></button>`;
+    const none = items.filter(i => inCat(i, ''));
+    return `${C.head()}<section class="band">${search}
+      <div class="catgrid">${card('*', items, 'all')}${getCats().map(c => card(c, items.filter(i => inCat(i, c)))).join('')}${none.length ? card('', none) : ''}</div>
       <button class="btn small ghost" data-act="icats" style="margin-top:14px">Organizar categorias</button>
     </section>`;
   }
-  const cat = inspQuery && inspCat === null ? '*' : (inspCat ?? '*');
-  const tags = [...new Set(S.insp.filter(i => inCat(i, cat)).flatMap(i => i.tags || []))].sort();
-  if (inspTag && !tags.includes(inspTag)) inspTag = '';
-  return `${head}<section class="band">
-    <div class="cathead"><button class="chip" data-act="icat" data-c="__grid">‹ Categorias</button><h2>${esc(inspCat === null ? 'Busca' : catLabel(cat))}</h2></div>
+  const cat = V.q && V.cat === null ? '*' : (V.cat ?? '*');
+  const tags = [...new Set(items.filter(i => inCat(i, cat)).flatMap(i => i.tags || []))].sort();
+  if (V.tag && !tags.includes(V.tag)) V.tag = '';
+  return `${C.head()}<section class="band">
+    <div class="cathead"><button class="chip" data-act="ccat" data-k="${k}" data-c="__grid">‹ Categorias</button><h2>${esc(V.cat === null ? 'Busca' : cat === '*' ? `Todas as ${C.many}` : catLabel(cat))}</h2>
+      <button class="btn small ${V.sel ? 'primary' : 'ghost'} selbtn" data-act="csel" data-k="${k}">${V.sel ? 'Concluir' : 'Selecionar'}</button></div>
     ${search}
-    ${tags.length ? `<div class="chips scroll" style="margin-top:12px"><button class="chip" data-act="itag" data-t="" aria-pressed="${!inspTag}">Todas</button>${tags.map(t => `<button class="chip" data-act="itag" data-t="${esc(t)}" aria-pressed="${t === inspTag}">${esc(t)}</button>`).join('')}</div>` : ''}
-    <div class="masonry" id="ilist">${inspCards()}</div>
+    ${tags.length ? `<div class="chips scroll" style="margin-top:12px"><button class="chip" data-act="ctag" data-k="${k}" data-t="" aria-pressed="${!V.tag}">Todas</button>${tags.map(t => `<button class="chip" data-act="ctag" data-k="${k}" data-t="${esc(t)}" aria-pressed="${t === V.tag}">${esc(t)}</button>`).join('')}</div>` : ''}
+    <div class="${C.listCls}${V.sel ? ' selecting' : ''}" id="clist">${collCards(k)}</div>
+    ${V.sel ? selBar(k) : ''}
   </section>`;
 }
-function inspCards() {
-  const q = inspQuery.toLowerCase();
-  const list = S.insp.filter(i => inCat(i, inspQuery && inspCat === null ? '*' : (inspCat ?? '*')) && (!inspTag || (i.tags || []).includes(inspTag)) && (!q || [i.title, i.note, ...(i.tags || [])].join(' ').toLowerCase().includes(q)))
+function collList(k) {
+  const C = COL[k], V = VS[k], q = V.q.toLowerCase();
+  return C.items().filter(i => inCat(i, V.q && V.cat === null ? '*' : (V.cat ?? '*')) && (!V.tag || (i.tags || []).includes(V.tag)) && (!q || C.text(i).toLowerCase().includes(q)))
     .sort((a, b) => b.createdAt - a.createdAt);
-  if (!list.length) return `<div class="empty" style="column-span:all"><p>${q ? 'Nada encontrado.' : S.insp.length ? 'Nenhuma ideia nesta categoria ainda.' : 'Salve aqui os pins e vídeos que você quer fazer um dia.'}</p></div>`;
-  return list.map(i => `<button class="icard" data-act="iview" data-id="${i.id}">
-    ${inspImg(i) ? `<img src="${esc(inspImg(i))}" alt="" loading="lazy" referrerpolicy="no-referrer">` : `<div class="ph" style="--c:${palColor(i.id)}">${esc(i.title || 'Inspiração')}</div>`}
-    <div class="t">${esc(i.title || 'Sem título')}${i.tags?.length ? `<div class="tags">${i.tags.map(t => `<span class="tag">${esc(t)}</span>`).join('')}</div>` : ''}</div></button>`).join('');
+}
+function collCards(k) {
+  const C = COL[k], V = VS[k], list = collList(k);
+  if (!list.length) return `<div class="empty" style="column-span:all;grid-column:1/-1"><p>${V.q ? 'Nada encontrado.' : C.items().length ? `Nenhuma ${C.one} nesta categoria ainda.` : C.empty}</p></div>`;
+  return list.map(i => V.sel
+    ? C.card(i, `data-act="cpick" data-k="${k}" data-id="${i.id}" aria-pressed="${V.sel.has(i.id)}"`)
+    : C.card(i, `data-act="${C.open}" data-id="${i.id}"`)).join('');
+}
+const selBar = k => { const n = VS[k].sel.size; return `<div class="selbar" id="selbar"><b>${n} ${n === 1 ? 'selecionada' : 'selecionadas'}</b>
+  <button class="btn small" data-act="cselall" data-k="${k}">Todas</button><button class="btn small primary" data-act="cmove" data-k="${k}" ${n ? '' : 'disabled'}>Mover…</button>
+  <button class="btn small danger" data-act="cdelsel" data-k="${k}" ${n ? '' : 'disabled'}>Excluir</button></div>`; };
+function refreshList(k) {
+  if (lastHash !== COL[k].route) return;
+  const l = $('#clist'); if (l) l.innerHTML = collCards(k); else render();
+  const sb = $('#selbar'); if (sb && VS[k].sel) sb.outerHTML = selBar(k);
+}
+// etiquetas já usadas: toque para adicionar (as mais usadas primeiro)
+function tagSuggest(tagIn, sug, items) {
+  const freq = {}; for (const x of items) for (const t of x.tags || []) freq[t] = (freq[t] || 0) + 1;
+  const allTags = Object.keys(freq).sort((a, b) => freq[b] - freq[a] || a.localeCompare(b, 'pt-BR'));
+  const cur = () => tagIn.value.split(',').map(t => t.trim().toLowerCase()).filter(Boolean);
+  const draw = () => {
+    const have = cur(), typing = (tagIn.value.split(',').pop() || '').trim().toLowerCase();
+    sug.innerHTML = allTags.filter(t => !have.includes(t) && (!typing || t.includes(typing))).slice(0, 14).map(t => `<button type="button" class="chip mini-chip" data-tag="${esc(t)}">+ ${esc(t)}</button>`).join('');
+  };
+  sug.onclick = e => {
+    const b = e.target.closest('[data-tag]'); if (!b) return;
+    const parts = tagIn.value.split(',').map(t => t.trim()).filter(Boolean);
+    const last = (tagIn.value.split(',').pop() || '').trim().toLowerCase();
+    if (last && !allTags.includes(last) && b.dataset.tag.includes(last)) parts.pop(); // completa o que estava digitando
+    parts.push(b.dataset.tag); tagIn.value = parts.join(', ') + ', '; tagIn.setSelectionRange(tagIn.value.length, tagIn.value.length); draw();
+  };
+  tagIn.addEventListener('input', draw); draw();
+}
+// escolher categoria (com opção de criar uma nova) — usado em "Mover para…"
+function pickCategoryDialog(title, onPick) {
+  openDlg(`<form class="dform" id="pickcat"><h2>${esc(title)}</h2>
+    <label class="f">Categoria<select name="category" id="pc-cat">${catOptions('')}</select></label>
+    <label class="f hidden" id="pc-new-l">Nome da nova categoria<input id="i-newcat" placeholder="Ex.: Toucas"></label>
+    <div class="actions end"><button type="button" class="btn ghost" data-close>Cancelar</button><button class="btn primary">Mover</button></div></form>`,
+    async fd => { await onPick(await pickedCategory(fd)); });
+  $('#pc-cat').onchange = e => { const nw = e.target.value === '__new'; $('#pc-new-l').classList.toggle('hidden', !nw); if (nw) $('#i-newcat').focus(); };
 }
 /* imagem automática a partir do link */
 const ytId = u => (u || '').match(/(?:youtube\.com\/(?:watch\?(?:.*&)?v=|shorts\/|embed\/|live\/)|youtu\.be\/)([\w-]{11})/)?.[1];
@@ -549,15 +628,15 @@ async function fetchImageBlob(src) {
   } catch { return null; }
 }
 
-function inspForm(i = {}) {
-  let newImage = null, newImageUrl = '', busy = null;
+function inspForm(i = {}, preImage = null) {
+  let newImage = preImage, newImageUrl = '', busy = null;
   openDlg(`<form class="dform" id="iform"><h2>${i.id ? 'Editar inspiração' : 'Nova inspiração'}</h2>
     <label class="f">Link do pin ou vídeo<input type="url" name="url" id="i-url" value="${esc(i.url)}" placeholder="https://pin.it/…"></label>
     <div class="crow"><button type="button" class="btn small" id="i-fetch">Buscar imagem do link</button><span class="hint" id="i-status" aria-live="polite"></span></div>
     <label class="f">Título<input name="title" id="i-title" value="${esc(i.title)}" placeholder="Ex.: Bolsa de crochê com alça de bambu"></label>
     <img id="i-prev" class="preview ${inspImg(i) ? '' : 'hidden'}" src="${esc(inspImg(i))}" alt="" referrerpolicy="no-referrer">
     <label class="f">Ou anexe uma imagem<input type="file" accept="image/*" id="i-img"><span class="hint">Se o link não trouxer imagem, tire um print do pin e anexe aqui.</span></label>
-    <label class="f">Categoria<select name="category" id="i-cat">${catOptions(i.id ? (i.category || '') : (inspCat && inspCat !== '*' ? inspCat : ''))}</select></label>
+    <label class="f">Categoria<select name="category" id="i-cat">${catOptions(i.id ? (i.category || '') : (VS.insp.cat && VS.insp.cat !== '*' ? VS.insp.cat : ''))}</select></label>
     <label class="f hidden" id="i-newcat-l">Nome da nova categoria<input id="i-newcat" placeholder="Ex.: Toucas"></label>
     <label class="f">Etiquetas<input name="tags" id="i-tags" value="${esc((i.tags || []).join(', '))}" placeholder="amigurumi, presente, verão"><span class="tagsug" id="i-tagsug"></span></label>
     <label class="f">Nota<textarea name="note" id="i-note" placeholder="O que chamou atenção, que linha usaria…">${esc(i.note)}</textarea></label>
@@ -594,28 +673,12 @@ function inspForm(i = {}) {
     })();
     return busy;
   }
-  // etiquetas já usadas: toque para adicionar (as mais usadas primeiro)
-  const tagIn = $('#i-tags'), sug = $('#i-tagsug');
-  const freq = {}; for (const x of S.insp) for (const t of x.tags || []) freq[t] = (freq[t] || 0) + 1;
-  const allTags = Object.keys(freq).sort((a, b) => freq[b] - freq[a] || a.localeCompare(b, 'pt-BR'));
-  const cur = () => tagIn.value.split(',').map(t => t.trim().toLowerCase()).filter(Boolean);
-  const drawSug = () => {
-    const have = cur(), typing = (tagIn.value.split(',').pop() || '').trim().toLowerCase();
-    const opts = allTags.filter(t => !have.includes(t) && (!typing || t.includes(typing))).slice(0, 14);
-    sug.innerHTML = opts.map(t => `<button type="button" class="chip mini-chip" data-tag="${esc(t)}">+ ${esc(t)}</button>`).join('');
-  };
-  sug.onclick = e => {
-    const b = e.target.closest('[data-tag]'); if (!b) return;
-    const parts = tagIn.value.split(',').map(t => t.trim()).filter(Boolean);
-    const last = (tagIn.value.split(',').pop() || '').trim().toLowerCase();
-    if (last && !allTags.includes(last) && b.dataset.tag.includes(last)) parts.pop(); // completa o que estava digitando
-    parts.push(b.dataset.tag); tagIn.value = parts.join(', ') + ', '; tagIn.setSelectionRange(tagIn.value.length, tagIn.value.length); drawSug();
-  };
-  tagIn.addEventListener('input', drawSug); drawSug();
+  tagSuggest($('#i-tags'), $('#i-tagsug'), S.insp);
   $('#i-cat').onchange = e => { const nw = e.target.value === '__new'; $('#i-newcat-l').classList.toggle('hidden', !nw); if (nw) $('#i-newcat').focus(); };
   $('#i-fetch').onclick = () => fromLink(false);
   $('#i-url').addEventListener('change', () => { if (!newImage && !newImageUrl && !i.image && !i.imageUrl) fromLink(true); });
-  if (i.url && !i.image && !i.imageUrl) fromLink(true);
+  if (i.url && !i.image && !i.imageUrl && !preImage) fromLink(true);
+  if (preImage) showPrev(URL.createObjectURL(preImage));
   $('#i-img').onchange = async e => {
     const f = e.target.files[0]; if (!f) return;
     newImage = await shrink(f, 1200); newImageUrl = '';
@@ -638,8 +701,8 @@ async function pickedCategory(fd) {
 }
 function catsDialog() {
   const cats = getCats();
-  openDlg(`<form class="dform" id="catform"><h2>Categorias</h2><p class="muted">Renomeie, apague ou crie categorias. Ideias de uma categoria apagada ficam em “Sem categoria”.</p>
-    <div class="catrows">${cats.map((c, k) => `<div class="catrow"><input name="c${k}" data-old="${esc(c)}" value="${esc(c)}" aria-label="Nome da categoria ${esc(c)}"><small>${S.insp.filter(i => inCat(i, c)).length}</small><button type="button" class="btn small ghost" data-catoff aria-label="Apagar ${esc(c)}">Apagar</button></div>`).join('')}</div>
+  openDlg(`<form class="dform" id="catform"><h2>Categorias</h2><p class="muted">Renomeie, apague ou crie categorias. Valem para ideias e receitas. O que estiver numa categoria apagada fica em “Sem categoria”.</p>
+    <div class="catrows">${cats.map((c, k) => `<div class="catrow"><input name="c${k}" data-old="${esc(c)}" value="${esc(c)}" aria-label="Nome da categoria ${esc(c)}"><small>${[...S.insp, ...S.recipes].filter(i => inCat(i, c)).length}</small><button type="button" class="btn small ghost" data-catoff aria-label="Apagar ${esc(c)}">Apagar</button></div>`).join('')}</div>
     <label class="f">Nova categoria<input id="cat-new" placeholder="Ex.: Toucas"></label>
     <div class="actions end"><button type="button" class="btn ghost" data-close>Cancelar</button><button class="btn primary">Salvar</button></div></form>`,
     async (fd, f) => {
@@ -653,9 +716,9 @@ function catsDialog() {
       }
       const add = $('#cat-new', f).value.trim();
       if (add && !next.some(x => catKey(x) === catKey(add))) next.push(add);
-      for (const [old, nw] of moves) for (const i of S.insp.filter(x => catKey(x.category) === catKey(old))) await save('insp', { ...i, category: nw });
+      for (const [old, nw] of moves) for (const key of ['insp', 'recipes']) for (const i of S[key].filter(x => catKey(x.category) === catKey(old))) await save(key, { ...i, category: nw });
       await saveCats(next);
-      if (inspCat && moves.some(([o]) => catKey(o) === catKey(inspCat))) inspCat = null;
+      for (const V of Object.values(VS)) if (V.cat && moves.some(([o]) => catKey(o) === catKey(V.cat))) V.cat = null;
       toast('Categorias salvas'); render();
     });
   $$('[data-catoff]', dlg).forEach(b => b.onclick = () => { const r = b.closest('.catrow'); r.classList.toggle('gone'); b.textContent = r.classList.contains('gone') ? 'Desfazer' : 'Apagar'; });
@@ -675,6 +738,158 @@ function inspView(id) {
       <button class="btn small ghost" data-close>Fechar</button></div></div></div>`);
 }
 const guessSource = u => /pin\.it|pinterest/i.test(u) ? 'Pinterest' : /youtu/i.test(u) ? 'YouTube' : /instagram/i.test(u) ? 'Instagram' : /ravelry/i.test(u) ? 'Ravelry' : u ? 'Site ou blog' : '';
+
+/* ---------- receitas (PDF) ---------- */
+const recipe = id => id ? S.recipes.find(r => r.id === id) : null;
+const pdfTitle = n => (n || 'Receita').replace(/\.pdf$/i, '').replace(/[_]+/g, ' ').replace(/\s+/g, ' ').trim() || 'Receita';
+const fmtSize = b => b > 1e6 ? `${(b / 1e6).toFixed(1).replace('.', ',')} MB` : `${Math.max(1, Math.round(b / 1e3))} KB`;
+const recipeChip = (r, p) => `<a class="rchip" href="#ler-${r.id}${p ? '-' + p.id : ''}">${r.thumb ? `<img src="${imgUrl(r, 'thumb')}" alt="">` : '<span class="rph"></span>'}<span><b>${esc(r.title || 'Receita')}</b><small>${p ? 'Ler com o contador' : 'Ler receita'}</small></span></a>`;
+async function addPdfs(files, opts = {}) {
+  const added = [];
+  for (const f of files) {
+    if (!(f.type === 'application/pdf' || /\.pdf$/i.test(f.name || ''))) { toast(`${f.name || 'Arquivo'} não é PDF`); continue; }
+    toast(`Lendo ${f.name || 'PDF'}…`);
+    let info;
+    try { info = await pdfInfo(f); } catch (e) { toast(`Não consegui abrir ${f.name || 'o PDF'}: ${/password/i.test(e.name + e.message) ? 'ele tem senha' : 'arquivo com problema'}`); continue; }
+    const V = VS.recipes;
+    const r = { id: uid(), createdAt: Date.now(), title: opts.title || pdfTitle(f.name), author: '', source: opts.source || '', link: opts.link || '',
+      category: opts.category ?? (V.cat && V.cat !== '*' ? V.cat : ''), tags: [], note: '', pdf: new Blob([f], { type: 'application/pdf' }), pdfName: f.name || 'receita.pdf', size: f.size, pages: info.pages, thumb: info.thumb };
+    await save('recipes', r); added.push(r);
+  }
+  navigator.storage?.persist?.().catch(() => {});
+  return added;
+}
+async function afterAdd(added) {
+  if (!added.length) return;
+  if (added.length === 1) { go(`#rec-${added[0].id}`); recipeForm(added[0], true); }
+  else { toast(`${added.length} receitas adicionadas`); go('#receitas'); render(); }
+}
+function vRecipe(id) {
+  const r = recipe(id);
+  if (!r) return `<section class="band empty"><h2>Receita não encontrada</h2><a class="btn" href="#receitas">Voltar</a></section>`;
+  const projs = S.projects.filter(p => p.recipeId === id);
+  const link = safeUrl(r.link);
+  const meta = [r.author && `por ${r.author}`, r.source, r.pages && `${r.pages} ${r.pages === 1 ? 'página' : 'páginas'}`, r.size && fmtSize(r.size)].filter(Boolean);
+  return `<header class="sethead band"><h1>Receita</h1>${mandalaSvg('spin')}</header>
+  <section class="band rdetail">
+    <a class="chip" href="#receitas">‹ Receitas</a>
+    <div class="rtop">${r.thumb ? `<a href="#ler-${id}"><img class="rthumb" src="${imgUrl(r, 'thumb')}" alt="Primeira página da receita"></a>` : `<div class="rthumb ph" style="--c:${palColor(id)}"></div>`}
+      <div>${r.category ? `<span class="pill planejado">${esc(r.category)}</span>` : ''}<h2>${esc(r.title || 'Sem título')}</h2>
+        ${meta.length ? `<p class="muted">${esc(meta.join(' · '))}</p>` : ''}
+        ${r.tags?.length ? `<div class="tags">${r.tags.map(t => `<span class="tag">${esc(t)}</span>`).join('')}</div>` : ''}
+        ${link ? `<p><a href="${esc(link)}" target="_blank" rel="noopener">${esc(link.replace(/^https?:\/\/(www\.)?/, '').slice(0, 48))}</a></p>` : ''}
+        ${!r.pdf ? '<p class="hint">O PDF está no OneDrive. Ele é baixado quando você abrir a receita.</p>' : ''}
+      </div></div>
+    <div class="actions"><a class="btn primary" href="#ler-${id}">Ler receita</a><button class="btn" data-act="rproj" data-id="${id}">Começar projeto com esta receita</button></div>
+    ${projs.length ? `<div class="card"><h2>Projetos com esta receita</h2>${projs.map(p => `<div class="rprow"><a href="#p-${p.id}">${esc(p.name)}</a><span class="pill ${p.status}">${STATUS[p.status] || ''}</span><a class="btn small" href="#ler-${id}-${p.id}">Ler com o contador</a></div>`).join('')}</div>` : ''}
+    ${r.note ? `<div class="card"><h2>Notas</h2><p class="notes">${esc(r.note)}</p></div>` : ''}
+    <div class="actions"><button class="btn small" data-act="redit" data-id="${id}">Editar</button><button class="btn small danger" data-act="rdel" data-id="${id}">Excluir</button></div>
+  </section>`;
+}
+function recipeForm(r, fresh = false) {
+  openDlg(`<form class="dform" id="rform"><h2>${fresh ? 'Receita adicionada' : 'Editar receita'}</h2>${fresh ? '<p class="muted">Complete o que quiser agora ou depois.</p>' : ''}
+    <label class="f">Nome<input name="title" id="r-title" value="${esc(r.title)}" required></label>
+    <label class="f">Categoria<select name="category" id="r-cat">${catOptions(r.category || '')}</select></label>
+    <label class="f hidden" id="r-newcat-l">Nome da nova categoria<input id="i-newcat" placeholder="Ex.: Toucas"></label>
+    <label class="f">Etiquetas<input name="tags" id="r-tags" value="${esc((r.tags || []).join(', '))}" placeholder="iniciante, gráfico, presente"><span class="tagsug" id="r-tagsug"></span></label>
+    <div class="row2"><label class="f">Autoria<input name="author" id="r-author" value="${esc(r.author)}" placeholder="Quem criou a receita"></label>
+    <label class="f">Origem<select name="source" id="r-source"><option value="">—</option>${SOURCES.map(x => `<option ${x === r.source ? 'selected' : ''}>${x}</option>`).join('')}</select></label></div>
+    <label class="f">Link<input type="url" name="link" id="r-link" value="${esc(r.link)}" placeholder="https://"></label>
+    <label class="f">Notas<textarea name="note" id="r-note" placeholder="Tamanho, alterações, onde comprou…">${esc(r.note)}</textarea></label>
+    <div class="actions end"><button type="button" class="btn ghost" data-close>${fresh ? 'Depois' : 'Cancelar'}</button><button class="btn primary">Salvar</button></div></form>`,
+    async fd => {
+      const cur = recipe(r.id) || r;
+      await save('recipes', { ...cur, title: fd.get('title').trim() || cur.title, category: await pickedCategory(fd), tags: fd.get('tags').split(',').map(t => t.trim().toLowerCase()).filter(Boolean),
+        author: fd.get('author').trim(), source: fd.get('source'), link: fd.get('link').trim(), note: fd.get('note').trim() });
+      toast('Receita salva'); render();
+    });
+  tagSuggest($('#r-tags'), $('#r-tagsug'), S.recipes);
+  $('#r-cat').onchange = e => { const nw = e.target.value === '__new'; $('#r-newcat-l').classList.toggle('hidden', !nw); if (nw) $('#i-newcat').focus(); };
+}
+
+/* ---------- leitor ---------- */
+let RD = null; // leitor aberto: { rid, inst, wakeBefore }
+const rdState = rid => S.meta['rd:' + rid]?.st || {};
+const readerProject = (rid, pid) => proj(pid) || S.projects.filter(p => p.recipeId === rid && p.status !== 'finalizado').sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0))[0] || null;
+function vReader(rid, pid) {
+  const r = recipe(rid);
+  if (!r) return `<section class="band empty"><h2>Receita não encontrada</h2><a class="btn" href="#receitas">Voltar</a></section>`;
+  const p = readerProject(rid, pid);
+  return `<div class="reader">
+    <div class="rbar"><a class="icon-btn" href="${p && pid ? `#p-${p.id}-contador` : `#rec-${rid}`}" aria-label="Fechar a receita">‹</a><b class="rtitle">${esc(r.title || 'Receita')}</b>
+      <button class="icon-btn" data-act="rzoom" data-f="0.8" aria-label="Diminuir">−</button><button class="icon-btn" data-act="rzoom" data-f="1.25" aria-label="Aumentar">+</button>
+      <button class="btn small rtog" data-act="rruler" aria-pressed="${!!rdState(rid).ruler?.on}">Régua</button></div>
+    <div class="rdroot" id="rdroot"><p class="rdmsg">${r.pdf ? 'Abrindo a receita…' : 'Baixando a receita do OneDrive…'}</p></div>
+    <div class="rcount" id="rcount">${readerBar(r, p)}</div></div>`;
+}
+function readerBar(r, p) {
+  const steps = `<button class="icon-btn" data-act="rstep" data-d="-1" aria-label="Régua uma linha para cima">▲</button><button class="icon-btn" data-act="rstep" data-d="1" aria-label="Régua uma linha para baixo">▼</button>`;
+  if (!p) return `<div class="rcb"><span class="muted">Nenhum projeto com esta receita.</span><span class="sp"></span>${steps}<button class="btn small" data-act="rproj" data-id="${r.id}">Começar projeto</button></div>`;
+  const c = counters(p), t = S.meta.timer;
+  const timer = t && t.projectId === p.id ? `<button class="btn small plum" data-act="tstop" aria-label="Encerrar a sessão">■ <span class="tclock">${clock(Date.now() - t.startedAt)}</span></button>`
+    : t ? '' : `<button class="btn small" data-act="tstart" data-pid="${p.id}">▶ Sessão</button>`;
+  return `<div class="rcb"><div class="rcn"><small>${esc(p.name)}</small><span>Carreira <b id="v-rows">${c.rows}</b>${c.rowGoal ? ` de ${c.rowGoal}` : ''}</span></div>${timer}<span class="sp"></span>
+    <button class="rcbtn" data-act="cnt" data-k="rows" data-d="-1" data-pid="${p.id}" aria-label="Diminuir carreira">−</button>
+    <button class="rcbtn plus" data-act="cnt" data-k="rows" data-d="1" data-pid="${p.id}" aria-label="Aumentar carreira">+</button></div>`;
+}
+async function mountReader(rid) {
+  const r = recipe(rid); if (!r || RD?.rid === rid) return;
+  closeReader();
+  const me = RD = { rid, inst: null, wakeBefore: !!wakeLock };
+  document.body.classList.add('reading');
+  if (!wakeLock) setWake(true, true);
+  const msg = t => { const el = $('#rdroot'); if (el && RD === me) el.innerHTML = `<p class="rdmsg">${t}</p>`; };
+  let blob = r.pdf;
+  if (!blob) {
+    if (!sync.connected()) return msg('O PDF desta receita está no OneDrive. Conecte o OneDrive em Ajustes para baixar.');
+    try { blob = await sync.fetchRecipePdf(rid); } catch (e) { return msg('Não consegui baixar o PDF agora: ' + esc(e.message)); }
+  }
+  if (RD !== me) return;
+  let inst;
+  try { inst = await openReader($('#rdroot'), blob, rdState(rid), st => setMeta('rd:' + rid, { st })); }
+  catch (e) { return msg('Não consegui abrir este PDF: ' + esc(e.message)); }
+  if (RD !== me) { inst.destroy(); return; }
+  me.inst = inst;
+  $('[data-act=rruler]')?.setAttribute('aria-pressed', inst.state.ruler.on);
+  if (!r.thumb || !r.pages) pdfInfo(blob).then(info => { const cur = recipe(rid); if (cur) save('recipes', { ...cur, thumb: cur.thumb || info.thumb, pages: info.pages }, { keepTime: true, remote: true }); }).catch(() => {});
+}
+function closeReader() {
+  if (!RD) return;
+  RD.inst?.destroy();
+  if (!RD.wakeBefore) setWake(false, true);
+  RD = null; document.body.classList.remove('reading');
+}
+
+/* ---------- importar PDFs do OneDrive ---------- */
+async function odImportDialog() {
+  const trail = [{ id: null, name: 'OneDrive' }], picked = new Map();
+  const show = async () => {
+    const at = trail[trail.length - 1];
+    openDlg(`<div class="dform odimp"><h2>Importar do OneDrive</h2>
+      <div class="crumbs">${trail.map((t, k) => `<button type="button" class="chip mini-chip" data-crumb="${k}">${esc(t.name)}</button>`).join('<span>›</span>')}</div>
+      <div class="odlist" id="odlist"><p class="muted">Carregando…</p></div>
+      <div class="actions end"><button type="button" class="btn ghost" data-close>Cancelar</button><button type="button" class="btn primary" id="odgo" ${picked.size ? '' : 'disabled'}>Importar${picked.size ? ` (${picked.size})` : ''}</button></div></div>`);
+    $$('[data-crumb]', dlg).forEach(b => b.onclick = () => { trail.length = +b.dataset.crumb + 1; show(); });
+    $('#odgo').onclick = async () => {
+      const items = [...picked.values()]; dlg.close();
+      const files = [];
+      for (const it of items) { toast(`Baixando ${it.name}…`); try { files.push(new File([await sync.downloadItem(it.id)], it.name, { type: 'application/pdf' })); } catch (e) { toast(`Não consegui baixar ${it.name}: ${e.message}`); } }
+      afterAdd(await addPdfs(files));
+    };
+    let list;
+    try { list = await sync.browse(at.id); } catch (e) { $('#odlist').innerHTML = `<p class="muted">Não consegui abrir: ${esc(e.message)}</p>`; return; }
+    const box = $('#odlist'); if (!box) return;
+    box.innerHTML = (list.folders.map(f => `<button type="button" class="odrow folder" data-fid="${f.id}" data-name="${esc(f.name)}"><span>📁</span><b>${esc(f.name)}</b></button>`).join('')
+      + list.files.map(f => `<label class="odrow"><input type="checkbox" data-pid="${f.id}" data-name="${esc(f.name)}" ${picked.has(f.id) ? 'checked' : ''}><span>📄</span><b>${esc(f.name)}</b><small>${fmtSize(f.size || 0)}</small></label>`).join(''))
+      || '<p class="muted">Nenhuma pasta ou PDF aqui.</p>';
+    $$('[data-fid]', box).forEach(b => b.onclick = () => { trail.push({ id: b.dataset.fid, name: b.dataset.name }); show(); });
+    $$('[data-pid]', box).forEach(c => c.onchange = () => {
+      if (c.checked) picked.set(c.dataset.pid, { id: c.dataset.pid, name: c.dataset.name }); else picked.delete(c.dataset.pid);
+      const g = $('#odgo'); g.disabled = !picked.size; g.textContent = `Importar${picked.size ? ` (${picked.size})` : ''}`;
+    });
+  };
+  show();
+}
 
 /* ---------- ajustes ---------- */
 let installEvt = null;
@@ -696,7 +911,7 @@ function vSettings() {
       <p>${sync.connected() ? 'Um arquivo com tudo, para guardar à parte. Seus dados também estão no OneDrive.' : 'Seus dados ficam só neste aparelho. Faça um backup de vez em quando e guarde no Google Drive.'}</p>
       <div class="actions" style="margin-top:0"><button class="btn primary" data-act="export">Salvar backup</button>
       <label class="btn upl">Restaurar backup<input type="file" accept="application/json,.json" id="importIn"></label></div>
-      <p class="hint" id="usage" style="margin-top:12px">${S.projects.length} projetos · ${S.photos.length} fotos · ${S.insp.length} inspirações</p>
+      <p class="hint" id="usage" style="margin-top:12px">${S.projects.length} projetos · ${S.photos.length} fotos · ${S.insp.length} inspirações · ${S.recipes.length} receitas</p>
     </div>
     <div class="card"><h2>Apagar tudo</h2><p>Remove todos os projetos, fotos e inspirações deste aparelho.</p><button class="btn danger" data-act="wipe">Apagar todos os dados</button></div>
     <p class="hint" style="margin-top:16px">Mandalando: Crochê Track · versão ${APP_VERSION}</p>
@@ -713,7 +928,8 @@ async function exportBackup() {
   toast('Preparando backup…');
   const photos = await Promise.all(S.photos.map(async f => ({ ...f, blob: f.blob ? await blobToDataUrl(f.blob) : null })));
   const insp = await Promise.all(S.insp.map(async i => ({ ...i, image: i.image ? await blobToDataUrl(i.image) : null })));
-  const data = { app: 'diario-croche', version: 1, exportedAt: new Date().toISOString(), projects: S.projects, sessions: S.sessions, photos, insp };
+  const recipes = await Promise.all(S.recipes.map(async r => ({ ...r, pdf: r.pdf ? await blobToDataUrl(r.pdf) : null, thumb: r.thumb ? await blobToDataUrl(r.thumb) : null })));
+  const data = { app: 'diario-croche', version: 2, exportedAt: new Date().toISOString(), projects: S.projects, sessions: S.sessions, photos, insp, recipes };
   const name = `mandalando-backup-${today()}.json`;
   const file = new File([JSON.stringify(data)], name, { type: 'application/json' });
   try {
@@ -732,17 +948,18 @@ async function importBackup(file) {
     for (const s of d.sessions) await save('sessions', s);
     for (const f of d.photos) await save('photos', { ...f, blob: f.blob ? dataUrlToBlob(f.blob) : null });
     for (const i of d.insp) await save('insp', { ...i, image: i.image ? dataUrlToBlob(i.image) : null });
+    for (const r of d.recipes || []) await save('recipes', { ...r, pdf: r.pdf ? dataUrlToBlob(r.pdf) : null, thumb: r.thumb ? dataUrlToBlob(r.thumb) : null });
     toast('Backup restaurado'); render();
   } catch (e) { toast('Não deu para restaurar: ' + e.message); }
 }
 
 /* ---------- tela ligada ---------- */
 let wakeLock = null;
-async function setWake(on) {
+async function setWake(on, quiet = false) {
   try {
     if (on) { wakeLock = await navigator.wakeLock.request('screen'); wakeLock.addEventListener('release', () => { if (!document.hidden) wakeLock = null; }); }
     else { await wakeLock?.release(); wakeLock = null; }
-  } catch { wakeLock = null; toast('Este navegador não permite manter a tela ligada'); const w = $('#wake'); if (w) w.checked = false; }
+  } catch { wakeLock = null; if (!quiet) toast('Este navegador não permite manter a tela ligada'); const w = $('#wake'); if (w) w.checked = false; }
 }
 document.addEventListener('visibilitychange', () => { if (!document.hidden && wakeLock) setWake(true); });
 
@@ -796,13 +1013,14 @@ const ACT = {
   filter: el => { homeFilter = el.dataset.f; render(); },
   pal: async el => { applyPalette(el.dataset.id); await setMeta('pal', { v: palId }); render(); },
   cnt: async el => {
-    const id = lastHash.match(/^p-([a-z0-9]+)/)?.[1], p = proj(id); if (!p) return;
+    const id = el.dataset.pid || lastHash.match(/^p-([a-z0-9]+)/)?.[1], p = proj(id); if (!p) return;
     const c = counters(p), k = el.dataset.k, d = +el.dataset.d;
+    if (k === 'rows' && RD?.inst && !(d < 0 && !c.rows)) RD.inst.rulerStep(d); // régua acompanha a carreira
     c[k] = Math.max(0, (c[k] || 0) + d);
     if (k === 'rows' && d > 0 && c.autoReset) c.stitches = 0;
     navigator.vibrate?.(d > 0 ? 18 : [8, 40, 8]);
     for (const key of ['rows', 'stitches']) {
-      $(`#v-${key}`).textContent = c[key];
+      const v = $(`#v-${key}`); if (v) v.textContent = c[key];
       const goal = c[key === 'rows' ? 'rowGoal' : 'stitchGoal'], b = $(`#b-${key}`);
       if (b && goal) b.style.width = Math.min(100, c[key] / goal * 100) + '%';
     }
@@ -823,8 +1041,8 @@ const ACT = {
     if (!await ask('Zerar carreira e pontos deste projeto?', 'Zerar')) return;
     const c = counters(p); c.rows = 0; c.stitches = 0; await save('projects', p); render();
   },
-  tstart: async () => {
-    const p = proj(lastHash.match(/^p-([a-z0-9]+)/)?.[1]); if (!p) return;
+  tstart: async el => {
+    const p = proj(el?.dataset.pid || lastHash.match(/^p-([a-z0-9]+)/)?.[1]); if (!p) return;
     await setMeta('timer', { projectId: p.id, startedAt: Date.now(), rowsAtStart: counters(p).rows });
     await touchProject(p); render();
   },
@@ -854,6 +1072,24 @@ const ACT = {
   addYarn: () => $('#yarns').insertAdjacentHTML('beforeend', yarnRow()),
   rmYarn: el => el.closest('.yrow').remove(),
   iadd: () => inspForm(),
+  ropen: el => go(`#rec-${el.dataset.id}`),
+  redit: el => { const r = recipe(el.dataset.id); if (r) recipeForm(r); },
+  rdel: async el => {
+    const r = recipe(el.dataset.id); if (!r) return;
+    if (!await ask(`Excluir a receita “${r.title}”?${sync.connected() ? ' A nota e o PDF continuam no cofre do Obsidian, marcados como arquivados.' : ''}`)) return;
+    sync.onDelete('recipes', r); await removeRec('recipes', r.id, { remote: true }); delMeta('rd:' + r.id); toast('Receita excluída'); go('#receitas');
+  },
+  rproj: async el => {
+    const r = recipe(el.dataset.id); if (!r) return;
+    const id = uid();
+    const p = { id, createdAt: Date.now(), name: r.title || 'Novo projeto', status: 'planejado', startDate: '', endDate: '', pattern: { source: r.source || '', title: r.title, author: r.author || '', link: r.link || '' }, yarns: [], hooks: '', notes: '', counters: { rows: 0, stitches: 0, rowGoal: 0, stitchGoal: 0, autoReset: true }, recipeId: r.id };
+    if (r.thumb) { const fid = uid(); await save('photos', { id: fid, projectId: id, blob: r.thumb, date: today(), caption: 'Receita', final: false, createdAt: Date.now() }); p.coverId = fid; }
+    await save('projects', p); toast('Projeto criado com a receita'); go(`#editar-${id}`);
+  },
+  rzoom: el => RD?.inst?.zoomBy(+el.dataset.f),
+  rruler: el => { if (!RD?.inst) return; const on = !RD.inst.state.ruler.on; RD.inst.setRuler(on); el.setAttribute('aria-pressed', on); if (on) toast('Arraste a régua até a linha. A alça embaixo muda a altura.'); },
+  rstep: el => { if (!RD?.inst) return; if (!RD.inst.state.ruler.on) { RD.inst.setRuler(true); $('[data-act=rruler]')?.setAttribute('aria-pressed', true); } RD.inst.rulerStep(+el.dataset.d); },
+  odimport: () => odImportDialog(),
   iview: el => inspView(el.dataset.id),
   iedit: el => inspForm(S.insp.find(x => x.id === el.dataset.id)),
   ifetch: async el => {
@@ -864,7 +1100,7 @@ const ACT = {
       if (!pv.image) { toast('Não achei imagem nesse link'); el.textContent = 'Sem imagem nesse link'; return; }
       const blob = await fetchImageBlob(pv.image);
       if (blob) i.image = blob; else i.imageUrl = pv.image;
-      await save('insp', i); toast('Imagem encontrada'); inspView(i.id); if (lastHash === 'inspiracoes') { const l = $('#ilist'); if (l) l.innerHTML = inspCards(); }
+      await save('insp', i); toast('Imagem encontrada'); inspView(i.id); refreshList('insp');
     } catch (e) { toast('Não consegui buscar: ' + e.message); el.disabled = false; el.textContent = 'Tentar de novo'; }
   },
   idel: async el => {
@@ -875,8 +1111,24 @@ const ACT = {
   'sync-connect': () => sync.login(),
   'sync-now': () => { toast('Sincronizando…'); sync.run(); },
   'sync-off': async () => { if (!await ask('Desconectar do OneDrive? As notas continuam no cofre e os dados continuam neste aparelho.', 'Desconectar')) return; await sync.disconnect(); toast('Desconectado'); render(); },
-  itag: el => { inspTag = el.dataset.t; render(); },
-  icat: el => { const c = el.dataset.c; inspCat = c === '__grid' ? null : c; inspTag = ''; inspQuery = ''; render(); },
+  ctag: el => { VS[el.dataset.k].tag = el.dataset.t; render(); },
+  ccat: el => { const V = VS[el.dataset.k], c = el.dataset.c; V.cat = c === '__grid' ? null : c; V.tag = ''; V.q = ''; V.sel = null; render(); },
+  csel: el => { const V = VS[el.dataset.k]; V.sel = V.sel ? null : new Set(); render(); },
+  cpick: el => { const V = VS[el.dataset.k]; if (!V.sel) return; const id = el.dataset.id; if (V.sel.has(id)) V.sel.delete(id); else V.sel.add(id); el.setAttribute('aria-pressed', V.sel.has(id)); $('#selbar').outerHTML = selBar(el.dataset.k); },
+  cselall: el => { const k = el.dataset.k, V = VS[k], all = collList(k).map(i => i.id); V.sel = all.every(id => V.sel.has(id)) ? new Set() : new Set(all); refreshList(k); },
+  cmove: el => {
+    const k = el.dataset.k, V = VS[k], ids = [...V.sel]; if (!ids.length) return;
+    pickCategoryDialog(`Mover ${ids.length} ${ids.length === 1 ? COL[k].one : COL[k].many} para…`, async c => {
+      for (const id of ids) { const i = S[k].find(x => x.id === id); if (i && catKey(i.category) !== catKey(c)) await save(k, { ...i, category: c }); }
+      V.sel = null; toast(`${ids.length} ${ids.length === 1 ? 'movida' : 'movidas'} para ${c || 'Sem categoria'}`); render();
+    });
+  },
+  cdelsel: async el => {
+    const k = el.dataset.k, V = VS[k], ids = [...V.sel]; if (!ids.length) return;
+    if (!await ask(`Excluir ${ids.length} ${ids.length === 1 ? COL[k].one : COL[k].many}?`)) return;
+    for (const id of ids) { const i = S[k].find(x => x.id === id); if (!i) continue; sync.onDelete(k, i); await removeRec(k, id, { remote: true }); }
+    V.sel = null; toast('Excluídas'); render();
+  },
   icats: () => catsDialog(),
   'ito-proj': async el => {
     const i = S.insp.find(x => x.id === el.dataset.id); dlg.close();
@@ -891,7 +1143,7 @@ const ACT = {
   wipe: async () => {
     if (!await ask('Apagar TODOS os projetos, fotos e inspirações deste aparelho?', 'Apagar tudo')) return;
     for (const s of Object.values(STORES)) await db.clear(s).catch(() => {});
-    S.projects = []; S.sessions = []; S.photos = []; S.insp = []; S.meta = { examplesRemoved: { id: 'examplesRemoved' } };
+    S.projects = []; S.sessions = []; S.photos = []; S.insp = []; S.recipes = []; S.meta = { examplesRemoved: { id: 'examplesRemoved' } };
     await db.put('meta', S.meta.examplesRemoved).catch(() => {});
     toast('Tudo apagado'); go('#inicio');
   },
@@ -911,6 +1163,7 @@ document.addEventListener('change', async e => {
     const p = proj(pid); if (p) await save('projects', p);
     toast('Fotos adicionadas'); render();
   } else if (t.id === 'importIn' && t.files[0]) importBackup(t.files[0]);
+  else if (t.id === 'pdfIn' && t.files.length) { const files = [...t.files]; t.value = ''; afterAdd(await addPdfs(files)); }
   else if (t.id === 'autoReset') { const p = proj(lastHash.match(/^p-([a-z0-9]+)/)?.[1]); if (p) { counters(p).autoReset = t.checked; save('projects', p); } }
   else if (t.id === 'wake') setWake(t.checked);
 });
@@ -920,10 +1173,10 @@ document.addEventListener('submit', async e => {
   else if (e.target.id === 'nameform') { e.preventDefault(); const n = $('#u-name', e.target).value.trim(); await setMeta('user', { name: n }); toast(n ? `Prazer, ${n}!` : 'Nome removido'); render(); }
 });
 document.addEventListener('input', e => {
-  if (e.target.id !== 'isearch') return;
-  const was = inspQuery; inspQuery = e.target.value;
-  if (inspCat === null && !!was !== !!inspQuery) { render(); const el = $('#isearch'); el?.focus(); el?.setSelectionRange(el.value.length, el.value.length); return; }
-  const list = $('#ilist'); if (list) list.innerHTML = inspCards();
+  if (e.target.id !== 'csearch') return;
+  const k = e.target.dataset.k, V = VS[k], was = V.q; V.q = e.target.value;
+  if (V.cat === null && !!was !== !!V.q) { render(); const el = $('#csearch'); el?.focus(); el?.setSelectionRange(el.value.length, el.value.length); return; }
+  refreshList(k);
 });
 
 function afterRender() {}
@@ -935,7 +1188,7 @@ addEventListener('claude:export', e => e.detail?.setRows?.('#list', S.projects.m
 let refreshPending = false;
 function refresh() {
   // não redesenha no meio de um formulário ou diálogo aberto; espera fechar
-  if (dlg.open || /^(novo|editar-)/.test(lastHash || '')) { refreshPending = true; return; }
+  if (dlg.open || /^(novo|editar-)/.test(lastHash || '') || VS.insp.sel || VS.recipes.sel) { refreshPending = true; return; }
   refreshPending = false; render();
 }
 dlg.addEventListener('close', () => { if (refreshPending) setTimeout(refresh, 50); });
@@ -958,8 +1211,33 @@ async function removeExamples() {
 }
 
 /* ---------- compartilhar do Pinterest (share target) ---------- */
-function handleShare() {
+// O "Compartilhar" do Android manda arquivos por POST: o service worker guarda numa caixa de entrada e abre o app.
+function readInbox() {
+  return new Promise(res => {
+    try {
+      const r = indexedDB.open('mandalando-inbox', 1);
+      r.onupgradeneeded = () => r.result.createObjectStore('inbox', { keyPath: 'id' });
+      r.onsuccess = () => { const t = r.result.transaction('inbox', 'readwrite'), st = t.objectStore('inbox'), g = st.get('inbox'); g.onsuccess = () => { st.delete('inbox'); res(g.result || null); }; t.onerror = () => res(null); };
+      r.onerror = () => res(null);
+    } catch { res(null); }
+  });
+}
+async function handleShare() {
   const q = new URLSearchParams(location.search);
+  if (q.has('compartilhado')) {
+    history.replaceState(null, '', location.pathname + '#inspiracoes');
+    const box = await readInbox();
+    if (!box) { render(); return; }
+    const files = (box.files || []).map(f => new File([f.blob], f.name || 'arquivo', { type: f.type || f.blob.type }));
+    const pdfs = files.filter(f => f.type === 'application/pdf' || /\.pdf$/i.test(f.name)), imgs = files.filter(f => /^image\//.test(f.type));
+    if (pdfs.length) { history.replaceState(null, '', location.pathname + '#receitas'); render(); afterAdd(await addPdfs(pdfs, { category: '' })); return; }
+    const text = box.text || '', url = box.url || text.match(/https?:\/\/\S+/)?.[0] || '';
+    const title = (box.title || text.replace(url, '').replace(/check out this pin!?/i, '').trim()).slice(0, 120);
+    render();
+    if (imgs.length) { inspForm({ url, title }, await shrink(imgs[0], 1200)); return; }
+    if (url || title) inspForm({ url, title });
+    return;
+  }
   if (!q.has('url') && !q.has('text') && !q.has('title')) return;
   const text = q.get('text') || '';
   const url = q.get('url') || text.match(/https?:\/\/\S+/)?.[0] || '';

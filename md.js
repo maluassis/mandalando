@@ -122,7 +122,7 @@ export function yarnFromMd(s) {
 }
 
 // photos: [{ id, date, caption, final, vpath }]  (vpath = caminho dentro do cofre)
-export function projectToMd(p, sessions, photos, keep = {}) {
+export function projectToMd(p, sessions, photos, keep = {}, extra = {}) {
   const c = p.counters || {};
   const pt = p.pattern || {};
   const cover = photos.find(f => f.id === p.coverId) || null;
@@ -133,6 +133,7 @@ export function projectToMd(p, sessions, photos, keep = {}) {
     ['linhas', (p.yarns || []).map(yarnToMd).filter(Boolean)], ['agulha', p.hooks || ''],
     ['carreira', c.rows || 0], ['pontos', c.stitches || 0], ['meta_carreiras', c.rowGoal || 0], ['meta_pontos', c.stitchGoal || 0],
     ['capa', cover?.vpath ? `[[${cover.vpath}]]` : ''],
+    ['receita_salva', extra.recipeLink ? `[[${extra.recipeLink}]]` : ''],
     ['minutos', sessions.reduce((t, s) => t + (+s.minutes || 0), 0)],
   ];
   const order = known.map(k => k[0]);
@@ -189,7 +190,7 @@ export function projectFromMd(text, name) {
       yarns: list(f('linhas')).map(yarnFromMd), hooks: str(f('agulha')), notes: sec.notas,
       counters: { rows: num(f('carreira')), stitches: num(f('pontos')), rowGoal: num(f('meta_carreiras')), stitchGoal: num(f('meta_pontos')) },
     },
-    coverPath: capa, sessions, photos,
+    coverPath: capa, recipeLink: str(f('receita_salva')).match(/\[\[([^\]|]+)/)?.[1]?.trim() || '', sessions, photos,
     keep: { entries, pre: sec.pre, extra: sec.extra, diaryExtra, photoExtra },
   };
 }
@@ -227,4 +228,34 @@ export function markCroche(text) {
   if (/^croche:\s*true\s*$/m.test(fm)) return null; // já marcado
   const nfm = /^croche:.*$/m.test(fm) ? fm.replace(/^croche:.*$/m, 'croche: true') : fm + '\ncroche: true';
   return text.replace(m[1], nfm);
+}
+
+/* ---------- receita (PDF) ---------- */
+export function recipeToMd(r, pdfPath, thumbPath, keep = {}) {
+  const known = [['mandalando', 'receita'], ['mandalando_id', r.id], ['categoria', r.category || ''], ['etiquetas', r.tags || []],
+    ['autoria', r.author || ''], ['origem', r.source || ''], ['link', r.link || ''], ['paginas', r.pages || ''],
+    ['pdf', pdfPath ? `[[${pdfPath}]]` : ''], ['capa', thumbPath ? `[[${thumbPath}]]` : ''],
+    ['criada', r.createdAt ? new Date(r.createdAt).toISOString().slice(0, 10) : '']];
+  if (r.deleted) known.push(['status', 'arquivado']);
+  const front = writeFront(known, (keep.entries || []).filter(e => e.key !== 'status' || r.deleted), known.map(k => k[0]).concat('status'));
+  return [front, pdfPath ? `![[${pdfPath}]]` : '', r.note || ''].filter(Boolean).join('\n\n').replace(/\s*$/, '\n');
+}
+export function recipeFromMd(text, name) {
+  const { entries, body } = parseFront(text);
+  const f = k => getF(entries, k);
+  const link = v => str(v).match(/\[\[([^\]|]+)/)?.[1]?.trim() || '';
+  const lines = body.split(/\r?\n/);
+  let pdf = link(f('pdf'));
+  const rest = [];
+  for (const l of lines) {
+    const m = l.trim().match(/^!\[\[([^\]|]+\.pdf)(?:[|#][^\]]*)?\]\]$/i);
+    if (m) { if (!pdf) pdf = m[1].trim(); continue; }
+    rest.push(l);
+  }
+  return {
+    id: str(f('mandalando_id')).trim() || null,
+    archived: statusFromMd(f('status')) === 'arquivado',
+    recipe: { title: name, category: str(f('categoria')).trim(), tags: list(f('etiquetas')), author: str(f('autoria')), source: str(f('origem')), link: str(f('link')).trim(), note: rest.join('\n').trim(), ...(+str(f('paginas')) > 0 ? { pages: +str(f('paginas')) } : {}) },
+    pdf, thumb: link(f('capa')), keep: { entries },
+  };
 }
