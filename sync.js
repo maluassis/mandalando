@@ -288,16 +288,21 @@ export function createSync(api) {
       // partes: a nota manda na lista e na ordem; o que já está neste aparelho é reaproveitado pelo caminho do arquivo
       const old = recipeParts(cur), M = map();
       if (parsed.pdfs.length || old.length) {
+        // o mesmo arquivo pode aparecer com o caminho inteiro ou só com o nome ([[arquivo.pdf]]), com maiúsculas ou acentos diferentes
+        const norm = v => String(v || '').normalize('NFC').toLowerCase(), base = v => norm(v).split('/').pop();
+        const vpOf = pt => M[pdfKey(id, pt.id)]?.vpath || '';
+        const unsent = old.filter(pt => !vpOf(pt) && pt.pdf); // partes só deste aparelho, ainda não enviadas
+        const used = new Set();
         const parts = parsed.pdfs.map((vp, k) => {
-          const hit = old.find(pt => M[pdfKey(id, pt.id)]?.vpath === vp);
-          if (hit) return hit;
+          const free = old.filter(pt => !used.has(pt) && vpOf(pt));
+          const hit = free.find(pt => norm(vpOf(pt)) === norm(vp)) || free.find(pt => base(vpOf(pt)) === base(vp));
+          if (hit) { used.add(hit); return hit; }
           const pid = k === 0 && !old.length ? 'p0' : 'p' + api.uid();
           M[pdfKey(id, pid)] = { vpath: vp };
           return { id: pid, name: vp.split('/').pop(), pdf: null, size: 0, pages: 0 };
         });
-        for (const pt of old) if (!parts.includes(pt) && M[pdfKey(id, pt.id)]?.vpath) delete M[pdfKey(id, pt.id)];
-        // parte só deste aparelho (ainda não enviada): fica
-        for (const pt of old) if (!parts.includes(pt) && !M[pdfKey(id, pt.id)]?.vpath && pt.pdf) parts.push(pt);
+        for (const pt of old) if (!parts.includes(pt) && vpOf(pt)) delete M[pdfKey(id, pt.id)];
+        for (const pt of unsent) if (!parts.includes(pt)) parts.push(pt);
         next.parts = parts; delete next.pdf; delete next.pdfName; delete next.size;
       }
       if (parsed.thumb && (!mt || mt.vpath !== parsed.thumb)) { map()['thumb:' + id] = { vpath: parsed.thumb }; next.thumb = null; }
@@ -478,6 +483,12 @@ export function createSync(api) {
     const a = pdfKey(fromRid, fromPid), b = pdfKey(toRid, toPid);
     if (map()[a]) { map()[b] = map()[a]; delete map()[a]; saveMap(); }
   }
+  // ao tirar uma cópia duplicada: se a parte que fica ainda não foi enviada, ela herda o arquivo da que sai
+  function adoptPart(rid, dropId, keepId) {
+    const a = pdfKey(rid, dropId), b = pdfKey(rid, keepId);
+    if (map()[a] && !map()[b]) map()[b] = map()[a];
+    delete map()[a]; saveMap();
+  }
   function onDelete(key, rec) {
     const m = map()[rec.id];
     if (!m?.itemId) { delete map()[rec.id]; return; }
@@ -612,5 +623,5 @@ export function createSync(api) {
     setInterval(() => { if (!document.hidden) schedule(100); }, 90 * 1000);
   }
 
-  return { handleRedirect, start, schedule, run, login, disconnect, onDelete, onSession, settingsCard, saveSettings, banner, setVault, vault: () => cfg().vault, connected, configured, fetchMissingBlobs, fetchRecipePdf, movePart, browse, downloadItem, _state: state };
+  return { handleRedirect, start, schedule, run, login, disconnect, onDelete, onSession, settingsCard, saveSettings, banner, setVault, vault: () => cfg().vault, connected, configured, fetchMissingBlobs, fetchRecipePdf, movePart, adoptPart, browse, downloadItem, _state: state };
 }

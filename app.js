@@ -2,7 +2,7 @@
 import { createSync } from './sync.js';
 import { pdfInfo, openReader } from './reader.js';
 import { recipeParts, pdfKey } from './md.js';
-const APP_VERSION = '0.10.1';
+const APP_VERSION = '0.10.3';
 
 /* ---------- utilidades ---------- */
 const $ = (s, r = document) => r.querySelector(s);
@@ -181,6 +181,7 @@ function render() {
   if (RD && (!rm || rm[1] !== RD.rid || (rm[2] || '') !== RD.pidArg)) closeReader();
   if (rm && RD && $('#rcount')) { lastHash = h; $('#rcount').innerHTML = readerBar(recipe(rm[1]), readerProject(rm[1], rm[2])); return; }
   const changed = h !== lastHash; lastHash = h;
+  if (changed && REORD && h !== 'rec-' + REORD.rid) REORD = null;
   let sec = 'inicio', html;
   let m;
   if (h === 'inicio') html = vToday();
@@ -878,6 +879,78 @@ function pickRecipesDialog(rid) {
     await mergeRecipes(order, recipe(rid).title); toast(picked.size === 1 ? 'Parte adicionada' : `${picked.size} receitas viraram partes`); render();
   };
 }
+// lista de partes na página da receita; segurar uma parte (ou tocar em Reordenar) entra no modo de arrastar
+let REORD = null; // { rid, order: [ids das partes] }
+function partsCard(r) {
+  const id = r.id, parts = recipeParts(r), np = parts.length;
+  if (REORD?.rid === id) {
+    const byId = new Map(parts.map(pt => [pt.id, pt])), order = REORD.order.filter(x => byId.has(x)).concat(parts.filter(pt => !REORD.order.includes(pt.id)).map(pt => pt.id));
+    return `<div class="card reord"><div class="cardhead"><h2>Reordenar partes</h2></div><p class="hint">Arraste pela alça ☰ até a posição certa.</p>
+      <div class="rparts" id="rplist">${order.map((pid, k) => `<div class="rpart drag" data-pid="${pid}"><span class="rpn">${k + 1}</span><b>${esc(partLabel(byId.get(pid), parts.indexOf(byId.get(pid))))}</b><span class="grip" aria-label="Arrastar">☰</span></div>`).join('')}</div>
+      <div class="actions end"><button class="btn small ghost" data-act="rpreord-x">Cancelar</button><button class="btn small primary" data-act="rpreord-ok" data-id="${id}">Concluir</button></div></div>`;
+  }
+  return `<div class="card"><div class="cardhead"><h2>Partes · ${np}</h2><button class="btn small ghost" data-act="rpreord" data-id="${id}">Reordenar</button></div>
+    <p class="hint">Dica: segure uma parte para reordenar arrastando.</p><div class="rparts" data-rid="${id}">${parts.map((pt, k) => `<div class="rpart" data-pid="${pt.id}"><span class="rpn">${k + 1}</span><button class="rplink" data-act="rpart" data-id="${id}" data-part="${pt.id}"><b>${esc(partLabel(pt, k))}</b>${pt.pages ? `<small>${pt.pages} ${pt.pages === 1 ? 'página' : 'páginas'} · ler</small>` : '<small>ler</small>'}</button>
+      <button class="icon-btn mini" data-act="rpmove" data-id="${id}" data-k="${k}" data-d="-1" aria-label="Subir" ${k ? '' : 'disabled'}>↑</button><button class="icon-btn mini" data-act="rpmove" data-id="${id}" data-k="${k}" data-d="1" aria-label="Descer" ${k < np - 1 ? '' : 'disabled'}>↓</button>
+      <button class="icon-btn mini" data-act="rpdel" data-id="${id}" data-part="${pt.id}" aria-label="Tirar esta parte">✕</button></div>`).join('')}</div></div>`;
+}
+// conserta partes duplicadas criadas pela versão 0.10.0/0.10.1 (mesma parte, uma cópia sem o PDF baixado)
+async function fixDupParts() {
+  const key = n => pdfTitle(n || '').normalize('NFC').toLowerCase().trim();
+  let fixed = 0;
+  for (const r of [...S.recipes]) {
+    const ps = recipeParts(r); if (ps.length < 2) continue;
+    const out = [];
+    for (const pt of ps) {
+      const twin = out.find(o => key(o.name) === key(pt.name) && (!o.pdf !== !pt.pdf));
+      if (!twin) { out.push(pt); continue; }
+      const keep = twin.pdf ? twin : pt, drop = keep === twin ? pt : twin;
+      sync.adoptPart?.(r.id, drop.id, keep.id);
+      out[out.indexOf(twin)] = keep; fixed++;
+    }
+    if (out.length !== ps.length) await save('recipes', withParts(r, out));
+  }
+  return fixed;
+}
+const startReorder = rid => { const r = recipe(rid); if (!r) return; REORD = { rid, order: recipeParts(r).map(pt => pt.id) }; render(); };
+// segurar = modo reordenar
+let lpT = null, lpXY = null, lpFired = false;
+document.addEventListener('pointerdown', e => {
+  const row = e.target.closest('.rparts[data-rid] .rpart'); if (!row || e.target.closest('.icon-btn')) return;
+  lpFired = false; lpXY = [e.clientX, e.clientY]; clearTimeout(lpT);
+  const rid = row.parentElement.dataset.rid;
+  lpT = setTimeout(() => { lpFired = true; navigator.vibrate?.(25); startReorder(rid); }, 550);
+});
+document.addEventListener('pointermove', e => { if (lpT && lpXY && Math.hypot(e.clientX - lpXY[0], e.clientY - lpXY[1]) > 10) { clearTimeout(lpT); lpT = null; } });
+['pointerup', 'pointercancel'].forEach(t => document.addEventListener(t, () => { clearTimeout(lpT); lpT = null; }));
+document.addEventListener('click', e => { if (lpFired) { lpFired = false; e.stopPropagation(); e.preventDefault(); } }, true); // o toque longo não abre a parte
+document.addEventListener('contextmenu', e => { if (e.target.closest('.rparts')) e.preventDefault(); });
+// arrastar no modo reordenar
+let drag = null;
+document.addEventListener('pointerdown', e => {
+  const grip = e.target.closest('#rplist .rpart'); if (!grip || !REORD) return;
+  e.preventDefault();
+  const list = $('#rplist'), row = grip;
+  drag = { row, list, y0: e.clientY, id: e.pointerId };
+  row.classList.add('lift'); row.setPointerCapture?.(e.pointerId);
+});
+document.addEventListener('pointermove', e => {
+  if (!drag || e.pointerId !== drag.id) return;
+  e.preventDefault();
+  const { row, list } = drag;
+  row.style.transform = `translateY(${e.clientY - drag.y0}px)`;
+  const mid = row.getBoundingClientRect().top + row.offsetHeight / 2;
+  const prev = row.previousElementSibling, next = row.nextElementSibling;
+  if (next && mid > next.getBoundingClientRect().top + next.offsetHeight / 2) { const h = next.offsetHeight + 6; list.insertBefore(next, row); drag.y0 += h; row.style.transform = `translateY(${e.clientY - drag.y0}px)`; }
+  else if (prev && mid < prev.getBoundingClientRect().top + prev.offsetHeight / 2) { const h = prev.offsetHeight + 6; list.insertBefore(row, prev); drag.y0 -= h; row.style.transform = `translateY(${e.clientY - drag.y0}px)`; }
+  $$('.rpn', list).forEach((n, k) => n.textContent = k + 1);
+}, { passive: false });
+['pointerup', 'pointercancel'].forEach(t => document.addEventListener(t, e => {
+  if (!drag || e.pointerId !== drag.id) return;
+  drag.row.classList.remove('lift'); drag.row.style.transform = '';
+  if (REORD) REORD.order = $$('#rplist .rpart').map(x => x.dataset.pid);
+  drag = null;
+}));
 async function afterAdd(added) {
   if (!added.length) return;
   if (added.length === 1) { go(`#rec-${added[0].id}`); recipeForm(added[0], true); }
@@ -901,9 +974,7 @@ function vRecipe(id) {
         ${parts.some(pt => !pt.pdf) ? `<p class="hint">${np > 1 ? 'Algumas partes estão' : 'O PDF está'} no OneDrive. ${np > 1 ? 'Cada parte é baixada' : 'Ele é baixado'} quando você abrir.</p>` : ''}
       </div></div>
     <div class="actions"><a class="btn primary" href="#ler-${id}">Ler receita</a><button class="btn" data-act="rproj" data-id="${id}">Começar projeto com esta receita</button></div>
-    ${np > 1 ? `<div class="card"><h2>Partes · ${np}</h2><div class="rparts">${parts.map((pt, k) => `<div class="rpart"><span class="rpn">${k + 1}</span><button class="rplink" data-act="rpart" data-id="${id}" data-part="${pt.id}"><b>${esc(partLabel(pt, k))}</b>${pt.pages ? `<small>${pt.pages} ${pt.pages === 1 ? 'página' : 'páginas'} · ler</small>` : '<small>ler</small>'}</button>
-      <button class="icon-btn mini" data-act="rpmove" data-id="${id}" data-k="${k}" data-d="-1" aria-label="Subir" ${k ? '' : 'disabled'}>↑</button><button class="icon-btn mini" data-act="rpmove" data-id="${id}" data-k="${k}" data-d="1" aria-label="Descer" ${k < np - 1 ? '' : 'disabled'}>↓</button>
-      <button class="icon-btn mini" data-act="rpdel" data-id="${id}" data-part="${pt.id}" aria-label="Tirar esta parte">✕</button></div>`).join('')}</div></div>` : ''}
+    ${np > 1 ? partsCard(r) : ''}
     ${projs.length ? `<div class="card"><h2>Projetos com esta receita</h2>${projs.map(p => `<div class="rprow"><a href="#p-${p.id}">${esc(p.name)}</a><span class="pill ${p.status}">${STATUS[p.status] || ''}</span><a class="btn small" href="#ler-${id}-${p.id}">Ler com o contador</a></div>`).join('')}</div>` : ''}
     ${r.note ? `<div class="card"><h2>Notas</h2><p class="notes">${esc(r.note)}</p></div>` : ''}
     <div class="actions"><button class="btn small" data-act="redit" data-id="${id}">Editar</button><button class="btn small" data-act="raddpart" data-id="${id}">+ Adicionar parte</button><button class="btn small danger" data-act="rdel" data-id="${id}">Excluir</button></div>
@@ -1318,6 +1389,14 @@ const ACT = {
     await save('recipes', withParts(r, ps.filter(x => x !== pt))); toast('Parte tirada'); render();
   },
   raddpart: el => addPartDialog(el.dataset.id),
+  rpreord: el => startReorder(el.dataset.id),
+  'rpreord-x': () => { REORD = null; render(); },
+  'rpreord-ok': async el => {
+    const r = recipe(el.dataset.id); const ord = REORD?.order || []; REORD = null; if (!r) return render();
+    const ps = recipeParts(r), next = ord.map(x => ps.find(pt => pt.id === x)).filter(Boolean).concat(ps.filter(pt => !ord.includes(pt.id)));
+    if (next.some((pt, k) => pt !== ps[k])) { await save('recipes', withParts(r, next)); toast('Ordem salva'); }
+    render();
+  },
   cjoin: () => { const ids = [...(VS.recipes.sel || [])]; if (ids.length > 1) joinDialog(ids); },
   rruler: el => { if (!RD?.inst) return; const on = !RD.inst.state.ruler.on; RD.inst.setRuler(on); el.setAttribute('aria-pressed', on); if (on) toast('Arraste a régua até a linha. A alça embaixo muda a altura.'); },
   rstep: el => { if (!RD?.inst) return; if (!RD.inst.state.ruler.on) { RD.inst.setRuler(true); $('[data-act=rruler]')?.setAttribute('aria-pressed', true); } RD.inst.rulerStep(+el.dataset.d); },
@@ -1423,8 +1502,9 @@ addEventListener('claude:export', e => e.detail?.setRows?.('#list', S.projects.m
 /* ---------- sincronização com o OneDrive / Obsidian ---------- */
 let refreshPending = false;
 function refresh() {
+  fixDupParts().catch(() => {});
   // não redesenha no meio de um formulário ou diálogo aberto; espera fechar
-  if (dlg.open || /^(novo|editar-)/.test(lastHash || '') || VS.insp.sel || VS.recipes.sel) { refreshPending = true; return; }
+  if (dlg.open || /^(novo|editar-)/.test(lastHash || '') || VS.insp.sel || VS.recipes.sel || REORD) { refreshPending = true; return; }
   refreshPending = false; render();
 }
 dlg.addEventListener('close', () => { if (refreshPending) setTimeout(refresh, 50); });
@@ -1489,6 +1569,7 @@ showSplash();
   await load();
   if (S.meta.pal?.v && S.meta.pal.v !== palId) applyPalette(S.meta.pal.v);
   await removeExamples();
+  await fixDupParts().catch(() => {});
   await sync.handleRedirect();
   render();
   handleShare();
