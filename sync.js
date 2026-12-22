@@ -1,6 +1,6 @@
 // Sincronização com o OneDrive: o app guarda cada projeto e cada inspiração como nota Markdown
 // dentro do cofre do Obsidian, e lê de volta o que for editado lá (ou em outro aparelho).
-import { projectToMd, projectFromMd, inspToMd, inspFromMd, recipeToMd, recipeFromMd, recipeParts, pdfKey, markCroche, fileName } from './md.js';
+import { projectToMd, projectFromMd, inspToMd, inspFromMd, recipeToMd, recipeFromMd, recipeParts, pdfKey, markCroche, fileName, fmtEdited } from './md.js';
 
 export const MS_CLIENT_ID = '912ce7ca-0fa4-4772-a9f1-417599893f12';
 const AUTH = 'https://login.microsoftonline.com/consumers/oauth2/v2.0';
@@ -226,7 +226,10 @@ export function createSync(api) {
         M['arch:' + item.id] = item.cTag;
         continue;
       }
-      const remoteTime = Date.parse(item.lastModifiedDateTime) || Date.now();
+      // hora da mudança na nota: se outro aparelho gravou (o "editado" mudou), vale a hora da edição lá;
+      // se o "editado" é o mesmo que este aparelho já viu, a nota foi mexida fora do app (Obsidian): vale a hora do arquivo
+      let remoteTime = Date.parse(item.lastModifiedDateTime) || Date.now();
+      if (parsed.edited && parsed.editedRaw !== m?.ed) remoteTime = parsed.edited;
       if (rec && m && isDirty(rec, m) && rec.updatedAt > remoteTime) {
         // mudou nos dois lugares e a mudança daqui é mais nova: ela vence
         seen.add(rec.id); pushes.push([rec, item, parsed.keep]); continue;
@@ -235,7 +238,7 @@ export function createSync(api) {
       const keepDirty = await applyRemote(key, id, rec, parsed, item);
       changed = true; seen.add(id);
       const now = S[key].find(x => x.id === id);
-      M[id] = { ...(M[id] || {}), kind: key, itemId: item.id, eTag: item.eTag, cTag: item.cTag, name: item.name, v: now.updatedAt, keep: parsed.keep };
+      M[id] = { ...(M[id] || {}), kind: key, itemId: item.id, eTag: item.eTag, cTag: item.cTag, name: item.name, v: now.updatedAt, keep: parsed.keep, ed: parsed.editedRaw || '' };
       if (key === 'projects') M[id].sess = parsed.sessions.map(s => s.id);
       if (!parsed.id || keepDirty || (key === 'projects' && base !== fileName(now.name)) || (key === 'recipes' && base !== fileName(now.title))) pushes.push([now, item, parsed.keep, true]);
     }
@@ -270,7 +273,7 @@ export function createSync(api) {
       if (res.name.replace(/\.md$/i, '').replace(/ \(\d+\)$/, '') !== base) res = await rename(res, base);
     } else res = await createNote(folder, base, text);
     const parsedKeep = keep || m?.keep || null;
-    M[rec.id] = { kind: key, itemId: res.id, eTag: res.eTag, cTag: res.cTag, name: res.name, v: rec.updatedAt, keep: parsedKeep };
+    M[rec.id] = { kind: key, itemId: res.id, eTag: res.eTag, cTag: res.cTag, name: res.name, v: rec.updatedAt, keep: parsedKeep, ed: fmtEdited(rec.updatedAt) };
     // sessões e fotos que já estão na nota (para saber, depois, o que foi apagado no Obsidian)
     if (key === 'projects') M[rec.id].sess = kids('sessions', rec.id).map(s => s.id);
   }

@@ -40,6 +40,8 @@ function scalar(s) {
   return unquote(t);
 }
 // Lê o bloco de propriedades em uma lista ordenada de { key, value, raw }.
+export const fmtEdited = ms => { if (!ms) return ''; const d = new Date(ms), z = n => String(n).padStart(2, '0'); return `${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())}T${z(d.getHours())}:${z(d.getMinutes())}:${z(d.getSeconds())}`; };
+const parseEdited = v => { const t = String(v ?? '').trim(); const ms = t ? Date.parse(t) : NaN; return { edited: Number.isFinite(ms) ? ms : 0, editedRaw: t }; };
 export function parseFront(text) {
   const m = text.match(/^\uFEFF?---\r?\n([\s\S]*?)\r?\n---[ \t]*(?:\r?\n|$)/);
   if (!m) return { entries: [], body: text, had: false };
@@ -135,6 +137,7 @@ export function projectToMd(p, sessions, photos, keep = {}, extra = {}) {
     ['capa', cover?.vpath ? `[[${cover.vpath}]]` : ''],
     ['receita_salva', extra.recipeLink ? `[[${extra.recipeLink}]]` : ''],
     ['minutos', sessions.reduce((t, s) => t + (+s.minutes || 0), 0)],
+    ['editado', fmtEdited(p.updatedAt)],
   ];
   const order = known.map(k => k[0]);
   const front = writeFront(known, keep.entries || [], order);
@@ -191,7 +194,7 @@ export function projectFromMd(text, name) {
       counters: { rows: num(f('carreira')), stitches: num(f('pontos')), rowGoal: num(f('meta_carreiras')), stitchGoal: num(f('meta_pontos')) },
     },
     coverPath: capa, recipeLink: str(f('receita_salva')).match(/\[\[([^\]|]+)/)?.[1]?.trim() || '', sessions, photos,
-    keep: { entries, pre: sec.pre, extra: sec.extra, diaryExtra, photoExtra },
+    keep: { entries, pre: sec.pre, extra: sec.extra, diaryExtra, photoExtra }, ...parseEdited(f('editado')),
   };
 }
 
@@ -199,7 +202,7 @@ export function projectFromMd(text, name) {
 export function inspToMd(i, vpath, keep = {}) {
   const img = vpath ? `[[${vpath}]]` : (i.imageUrl || '');
   const known = [['mandalando', 'inspiração'], ['mandalando_id', i.id], ['link', i.url || ''], ['categoria', i.category || ''], ['imagem', img], ['etiquetas', i.tags || []],
-    ['criada', i.createdAt ? new Date(i.createdAt).toISOString().slice(0, 10) : '']];
+    ['criada', i.createdAt ? new Date(i.createdAt).toISOString().slice(0, 10) : ''], ['editado', fmtEdited(i.updatedAt)]];
   if (i.deleted) known.push(['status', 'arquivado']);
   const front = writeFront(known, (keep.entries || []).filter(e => e.key !== 'status' || i.deleted), known.map(k => k[0]).concat('status'));
   const pic = vpath ? `![[${vpath}|400]]` : i.imageUrl ? `![](${i.imageUrl})` : '';
@@ -216,7 +219,7 @@ export function inspFromMd(text, name) {
     id: str(f('mandalando_id')).trim() || null,
     archived: statusFromMd(f('status')) === 'arquivado',
     insp: { title: name, url: str(f('link')).trim(), category: str(f('categoria')).trim(), tags: list(f('etiquetas')), note: lines.join('\n').trim(), imageUrl: vpath ? '' : (/^https?:\/\//.test(imgRaw) ? imgRaw : '') },
-    vpath, keep: { entries },
+    vpath, keep: { entries }, ...parseEdited(f('editado')),
   };
 }
 
@@ -243,7 +246,7 @@ export function recipeToMd(r, pdfPaths, thumbPath, keep = {}) {
   const known = [['mandalando', 'receita'], ['mandalando_id', r.id], ['categoria', r.category || ''], ['etiquetas', r.tags || []],
     ['autoria', r.author || ''], ['origem', r.source || ''], ['link', r.link || ''], ['paginas', r.pages || ''],
     ['pdf', pdfs.length > 1 ? pdfs.map(x => `[[${x}]]`) : pdfs.length ? `[[${pdfs[0]}]]` : ''], ['capa', thumbPath ? `[[${thumbPath}]]` : ''],
-    ['criada', r.createdAt ? new Date(r.createdAt).toISOString().slice(0, 10) : '']];
+    ['criada', r.createdAt ? new Date(r.createdAt).toISOString().slice(0, 10) : ''], ['editado', fmtEdited(r.updatedAt)]];
   if (r.deleted) known.push(['status', 'arquivado']);
   const front = writeFront(known, (keep.entries || []).filter(e => e.key !== 'status' || r.deleted), known.map(k => k[0]).concat('status'));
   return [front, ...pdfs.map(x => `![[${x}]]`), r.note || ''].filter(Boolean).join('\n\n').replace(/\s*$/, '\n');
@@ -268,6 +271,6 @@ export function recipeFromMd(text, name) {
     id: str(f('mandalando_id')).trim() || null,
     archived: statusFromMd(f('status')) === 'arquivado',
     recipe: { title: name, category: str(f('categoria')).trim(), tags: list(f('etiquetas')), author: str(f('autoria')), source: str(f('origem')), link: str(f('link')).trim(), note: rest.join('\n').trim(), ...(+str(f('paginas')) > 0 ? { pages: +str(f('paginas')) } : {}) },
-    pdf: pdfs[0] || '', pdfs, thumb: link(f('capa')), keep: { entries },
+    pdf: pdfs[0] || '', pdfs, thumb: link(f('capa')), keep: { entries }, ...parseEdited(f('editado')),
   };
 }
