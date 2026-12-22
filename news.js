@@ -1,5 +1,9 @@
 // Novidades de cada versão, da mais nova para a mais antiga. Ao lançar uma versão, acrescente uma entrada no topo.
 export const NEWS = [
+  { v: '0.24.0', d: '2026-12-22', items: [
+    'Receitas: “Escrever receita” no botão +, para anotar a receita de um vídeo ou aula (com crédito e link) ou uma criação sua. Barra de pontos (US, UK ou português), carreiras numeradas sozinhas, partes e minutos do vídeo que abrem no ponto certo.',
+    'Início: o cartão “Vamos começar?” pode sair pelo ×.',
+  ] },
   { v: '0.23.1', d: '2026-12-22', items: [
     'Início: novo bloco “Últimos projetos”. Ligue, tire ou mude de lugar em “Personalizar o início”.',
   ] },

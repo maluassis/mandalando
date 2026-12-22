@@ -703,3 +703,36 @@ body.reading #homeBtn{display:none}
 /* ☰ e casinha saem da frente ao rolar para baixo e voltam ao rolar para cima */
 #menuBtn,#homeBtn{transition:transform .25s ease,opacity .25s ease}
 body.navhide #menuBtn,body.navhide #homeBtn{transform:translateY(-130px);opacity:0;pointer-events:none}
+/* 0.24.0: receita escrita */
+.empty-cont{position:relative}
+.empty-cont .hx{position:absolute;top:8px;right:8px;width:34px;height:34px;font-size:20px;color:var(--muted)}
+.hempty{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.wedit{padding-top:12px}
+.whead{display:flex;align-items:center;gap:10px;margin-bottom:8px}
+.whead>div{flex:1;min-width:0;display:flex;flex-direction:column}
+.whead b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.whead small{color:var(--muted);font-size:13px}
+.whead select{max-width:9.5em;font-size:13px;padding:6px 8px;border-radius:10px}
+.wbar{position:sticky;top:0;z-index:5;background:var(--bg);padding:6px 0;margin:0 -4px;display:flex;flex-direction:column;gap:6px;border-bottom:1px solid var(--line)}
+.wrowb{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding:0 4px}
+.wrowb::-webkit-scrollbar{display:none}
+.wb{flex:none;min-height:36px;padding:0 11px;border-radius:999px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:600 14px/1 inherit;font-family:inherit;cursor:pointer;touch-action:manipulation}
+.wb:active{background:var(--acc);color:var(--acc-ink)}
+.wb.lab{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.wb.sym{min-width:40px;font-weight:700}
+.wb.mine{border-color:var(--link);color:var(--link)}
+.wb.add{color:var(--link)}
+#wtext{width:100%;min-height:58vh;margin-top:10px;padding:14px;border-radius:16px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:16px/1.65 ui-monospace,"SFMono-Regular",Menlo,Consolas,monospace;resize:vertical}
+.wtext{font-size:calc(16px*var(--fs,1));line-height:1.6}
+.wtext p{margin:0 0 4px}
+.wtext .wrow{display:grid;grid-template-columns:4.2em 1fr;gap:8px}
+.wtext .wrow b{color:var(--link);white-space:nowrap}
+.wtext .wpart{margin:14px 0 6px;font-size:1.05em}
+.wtext .wpart:first-child{margin-top:0}
+.wtext .wgap{height:8px}
+.wtime{display:inline-block;padding:0 7px;border-radius:999px;background:color-mix(in srgb,var(--link) 14%,transparent);color:var(--link);font-weight:700;font-size:.9em;text-decoration:none}
+.wkind{display:flex;flex-direction:column;gap:6px}
+/* no editor o ☰ e a casinha saem: a tela fica para o texto (volta por ‹ Pronto) */
+body.wmode #menuBtn,body.wmode #homeBtn{display:none}
+.rthumb.wph{display:grid;place-items:center;background:color-mix(in srgb,var(--c) 30%,var(--card));color:var(--ink)}
+.rthumb.wph .ico{width:42px;height:42px;opacity:.7}

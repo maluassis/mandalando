@@ -7,7 +7,8 @@ import { NEWS, newer } from './news.js';
 import { LANG, LANGS, LOCALE, setLang, langChosen, suggestLang, startTranslating } from './i18n.js';
 import { createStock, ICON_SCAN } from './stock.js';
 import { createCatalog } from './catalog.js';
-const APP_VERSION = '0.23.1';
+import { createWriter } from './writer.js';
+const APP_VERSION = '0.24.0';
 
 /* ---------- utilidades ---------- */
 const $ = (s, r = document) => r.querySelector(s);
@@ -441,6 +442,7 @@ function render() {
   if (RD && (!rm || rm[1] !== RD.rid || (rm[2] || '') !== RD.pidArg)) closeReader();
   if (rm && RD && $('#rcount')) { lastHash = h; $('#rcount').innerHTML = readerBar(recipe(rm[1]), readerProject(rm[1], rm[2])); return; }
   const changed = h !== lastHash; lastHash = h;
+  if (changed) writer.flush();
   if (changed && REORD && h !== 'rec-' + REORD.rid) REORD = null;
   let sec = 'inicio', html;
   let m;
@@ -462,6 +464,7 @@ function render() {
   else if (h === 'receitas') { sec = 'receitas'; html = vCollection('recipes'); }
   else if ((m = h.match(/^rec-([a-z0-9]+)$/))) { sec = 'receitas'; html = vRecipe(m[1]); }
   else if ((m = h.match(/^ler-([a-z0-9]+)(?:-([a-z0-9]+))?$/))) { sec = 'receitas'; html = vReader(m[1], m[2]); }
+  else if ((m = h.match(/^escrever-([a-z0-9]+)$/))) { sec = 'receitas'; html = writer.view(m[1]); }
   else if (h === 'etiquetas') { sec = tagFrom === 'recipes' ? 'receitas' : 'inspiracoes'; html = vTags(); }
   else if (h === 'categorias') { sec = catFrom === 'recipes' ? 'receitas' : 'inspiracoes'; html = vCats(); }
   else if ((m = h.match(/^ajustes(?:-([a-z]+))?$/))) { sec = 'ajustes'; html = vSettings(m[1]); }
@@ -470,8 +473,10 @@ function render() {
   const last = S.meta.last?.projectId;
   const ct = counterTarget();
   navSec = sec; buildNav(); closeMenu(); $('#homeBtn').hidden = sec === 'inicio';
+  document.body.classList.toggle('wmode', h.startsWith('escrever-'));
   if (changed) window.scrollTo(0, 0);
   if (rm) mountReader(rm[1], rm[2]);
+  if (m && h.startsWith('escrever-')) writer.mount(m[1]);
   afterRender();
 }
 addEventListener('hashchange', render);
@@ -520,7 +525,7 @@ function vToday() {
       ${c.rowGoal ? `<div class="pbar"><i style="width:${pct}%"></i></div>` : ''}
       <span class="btn primary">Abrir contador</span></div></a>`;
   } else {
-    curHtml = `<div class="cont empty-cont"><div class="cbody"><h2>${S.projects.length ? 'Nenhum projeto em andamento' : 'Vamos começar?'}</h2><p class="cmeta">${S.projects.length ? 'Escolha um projeto ou comece um novo.' : 'Cadastre a peça que está nas suas agulhas agora.'}</p><a class="btn primary" href="#novo">Novo projeto</a></div></div>`;
+    curHtml = prefs().homeEmptyOff ? '' : `<div class="cont empty-cont"><button type="button" class="icon-btn hx" data-act="hideempty" aria-label="Tirar este cartão do início" title="Tirar este cartão do início">×</button><div class="cbody"><h2>${S.projects.length ? 'Nenhum projeto em andamento' : 'Vamos começar?'}</h2><p class="cmeta">${S.projects.length ? 'Escolha um projeto ou comece um novo.' : 'Cadastre a peça que está nas suas agulhas agora.'}</p><a class="btn primary" href="#novo">Novo projeto</a></div></div>`;
   }
   const B = {
     continuar: () => curHtml,
@@ -575,6 +580,7 @@ const ICONS = {
   ordem: '<path d="M8 4v16M4.5 7.5 8 4l3.5 3.5M16 20V4M12.5 16.5 16 20l3.5-3.5"/>',
   etiqueta: '<path d="M3.5 12.5 12 4h8v8l-8.5 8.5z"/><circle cx="16" cy="8" r="1.6"/>',
   catalogo: '<path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3z"/><path d="M5 17a3 3 0 0 1 3-3h11"/><path d="M10 8h5"/>',
+  escrever: '<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/>',
   lista: '<path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r="1.2"/><circle cx="4.5" cy="12" r="1.2"/><circle cx="4.5" cy="18" r="1.2"/>',
 };
 const icon = k => `<svg class="ico" viewBox="0 0 24 24" aria-hidden="true">${ICONS[k] || ''}</svg>`;
@@ -631,6 +637,7 @@ function homeEdit() {
   const sic = k => icon(SHORT_ICON[k] || k);
   openDlg(`<form class="dform hedit"><h2>Personalizar o início</h2><p class="hint">Arraste pela alça ⠿ para mudar a ordem. Toque em − para tirar e em + para pôr de volta.</p>
     <h3>Blocos</h3><ul class="hlist" data-g="b">${c.order.filter(k => !c.off.includes(k)).map(k => on(k, name(HOME_BLOCKS, k))).join('')}</ul>
+    ${prefs().homeEmptyOff ? '<p class="hint hempty">O cartão “Vamos começar?” está escondido. <button type="button" class="btn small ghost" id="hempty">Mostrar de novo</button></p>' : ''}
     <p class="hofft">Adicionar</p><ul class="hlist hoff" data-g="b">${c.order.filter(k => c.off.includes(k)).map(k => off(k, name(HOME_BLOCKS, k))).join('')}</ul>
     <h3>Atalhos</h3><ul class="hlist" data-g="s">${c.short.filter(k => shorts.some(x => x[0] === k)).map(k => on(k, name(shorts, k), sic(k))).join('')}</ul>
     <p class="hofft">Adicionar</p><ul class="hlist hoff" data-g="s">${shorts.filter(x => !c.short.includes(x[0])).map(([k, n]) => off(k, n, sic(k))).join('')}</ul>
@@ -642,6 +649,7 @@ function homeEdit() {
       toast('Início salvo'); go('#inicio');
     });
   const form = $('.hedit', dlg);
+  $('#hempty', form)?.addEventListener('click', async e => { await setPref('homeEmptyOff', false); e.target.closest('p').remove(); toast('O cartão volta quando não houver projeto em andamento'); });
   const offTitle = () => { for (const u of $$('.hoff', form)) u.previousElementSibling.hidden = !u.children.length; };
   offTitle();
   form.addEventListener('click', e => {
@@ -762,7 +770,7 @@ function tCounter(p) {
       <div class="cbtns"><button class="minus" data-act="cnt" data-k="${k}" data-d="-1" aria-label="Diminuir ${label.toLowerCase()}">−</button><button class="plus" data-act="cnt" data-k="${k}" data-d="1" aria-label="Aumentar ${label.toLowerCase()}">+</button></div></div>`;
   };
   return `<section class="band counter">
-    ${rec ? `<a class="btn primary readbtn" href="#ler-${rec.id}-${p.id}">Abrir a receita com o contador</a>` : ''}
+    ${rec ? rec.written && !recipeParts(rec).length ? `<a class="btn primary readbtn" href="#rec-${rec.id}">Abrir a receita</a>` : `<a class="btn primary readbtn" href="#ler-${rec.id}-${p.id}">Abrir a receita com o contador</a>` : ''}
     ${box('rows', 'Carreira', 'rowGoal', 'main')}
     ${box('stitches', 'Pontos', 'stitchGoal', 'sub')}
     <div class="crow">
@@ -956,11 +964,11 @@ const COL = {
   recipes: {
     route: 'receitas', one: 'receita', many: 'receitas', items: () => S.recipes, img: r => r.thumb ? imgUrl(r, 'thumb') : '',
     title: 'Receitas', desc: 'Seus PDFs de receitas num lugar só, com leitor, régua e contador.',
-    add: () => `<label class="upl">${icon('receitas')}<span>Adicionar PDF</span><input type="file" accept="application/pdf,.pdf" multiple id="pdfIn"></label>${sync.connected() ? `<button type="button" data-act="odimport">${icon('nuvem')}<span>Importar do OneDrive</span></button>` : ''}`,
-    text: r => [r.title, r.author, r.note, ...(r.tags || [])].join(' '),
+    add: () => `<button type="button" data-act="wnew">${icon('escrever')}<span>Escrever receita</span></button><label class="upl">${icon('receitas')}<span>Adicionar PDF</span><input type="file" accept="application/pdf,.pdf" multiple id="pdfIn"></label>${sync.connected() ? `<button type="button" data-act="odimport">${icon('nuvem')}<span>Importar do OneDrive</span></button>` : ''}`,
+    text: r => [r.title, r.author, r.note, r.text, ...(r.tags || [])].join(' '),
     empty: 'Adicione os PDFs das suas receitas. No Samsung Notes, use Compartilhar → Arquivo PDF e escolha o Mandalando.', listCls: 'rgrid',
     card: (r, attrs) => `<button class="rcard" ${attrs}>${r.thumb ? `<img src="${imgUrl(r, 'thumb')}" alt="" loading="lazy">` : `<div class="ph" style="--c:${palColor(r.id)}">${esc(r.title || 'Receita')}</div>`}
-      <div class="t"><b>${esc(r.title || 'Sem título')}</b><small>${esc([r.author, recipeParts(r).length > 1 ? `${recipeParts(r).length} partes` : r.pages && `${r.pages} ${r.pages === 1 ? 'página' : 'páginas'}`].filter(Boolean).join(' · '))}</small></div></button>`,
+      <div class="t"><b>${esc(r.title || 'Sem título')}</b><small>${esc([r.mine ? 'Criação sua' : r.author, r.written && !recipeParts(r).length && (r.wstatus ? writer.situName(r.wstatus) : 'Escrita'), recipeParts(r).length > 1 ? `${recipeParts(r).length} partes` : r.pages && `${r.pages} ${r.pages === 1 ? 'página' : 'páginas'}`].filter(Boolean).join(' · '))}</small></div></button>`,
     open: 'ropen',
   },
 };
@@ -984,14 +992,15 @@ function vCollection(k) {
   }
   const cat = V.q && V.cat === null ? '*' : (V.cat ?? '*');
   const tags = [...new Set(items.filter(i => inCat(i, cat)).flatMap(i => i.tags || []))].sort();
-  if (V.tag && !tags.includes(V.tag)) V.tag = '';
+  const mineN = k === 'recipes' ? items.filter(i => inCat(i, cat) && i.mine).length : 0;
+  if (V.tag && !(V.tag === '__mine' ? mineN : tags.includes(V.tag))) V.tag = '';
   const mini = viewOf(k) === 'lista';
   return `${head(esc(V.cat === null ? 'Busca' : cat === '*' ? `Todas as ${C.many}` : catLabel(cat)), `<p class="ccount" id="ccount">${collCount(k)}</p>`, true)}<section class="band">
     ${search}
     <div class="tools">
       ${sortBar(k)}
-      ${tags.length ? `<details class="pop"><summary class="chip small${V.tag ? ' on' : ''}">${icon('etiqueta')}<span>${V.tag ? esc(V.tag) : 'Etiquetas'}</span> ▾</summary><div class="popm">
-        <button type="button" data-act="ctag" data-k="${k}" data-t="" aria-pressed="${!V.tag}">Todas</button>${tags.map(t => `<button type="button" data-act="ctag" data-k="${k}" data-t="${esc(t)}" aria-pressed="${t === V.tag}">${esc(t)}</button>`).join('')}
+      ${tags.length || mineN ? `<details class="pop"><summary class="chip small${V.tag ? ' on' : ''}">${icon('etiqueta')}<span>${V.tag === '__mine' ? 'Minhas criações' : V.tag ? esc(V.tag) : 'Etiquetas'}</span> ▾</summary><div class="popm">
+        <button type="button" data-act="ctag" data-k="${k}" data-t="" aria-pressed="${!V.tag}">Todas</button>${mineN ? `<button type="button" data-act="ctag" data-k="${k}" data-t="__mine" aria-pressed="${V.tag === '__mine'}">✎ Minhas criações</button><hr>` : ''}${tags.map(t => `<button type="button" data-act="ctag" data-k="${k}" data-t="${esc(t)}" aria-pressed="${t === V.tag}">${esc(t)}</button>`).join('')}
         <hr><button type="button" data-act="itags" data-k="${k}">✎ Organizar etiquetas</button></div></details>` : ''}
       <span class="sp"></span>
       <button class="chip small icon" data-act="cview" data-k="${k}" aria-label="${mini ? 'Ver em grade' : 'Ver em lista'}" title="${mini ? 'Ver em grade' : 'Ver em lista'}">${icon(mini ? 'projetos' : 'lista')}</button>
@@ -1027,7 +1036,7 @@ function dupGroups(k, list) {
 }
 function collList(k) {
   const C = COL[k], V = VS[k], q = V.q.toLowerCase();
-  const list = C.items().filter(i => inCat(i, V.q && V.cat === null ? '*' : (V.cat ?? '*')) && (!V.tag || (i.tags || []).includes(V.tag)) && (!q || C.text(i).toLowerCase().includes(q)));
+  const list = C.items().filter(i => inCat(i, V.q && V.cat === null ? '*' : (V.cat ?? '*')) && (!V.tag || (V.tag === '__mine' ? i.mine : (i.tags || []).includes(V.tag))) && (!q || C.text(i).toLowerCase().includes(q)));
   const s = sortOf(k);
   if (s === 'rep') return dupGroups(k, list).flat();
   return list.sort(s === 'novas' ? (a, b) => b.createdAt - a.createdAt : s === 'antigas' ? (a, b) => a.createdAt - b.createdAt
@@ -1437,7 +1446,7 @@ const linkLabel = u => { try { return new URL(u).hostname.replace(/^www\./, '');
 const recipe = id => id ? S.recipes.find(r => r.id === id) : null;
 const pdfTitle = n => (n || 'Receita').replace(/\.pdf$/i, '').replace(/[_]+/g, ' ').replace(/\s+/g, ' ').trim() || 'Receita';
 const fmtSize = b => b > 1e6 ? `${(b / 1e6).toFixed(1).replace('.', ',')} MB` : `${Math.max(1, Math.round(b / 1e3))} KB`;
-const recipeChip = (r, p) => `<a class="rchip" href="#ler-${r.id}${p ? '-' + p.id : ''}">${r.thumb ? `<img src="${imgUrl(r, 'thumb')}" alt="">` : '<span class="rph"></span>'}<span><b>${esc(r.title || 'Receita')}</b><small>${p ? 'Ler com o contador' : 'Ler receita'}</small></span></a>`;
+const recipeChip = (r, p) => `<a class="rchip" href="${r.written && !recipeParts(r).length ? `#rec-${r.id}` : `#ler-${r.id}${p ? '-' + p.id : ''}`}">${r.thumb ? `<img src="${imgUrl(r, 'thumb')}" alt="">` : '<span class="rph"></span>'}<span><b>${esc(r.title || 'Receita')}</b><small>${p ? 'Ler com o contador' : 'Ler receita'}</small></span></a>`;
 // nomes de arquivo que não dizem nada (aí vale mais o título gravado dentro do PDF)
 const genericName = n => /^(document|documento|download|arquivo|file|scan|scanned|digitaliza\S*|untitled|sem t[ií]tulo|img|image|screenshot|captura\S*|pdf|receita|pattern|samsung notes?|notes?|nota)?[\s_\-.()\d]*$/i.test(n) || /^[a-f0-9\-]{12,}$/i.test(n);
 // o que o PDF traz e ainda não está na receita
@@ -1640,23 +1649,26 @@ function vRecipe(id) {
   const projs = S.projects.filter(p => p.recipeId === id);
   const link = safeUrl(r.link);
   const parts = recipeParts(r), np = parts.length;
-  const meta = [r.author && `por ${r.author}`, r.source, np > 1 && `${np} partes`, r.pages && `${r.pages} ${r.pages === 1 ? 'página' : 'páginas'}`, partsSize(r) && fmtSize(partsSize(r))].filter(Boolean);
+  const W = r.written && !np;
+  if (W) setTimeout(() => $$('.wtext .wtime').forEach(a => a.addEventListener('click', e => e.stopPropagation())));
+  const meta = [r.mine ? 'Criação sua' : r.author && `por ${r.author}`, r.mine && r.wstatus ? writer.situName(r.wstatus) : r.mine ? '' : r.source, np > 1 && `${np} partes`, r.pages && `${r.pages} ${r.pages === 1 ? 'página' : 'páginas'}`, partsSize(r) && fmtSize(partsSize(r))].filter(Boolean);
   return `<header class="sethead band"><h1>Receita</h1>${mandalaSvg('spin')}</header>
   <section class="band rdetail">
     <a class="chip" href="#receitas">‹ Receitas</a>
-    <div class="rtop">${r.thumb ? `<a href="#ler-${id}"><img class="rthumb" src="${imgUrl(r, 'thumb')}" alt="Primeira página da receita"></a>` : `<div class="rthumb ph" style="--c:${palColor(id)}"></div>`}
+    <div class="rtop">${r.thumb ? `<a href="#ler-${id}"><img class="rthumb" src="${imgUrl(r, 'thumb')}" alt="Primeira página da receita"></a>` : W ? `<a class="rthumb ph wph" href="#escrever-${id}" style="--c:${palColor(id)}" aria-label="Escrever">${icon('escrever')}</a>` : `<div class="rthumb ph" style="--c:${palColor(id)}"></div>`}
       <div>${r.category ? `<span class="pill planejado">${esc(r.category)}</span>` : ''}<h2>${esc(r.title || 'Sem título')}</h2>
         ${meta.length ? `<p class="muted">${esc(meta.join(' · '))}</p>` : ''}
         ${r.tags?.length ? `<div class="tags">${r.tags.map(t => `<span class="tag">${esc(t)}</span>`).join('')}</div>` : ''}
         ${link ? `<p><a class="extlink" href="${esc(link)}" target="_blank" rel="noopener" title="${esc(link)}">${esc(linkLabel(link))} ↗</a></p>` : ''}
         ${parts.some(pt => !pt.pdf) ? `<p class="hint">${np > 1 ? 'Algumas partes estão' : 'O PDF está'} no OneDrive. ${np > 1 ? 'Cada parte é baixada' : 'Ele é baixado'} quando você abrir.</p>` : ''}
       </div></div>
-    <div class="actions"><a class="btn primary" href="#ler-${id}">Ler receita</a><button class="btn" data-act="rproj" data-id="${id}">Começar projeto com esta receita</button></div>
+    <div class="actions">${W ? `<a class="btn primary" href="#escrever-${id}">${icon('escrever')}<span>${writer.hasText(r) ? 'Escrever' : 'Começar a escrever'}</span></a>` : `<a class="btn primary" href="#ler-${id}">Ler receita</a>`}<button class="btn" data-act="rproj" data-id="${id}">Começar projeto com esta receita</button></div>
     ${np > 1 ? partsCard(r) : ''}
-    ${projs.length ? `<div class="card"><h2>Projetos com esta receita</h2>${projs.map(p => `<div class="rprow"><a href="#p-${p.id}">${esc(p.name)}</a><span class="pill ${p.status}">${STATUS[p.status] || ''}</span><a class="btn small" href="#ler-${id}-${p.id}">Ler com o contador</a></div>`).join('')}</div>` : ''}
+    ${projs.length ? `<div class="card"><h2>Projetos com esta receita</h2>${projs.map(p => `<div class="rprow"><a href="#p-${p.id}">${esc(p.name)}</a><span class="pill ${p.status}">${STATUS[p.status] || ''}</span>${W ? '' : `<a class="btn small" href="#ler-${id}-${p.id}">Ler com o contador</a>`}</div>`).join('')}</div>` : ''}
+    ${W && writer.hasText(r) ? `<div class="card wcard"><h2>Receita</h2>${writer.textHtml(r)}</div>` : ''}
     ${r.note ? `<div class="card"><h2>Notas</h2><p class="notes">${esc(r.note)}</p></div>` : ''}
     ${marksCard(r)}
-    <div class="actions"><button class="btn small" data-act="redit" data-id="${id}">Editar</button><button class="btn small" data-act="raddpart" data-id="${id}">+ Adicionar parte</button><button class="btn small danger" data-act="rdel" data-id="${id}">Excluir</button></div>
+    <div class="actions"><button class="btn small" data-act="redit" data-id="${id}">Editar</button>${W ? '' : `<button class="btn small" data-act="raddpart" data-id="${id}">+ Adicionar parte</button>`}<button class="btn small danger" data-act="rdel" data-id="${id}">Excluir</button></div>
   </section>`;
 }
 // capa: a primeira página do PDF é o padrão; a pessoa pode pôr uma imagem e depois voltar ao PDF
@@ -1680,17 +1692,18 @@ function recipeForm(r, fresh = false) {
     <div class="row2"><label class="f">Autoria<input name="author" id="r-author" value="${esc(r.author)}" placeholder="Quem criou a receita"></label>
     <label class="f">Origem<select name="source" id="r-source"><option value="">—</option>${SOURCES.map(x => `<option ${x === r.source ? 'selected' : ''}>${x}</option>`).join('')}</select></label></div>
     <label class="f">Link<input type="url" name="link" id="r-link" value="${esc(r.link)}" placeholder="https://"></label>
+    ${r.written ? writer.formFields(r) : ''}
     <label class="f">Notas<textarea name="note" id="r-note" placeholder="Tamanho, alterações, onde comprou…">${esc(r.note)}</textarea></label>
     <div class="f rcover"><span>Capa</span><div class="rcrow"><span class="rcprev" id="r-cprev">${r.thumb ? `<img src="${imgUrl(r, 'thumb')}" alt="">` : ''}</span>
       <div class="rcbtns"><label class="btn small upl">${r.coverCustom ? 'Trocar imagem' : 'Usar uma imagem'}<input type="file" accept="image/*" name="cover" id="r-cover"></label>
-      ${r.coverCustom ? '<label class="ck"><input type="checkbox" name="pdfcover"> Voltar para a primeira página do PDF</label>' : '<small class="muted">Padrão: a primeira página do PDF.</small>'}</div></div></div>
+      ${r.coverCustom ? '<label class="ck"><input type="checkbox" name="pdfcover"> Voltar para a primeira página do PDF</label>' : r.written && !recipeParts(r).length ? '<small class="muted">Sem imagem, a capa usa uma cor.</small>' : '<small class="muted">Padrão: a primeira página do PDF.</small>'}</div></div></div>
     <div class="pdfmeta" id="r-pdfmeta">${!fresh && (recipeParts(r).length || r.pdfMeta) ? '<button type="button" class="btn small ghost" id="r-readmeta">Buscar dados no PDF</button>' : ''}</div>
     <div class="actions end"><button type="button" class="btn ghost" data-close>${fresh ? 'Depois' : 'Cancelar'}</button><button class="btn primary">Salvar</button></div></form>`,
     async fd => {
       if (newCatMissing(fd)) return false;
       const cur = recipe(r.id) || r;
       await save('recipes', { ...cur, title: fd.get('title').trim() || cur.title, category: await pickedCategory(fd), tags: fd.get('tags').split(',').map(t => t.trim().toLowerCase()).filter(Boolean),
-        author: fd.get('author').trim(), source: fd.get('source'), link: fd.get('link').trim(), note: fd.get('note').trim(), ...await coverFrom(fd, cur) });
+        author: fd.get('author').trim(), source: fd.get('source'), link: fd.get('link').trim(), note: fd.get('note').trim(), ...(cur.written ? writer.readForm(fd) : {}), ...await coverFrom(fd, cur) });
       toast('Receita salva'); render();
     });
   tagSuggest($('#r-tags'), $('#r-tagsug'), S.recipes);
@@ -1777,6 +1790,7 @@ function rdState(rid, p) {
 }
 function vReader(rid, pid) {
   const r = recipe(rid);
+  if (r && r.written && !recipeParts(r).length) { setTimeout(() => location.replace(`#rec-${rid}`)); return ''; }
   if (!r) return `<section class="band empty"><h2>Receita não encontrada</h2><a class="btn" href="#receitas">Voltar</a></section>`;
   const p = readerProject(rid, pid), parts = recipeParts(r), st = rdState(rid, p);
   const cur = parts.find(pt => pt.id === (RD_PART || st.part)) || parts[0];
@@ -2248,6 +2262,7 @@ const ACT = {
   ccat: el => { const V = VS[el.dataset.k], c = el.dataset.c; V.cat = c === '__grid' ? null : c; V.tag = ''; V.q = ''; V.sel = null; render(); },
   csel: el => { const V = VS[el.dataset.k]; V.sel = V.sel ? null : new Set(); render(); },
   cpick: el => { const V = VS[el.dataset.k]; if (!V.sel) return; const id = el.dataset.id; if (V.sel.has(id)) V.sel.delete(id); else V.sel.add(id); el.setAttribute('aria-pressed', V.sel.has(id)); $('#selbar').outerHTML = selBar(el.dataset.k); },
+  hideempty: async () => { await setPref('homeEmptyOff', true); render(); toast('Cartão tirado. O “Continuar” volta sozinho quando houver um projeto em andamento.'); },
   csort: async el => { await setPref('sort_' + el.dataset.k, el.dataset.v); render(); },
   cview: async el => { await setPref('view_' + el.dataset.k, viewOf(el.dataset.k) === 'lista' ? 'grade' : 'lista'); render(); },
   cselall: el => { const k = el.dataset.k, V = VS[k], all = collList(k).map(i => i.id); V.sel = all.every(id => V.sel.has(id)) ? new Set() : new Set(all); refreshList(k); },
@@ -2339,7 +2354,7 @@ let refreshPending = false;
 function refresh() {
   fixDupParts().catch(() => {});
   // não redesenha no meio de um formulário ou diálogo aberto; espera fechar
-  if (dlg.open || /^(novo|editar-)/.test(lastHash || '') || VS.insp.sel || VS.recipes.sel || REORD) { refreshPending = true; return; }
+  if (dlg.open || /^(novo|editar-|escrever-)/.test(lastHash || '') || VS.insp.sel || VS.recipes.sel || REORD) { refreshPending = true; return; }
   refreshPending = false; render();
 }
 dlg.addEventListener('close', () => { if (refreshPending) setTimeout(refresh, 50); });
@@ -2351,6 +2366,9 @@ Object.assign(ACT, stock.acts);
 const catalog = createCatalog({ S, save, setMeta, esc, toast, openDlg, ask, render, uid, imgUrl, $, $$, dlg, fmtMin, minutesOf, photosOf, coverOf, fmtDate, shrink, blobToDataUrl, LOCALE,
   priceOf: p => bizPrefs().on ? bizCall('priceText', p) : '', mandala: mandalaSvg, statusName: s => STATUS[s] || '' });
 Object.assign(ACT, catalog.acts);
+const writer = createWriter({ S, save, esc, toast, openDlg, go, render, uid, $, prefs, setPref, safeUrl, recipe,
+  curCategory: () => { const c = VS.recipes.cat; return c && c !== '*' ? c : ''; } });
+Object.assign(ACT, writer.acts);
 
 /* ---------- remove os exemplos das primeiras versões ---------- */
 // Versões antigas criavam 1 projeto e 2 inspirações de exemplo. Apaga só esses itens, pelo nome exato.

@@ -244,6 +244,7 @@ export const pdfKey = (rid, partId) => !partId || partId === 'p0' ? 'pdf:' + rid
 /* Marcações do leitor na nota da receita. Uma linha por marcação; o texto depois de ":" é a anotação (pode editar no Obsidian).
    O fim da linha, entre %% %%, guarda a posição: %%mk:id:cor:x,y,w,h%% (frações da página). */
 const MK_HEAD = '## Anotações';
+const TX_HEAD = '## Receita';
 const f4 = n => String(Math.round(n * 10000) / 10000);
 function marksToMd(r) {
   const parts = recipeParts(r), lines = [];
@@ -283,10 +284,23 @@ export function recipeToMd(r, pdfPaths, thumbPath, keep = {}) {
     ['pdf', pdfs.length > 1 ? pdfs.map(x => `[[${x}]]`) : pdfs.length ? `[[${pdfs[0]}]]` : ''], ['capa', thumbPath ? `[[${thumbPath}]]` : ''],
     ['criada', r.createdAt ? new Date(r.createdAt).toISOString().slice(0, 10) : ''], ['editado', fmtEdited(r.updatedAt)]];
   if (r.deleted) known.push(['status', 'arquivado']);
-  const front = writeFront(known, (keep.entries || []).filter(e => e.key !== 'status' || r.deleted), known.map(k => k[0]).concat('status'));
+  // receita escrita no app: o texto vai numa seção "## Receita"
+  if (r.written) known.push(['tipo', 'escrita']);
+  if (r.mine) known.push(['autoral', true]);
+  if (r.wstatus) known.push(['situacao', r.wstatus]);
+  const W_KEYS = ['tipo', 'autoral', 'situacao'];
+  const front = writeFront(known, (keep.entries || []).filter(e => (e.key !== 'status' || r.deleted) && (!W_KEYS.includes(e.key) || known.some(k => k[0] === e.key))), known.map(k => k[0]).concat('status', ...W_KEYS));
   const mk = [marksToMd(r), ...(keep.mkExtra?.length ? [keep.mkExtra.join('\n')] : [])].filter(Boolean);
   if (mk.length && !mk[0].startsWith(MK_HEAD)) mk.unshift(MK_HEAD);
-  return [front, ...pdfs.map(x => `![[${x}]]`), r.note || '', mk.join('\n')].filter(Boolean).join('\n\n').replace(/\s*$/, '\n');
+  const txt = (r.text || '').trim() ? `${TX_HEAD}\n${r.text.replace(/\s+$/, '')}` : '';
+  return [front, ...pdfs.map(x => `![[${x}]]`), r.note || '', txt, mk.join('\n')].filter(Boolean).join('\n\n').replace(/\s*$/, '\n');
+}
+function writtenFrom(f, txLines) {
+  const text = txLines.join('\n').replace(/^\n+|\s+$/g, '');
+  const written = norm(str(f('tipo'))) === 'escrita' || !!text;
+  if (!written) return {};
+  const aut = f('autoral');
+  return { written: true, text, mine: aut === true || /^(sim|true|yes)$/i.test(str(aut).trim()), wstatus: str(f('situacao')).trim().toLowerCase() };
 }
 export function recipeFromMd(text, name) {
   const { entries, body } = parseFront(text);
@@ -296,10 +310,13 @@ export function recipeFromMd(text, name) {
   const fromProp = (Array.isArray(f('pdf')) ? f('pdf') : [f('pdf')]).map(link).filter(Boolean);
   const fromBody = [];
   const rest = [];
-  const mkLines = [];
-  let inMk = false;
+  const mkLines = [], txLines = [];
+  let inMk = false, inTx = false;
   for (const l of lines) {
-    if (/^##\s+anota[çc][õo]es\s*$/i.test(l.trim())) { inMk = true; continue; }
+    if (/^##\s+anota[çc][õo]es\s*$/i.test(l.trim())) { inMk = true; inTx = false; continue; }
+    // texto da receita escrita: vai até "## Anotações" ou o fim (pode ter "## Parte" dentro)
+    if (!inMk && !inTx && /^##\s+receita\s*$/i.test(l.trim())) { inTx = true; continue; }
+    if (inTx) { txLines.push(l); continue; }
     if (inMk && /^#{1,2}\s/.test(l)) inMk = false;
     if (inMk) { mkLines.push(l); continue; }
     const m = l.trim().match(/^!\[\[([^\]|]+\.pdf)(?:[|#][^\]]*)?\]\]$/i);
@@ -313,7 +330,7 @@ export function recipeFromMd(text, name) {
   return {
     id: str(f('mandalando_id')).trim() || null,
     archived: statusFromMd(f('status')) === 'arquivado',
-    recipe: { title: name, category: str(f('categoria')).trim(), tags: list(f('etiquetas')), author: str(f('autoria')), source: str(f('origem')), link: str(f('link')).trim(), note: rest.join('\n').trim(), ...(+str(f('paginas')) > 0 ? { pages: +str(f('paginas')) } : {}) },
+    recipe: { title: name, ...writtenFrom(f, txLines), category: str(f('categoria')).trim(), tags: list(f('etiquetas')), author: str(f('autoria')), source: str(f('origem')), link: str(f('link')).trim(), note: rest.join('\n').trim(), ...(+str(f('paginas')) > 0 ? { pages: +str(f('paginas')) } : {}) },
     pdf: pdfs[0] || '', pdfs, thumb: link(f('capa')), keep: { entries, mkExtra: mk.extra }, marksByPart: mk.byPart, ...parseEdited(f('editado')),
   };
 }
