@@ -96,8 +96,10 @@ export function open(api) {
   const dlg = document.getElementById('dlg');
   openDlg(`<div class="dform igimp"><h2>Importar do Instagram</h2>
     <p>Traga as fotos dos seus projetos já postados: cada post escolhido vira um <b>projeto finalizado</b>, com as fotos, a data do post e a legenda nas anotações.</p>
-    <details class="ighelp"><summary>Como baixar seus dados do Instagram</summary><ol>
-      <li>No Instagram, abra seu perfil → ☰ → <b>Central de Contas</b>.</li>
+    <details class="ighelp"><summary>Como baixar seus dados do Instagram</summary>
+      <p><a class="btn small" href="https://accountscenter.instagram.com/info_and_permissions/dyi/" target="_blank" rel="noopener">Abrir “Baixar suas informações”</a></p>
+      <p class="hint">Ou pelo app:</p><ol>
+      <li>No Instagram, abra seu perfil → ☰ → <b>Central de Contas</b> (o quadro da Meta no topo; ou busque “baixar” na lupa).</li>
       <li><b>Suas informações e permissões</b> → <b>Baixar suas informações</b>.</li>
       <li>Escolha <b>Algumas das suas informações</b> → marque <b>Conteúdo</b> (publicações).</li>
       <li><b>Baixar no dispositivo</b>, formato <b>JSON</b>, qualidade da mídia <b>Alta</b>.</li>

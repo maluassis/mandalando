@@ -624,6 +624,8 @@ const textos = {
   'Importar do Instagram (Ajustes → Backup e dados): escolha o arquivo ZIP de “Baixar suas informações” do Instagram, marque os posts que são projetos e cada um vira um projeto finalizado, com as fotos, a data do post e a legenda. Tudo no celular, sem login.': 'Import from Instagram (Settings → Backup and data): choose the ZIP from Instagram’s “Download your information”, tick the posts that are projects and each becomes a finished project with its photos, post date and caption. All on your phone, no login.',
   'Receita de crochê': 'Crochet pattern',
   'Novo título no PDF e na página exportada: “Receita de crochê” com enfeite, nome em letra elegante, assinatura e a foto de capa em círculo. Linhas dos Materiais com agulha, fio, tamanho e nível viram etiquetas embaixo do título.': 'New title on the exported PDF and page: “Crochet pattern” with an ornament, the name in an elegant typeface, your signature and the cover photo in a circle. Materials lines with hook, yarn, size and level become tags under the title.',
+  'Abrir “Baixar suas informações”': 'Open “Download your information”',
+  'Ou pelo app:': 'Or in the app:',
 };
 
 const padroes = [

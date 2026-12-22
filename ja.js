@@ -622,6 +622,8 @@ const textos = {
   'Importar do Instagram (Ajustes → Backup e dados): escolha o arquivo ZIP de “Baixar suas informações” do Instagram, marque os posts que são projetos e cada um vira um projeto finalizado, com as fotos, a data do post e a legenda. Tudo no celular, sem login.': 'Instagramから取り込み（設定 → バックアップとデータ）：Instagramの「情報をダウンロード」のZIPを選び、作品の投稿にチェックすると、写真・投稿日・キャプション付きの完成作品になります。すべてスマホの中で、ログイン不要。',
   'Receita de crochê': 'かぎ針編みレシピ',
   'Novo título no PDF e na página exportada: “Receita de crochê” com enfeite, nome em letra elegante, assinatura e a foto de capa em círculo. Linhas dos Materiais com agulha, fio, tamanho e nível viram etiquetas embaixo do título.': '書き出したPDFとページに新しいタイトル：飾り付きの「かぎ針編みレシピ」、上品な書体の名前、署名、丸い表紙写真。材料のかぎ針・糸・サイズ・レベルの行はタイトルの下のタグになります。',
+  'Abrir “Baixar suas informações”': '「情報をダウンロード」を開く',
+  'Ou pelo app:': 'またはアプリで：',
 };
 
 const padroes = [

@@ -622,6 +622,8 @@ const textos = {
   'Importar do Instagram (Ajustes → Backup e dados): escolha o arquivo ZIP de “Baixar suas informações” do Instagram, marque os posts que são projetos e cada um vira um projeto finalizado, com as fotos, a data do post e a legenda. Tudo no celular, sem login.': '从 Instagram 导入（设置 → 备份与数据）：选择 Instagram“下载你的信息”得到的 ZIP，勾选属于作品的帖子，每条都会成为已完成作品，带照片、发布日期和文案。全部在手机上完成，无需登录。',
   'Receita de crochê': '钩针图解',
   'Novo título no PDF e na página exportada: “Receita de crochê” com enfeite, nome em letra elegante, assinatura e a foto de capa em círculo. Linhas dos Materiais com agulha, fio, tamanho e nível viram etiquetas embaixo do título.': '导出的 PDF 和网页有新标题：带装饰的“钩针图解”、优雅字体的名称、署名，以及圆形封面照片。材料中写有钩针、线、尺寸和难度的行会变成标题下的标签。',
+  'Abrir “Baixar suas informações”': '打开“下载你的信息”',
+  'Ou pelo app:': '或在应用中：',
 };
 
 const padroes = [
