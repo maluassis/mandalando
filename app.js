@@ -6,7 +6,7 @@ import { illusSvg, ILLUS_KEYS } from './illus.js';
 import { NEWS, newer } from './news.js';
 import { LANG, LANGS, LOCALE, setLang, langChosen, suggestLang, startTranslating } from './i18n.js';
 import { createStock, ICON_SCAN } from './stock.js';
-const APP_VERSION = '0.22.0';
+const APP_VERSION = '0.22.1';
 
 /* ---------- utilidades ---------- */
 const $ = (s, r = document) => r.querySelector(s);
@@ -160,11 +160,26 @@ const SET_CATS = [
   ['dados', 'Backup e dados', () => `${S.projects.length} projetos · ${S.insp.length} ideias · ${S.recipes.length} receitas`],
   ['sobre', 'Sobre e instalação', () => `versão ${APP_VERSION}`],
 ];
+// OneDrive/Obsidian: feito sob medida para a Amanda. Só aparece em quem já usa (conectado ou com cofre configurado)
+// ou em quem liberou tocando 5 vezes na versão, no fim de Ajustes. Para as outras pessoas, fica escondido.
+const obsidianOn = () => sync.connected() || !!S.meta.synccfg || !!prefs().obsidian;
+const setCats = () => SET_CATS.filter(c => c[0] !== 'nuvem' || obsidianOn());
+let verTaps = 0, verTimer = 0;
+async function verTap() {
+  clearTimeout(verTimer); verTimer = setTimeout(() => { verTaps = 0; }, 2000);
+  if (++verTaps < 5) return;
+  verTaps = 0;
+  if (sync.connected() || S.meta.synccfg) { toast('A sincronização com o OneDrive e o Obsidian já está ligada neste aparelho'); return; }
+  const on = !prefs().obsidian;
+  await setPref('obsidian', on);
+  toast(on ? 'Sincronização com o OneDrive e o Obsidian liberada em Ajustes' : 'Sincronização com o OneDrive e o Obsidian escondida');
+  render();
+}
 function vSettings(sub) {
-  const cat = SET_CATS.find(x => x[0] === sub);
+  const cat = setCats().find(x => x[0] === sub);
   if (!cat) return `<header class="sethead band"><h1>Ajustes</h1>${mandalaSvg('spin')}</header>
-    <section class="band set"><div class="setlist">${SET_CATS.map(([id, n, d]) => `<a class="setrow" href="#ajustes-${id}"><span><b>${n}</b><small>${esc(d())}</small></span><span class="chev" aria-hidden="true">›</span></a>`).join('')}</div>
-    <p class="hint" style="margin-top:16px">Mandalando: Crochê Track · versão ${APP_VERSION}</p></section>`;
+    <section class="band set"><div class="setlist">${setCats().map(([id, n, d]) => `<a class="setrow" href="#ajustes-${id}"><span><b>${n}</b><small>${esc(d())}</small></span><span class="chev" aria-hidden="true">›</span></a>`).join('')}</div>
+    <p class="hint vertap" data-act="vertap" style="margin-top:16px">Mandalando: Crochê Track · versão ${APP_VERSION}</p></section>`;
   return `<header class="sethead band"><div><a class="chip onink" href="#ajustes">‹ Ajustes</a><h1 style="margin-top:10px">${cat[1]}</h1></div>${mandalaSvg('spin')}</header>
     <section class="band set">${SET_PAGES[sub]()}</section>`;
 }
@@ -213,7 +228,7 @@ function vBiz(sub) {
 const SET_PAGES = {
   voce: () => `<form class="card" id="nameform"><h2>Seu nome</h2><p>Aparece na saudação da página inicial.</p>
       <div class="crow"><input id="u-name" name="name" value="${esc(S.meta.user?.name)}" placeholder="Seu nome" aria-label="Seu nome" style="flex:1 1 180px"><button class="btn primary">Salvar</button></div></form>
-    <div class="card"><h2>Idioma</h2>${langChips()}<p class="hint" translate="no">${{ pt: 'As notas do Obsidian continuam em português.', en: 'Obsidian notes stay in Portuguese.', es: 'Las notas de Obsidian siguen en portugués.', zh: 'Obsidian 笔记仍为葡萄牙语。', ru: 'Заметки Obsidian остаются на португальском.', ja: 'Obsidian のノートはポルトガル語のままです。' }[LANG]}</p></div>`,
+    <div class="card"><h2>Idioma</h2>${langChips()}${obsidianOn() ? `<p class="hint" translate="no">${{ pt: 'As notas do Obsidian continuam em português.', en: 'Obsidian notes stay in Portuguese.', es: 'Las notas de Obsidian siguen en portugués.', zh: 'Obsidian 笔记仍为葡萄牙语。', ru: 'Заметки Obsidian остаются на португальском.', ja: 'Obsidian のノートはポルトガル語のままです。' }[LANG]}</p>` : ''}</div>`,
   aparencia: () => `<div class="card"><h2>Página inicial</h2><p>Escolha os blocos e atalhos da página inicial.</p><button class="btn" data-act="homeedit">✎ Personalizar o início</button></div>
     <div class="card"><h2>Tema</h2><p>Automático segue a configuração do celular.</p>
       <div class="chips wrap">${[['auto', 'Automático'], ['light', 'Claro'], ['dark', 'Escuro']].map(([v, n]) => `<button class="chip" data-act="theme" data-v="${v}" aria-pressed="${themeId === v}">${n}</button>`).join('')}</div></div>
@@ -2015,6 +2030,7 @@ function photoView(id) {
 /* ---------- ações (cliques) ---------- */
 const ACT = {
   homeedit: () => homeEdit(),
+  vertap: () => verTap(),
   filter: el => { homeFilter = el.dataset.f; render(); },
   theme: el => { applyTheme(el.dataset.v); render(); },
   fontsize: el => { applyFontSize(el.dataset.v); render(); },

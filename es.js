@@ -248,6 +248,9 @@ const textos = {
   '+ Outro item': '+ Otro artículo', 'Cadastre fios, agulhas e aviamentos no Estoque para dar baixa aqui.': 'Registra hilos, agujas y mercería en el Inventario para descontarlos aquí.', 'Abrir o estoque': 'Abrir el inventario',
   'Nenhuma linha anotada.': 'Ningún hilo anotado.',
   /* 0.22.0 */
+  'A sincronização com o OneDrive e o Obsidian já está ligada neste aparelho': 'La sincronización con OneDrive y Obsidian ya está activa en este dispositivo',
+  'Sincronização com o OneDrive e o Obsidian liberada em Ajustes': 'Sincronización con OneDrive y Obsidian disponible en Ajustes',
+  'Sincronização com o OneDrive e o Obsidian escondida': 'Sincronización con OneDrive y Obsidian oculta',
   'Ver em grade': 'Ver en cuadrícula',
   'Ver em lista': 'Ver en lista',
   '✎ Organizar etiquetas': '✎ Organizar etiquetas',

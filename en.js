@@ -249,6 +249,9 @@ const textos = {
   '+ Outro item': '+ Another item', 'Cadastre fios, agulhas e aviamentos no Estoque para dar baixa aqui.': 'Add yarn, hooks and notions to your Stash to deduct them here.', 'Abrir o estoque': 'Open stash',
   'Nenhuma linha anotada.': 'No yarn noted.',
   /* 0.22.0 */
+  'A sincronização com o OneDrive e o Obsidian já está ligada neste aparelho': 'Sync with OneDrive and Obsidian is already on on this device',
+  'Sincronização com o OneDrive e o Obsidian liberada em Ajustes': 'Sync with OneDrive and Obsidian unlocked in Settings',
+  'Sincronização com o OneDrive e o Obsidian escondida': 'Sync with OneDrive and Obsidian hidden',
   'Ver em grade': 'Grid view',
   'Ver em lista': 'List view',
   '✎ Organizar etiquetas': '✎ Organize tags',

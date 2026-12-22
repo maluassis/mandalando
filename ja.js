@@ -247,6 +247,9 @@ const textos = {
   '+ Outro item': '+ 別の品', 'Cadastre fios, agulhas e aviamentos no Estoque para dar baixa aqui.': '在庫に毛糸・かぎ針・パーツを登録すると、ここで差し引けます。', 'Abrir o estoque': '在庫を開く',
   'Nenhuma linha anotada.': '糸の記録はありません。',
   /* 0.22.0 */
+  'A sincronização com o OneDrive e o Obsidian já está ligada neste aparelho': 'この端末では OneDrive と Obsidian の同期がすでにオンです',
+  'Sincronização com o OneDrive e o Obsidian liberada em Ajustes': 'OneDrive と Obsidian の同期を設定に表示しました',
+  'Sincronização com o OneDrive e o Obsidian escondida': 'OneDrive と Obsidian の同期を非表示にしました',
   'Ver em grade': 'グリッド表示',
   'Ver em lista': 'リスト表示',
   '✎ Organizar etiquetas': '✎ タグを整理',

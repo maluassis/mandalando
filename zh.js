@@ -247,6 +247,9 @@ const textos = {
   '+ Outro item': '+ 再加一项', 'Cadastre fios, agulhas e aviamentos no Estoque para dar baixa aqui.': '先在库存中登记线材、钩针和辅料，就能在这里扣减。', 'Abrir o estoque': '打开库存',
   'Nenhuma linha anotada.': '没有记录线材。',
   /* 0.22.0 */
+  'A sincronização com o OneDrive e o Obsidian já está ligada neste aparelho': '此设备已开启 OneDrive 和 Obsidian 同步',
+  'Sincronização com o OneDrive e o Obsidian liberada em Ajustes': '已在设置中开放 OneDrive 和 Obsidian 同步',
+  'Sincronização com o OneDrive e o Obsidian escondida': '已隐藏 OneDrive 和 Obsidian 同步',
   'Ver em grade': '网格视图',
   'Ver em lista': '列表视图',
   '✎ Organizar etiquetas': '✎ 整理标签',

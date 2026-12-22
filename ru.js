@@ -256,6 +256,9 @@ const textos = {
   '+ Outro item': '+ Ещё предмет', 'Cadastre fios, agulhas e aviamentos no Estoque para dar baixa aqui.': 'Добавьте пряжу, крючки и фурнитуру в Запасы, чтобы списывать их здесь.', 'Abrir o estoque': 'Открыть запасы',
   'Nenhuma linha anotada.': 'Пряжа не указана.',
   /* 0.22.0 */
+  'A sincronização com o OneDrive e o Obsidian já está ligada neste aparelho': 'Синхронизация с OneDrive и Obsidian уже включена на этом устройстве',
+  'Sincronização com o OneDrive e o Obsidian liberada em Ajustes': 'Синхронизация с OneDrive и Obsidian доступна в настройках',
+  'Sincronização com o OneDrive e o Obsidian escondida': 'Синхронизация с OneDrive и Obsidian скрыта',
   'Ver em grade': 'Плиткой',
   'Ver em lista': 'Списком',
   '✎ Organizar etiquetas': '✎ Упорядочить метки',
