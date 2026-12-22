@@ -1,5 +1,8 @@
 // Novidades de cada versão, da mais nova para a mais antiga. Ao lançar uma versão, acrescente uma entrada no topo.
 export const NEWS = [
+  { v: '0.18.0', d: '2026-12-23', items: [
+    'O app agora em inglês: escolha o idioma em Ajustes → Você. As notas do Obsidian continuam em português.',
+  ] },
   { v: '0.17.0', d: '2026-12-22', items: [
     'Lápis no leitor de receitas: escreva ou desenhe direto na página, em 5 cores.',
     'Borracha: toque ou passe o dedo sobre uma marcação ou desenho para apagar (com Desfazer).',

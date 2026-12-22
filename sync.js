@@ -37,7 +37,7 @@ export function createSync(api) {
     if (state.status === 'run') return 'Sincronizando…';
     if (state.error) return 'Não consegui sincronizar: ' + state.error;
     const t = state.last || S.meta.synclast?.at;
-    return t ? `Sincronizado ${new Date(t).toLocaleString('pt-BR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}` : 'Ainda não sincronizado.';
+    return t ? `Sincronizado ${new Date(t).toLocaleString(document.documentElement.lang || 'pt-BR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}` : 'Ainda não sincronizado.';
   };
 
   /* ---------- entrar na conta (OAuth com PKCE, sem servidor) ---------- */

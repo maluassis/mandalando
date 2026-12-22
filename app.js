@@ -4,7 +4,8 @@ import { pdfInfo, openReader } from './reader.js';
 import { recipeParts, pdfKey } from './md.js';
 import { illusSvg, ILLUS_KEYS } from './illus.js';
 import { NEWS, newer } from './news.js';
-const APP_VERSION = '0.17.1';
+import { LANG, LANGS, LOCALE, setLang, langChosen, suggestLang, startTranslating } from './i18n.js';
+const APP_VERSION = '0.18.0';
 
 /* ---------- utilidades ---------- */
 const $ = (s, r = document) => r.querySelector(s);
@@ -16,7 +17,7 @@ const ymd = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())
 const today = () => ymd(new Date());
 const daysAgo = n => { const d = new Date(); d.setDate(d.getDate() - n); return ymd(d); };
 const parseYmd = s => { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d); };
-const fmtDate = s => s ? parseYmd(s).toLocaleDateString('pt-BR', { day: 'numeric', month: 'short', year: 'numeric' }) : '—';
+const fmtDate = s => s ? parseYmd(s).toLocaleDateString(LOCALE, { day: 'numeric', month: 'short', year: 'numeric' }) : '—';
 const fmtMin = m => { m = Math.round(m || 0); const h = Math.floor(m / 60), r = m % 60; return h ? `${h}h${r ? pad(r) : ''}` : `${r} min`; };
 const clock = ms => { const s = Math.max(0, Math.floor(ms / 1000)); return `${pad(Math.floor(s / 3600))}:${pad(Math.floor(s / 60) % 60)}:${pad(s % 60)}`; };
 const safeUrl = u => /^https?:\/\//i.test(u || '') ? u : '';
@@ -165,7 +166,7 @@ function vSettings(sub) {
   return `<header class="sethead band"><div><a class="chip onink" href="#ajustes">‹ Ajustes</a><h1 style="margin-top:10px">${cat[1]}</h1></div>${mandalaSvg('spin')}</header>
     <section class="band set">${SET_PAGES[sub]()}</section>`;
 }
-const fmtNewsDate = d => new Date(d + 'T12:00').toLocaleDateString('pt-BR', { day: 'numeric', month: 'long', year: 'numeric' });
+const fmtNewsDate = d => new Date(d + 'T12:00').toLocaleDateString(LOCALE, { day: 'numeric', month: 'long', year: 'numeric' });
 const newsHtml = list => list.map(n => `<div class="news"><h3>Versão ${n.v} <small>${fmtNewsDate(n.d)}</small></h3><ul>${n.items.map(i => `<li>${esc(i)}</li>`).join('')}</ul></div>`).join('');
 // depois de uma atualização, mostra uma vez o que mudou desde a última versão vista neste aparelho
 async function showNews() {
@@ -210,7 +211,7 @@ function vBiz(sub) {
 const SET_PAGES = {
   voce: () => `<form class="card" id="nameform"><h2>Seu nome</h2><p>Aparece na saudação da página inicial.</p>
       <div class="crow"><input id="u-name" name="name" value="${esc(S.meta.user?.name)}" placeholder="Seu nome" aria-label="Seu nome" style="flex:1 1 180px"><button class="btn primary">Salvar</button></div></form>
-    <div class="card"><h2>Idioma</h2><p>Português. Inglês, espanhol, mandarim, russo e japonês virão numa próxima versão.</p></div>`,
+    <div class="card"><h2>Idioma</h2>${langChips()}<p class="hint" translate="no">${LANG === 'pt' ? 'Espanhol, mandarim, russo e japonês virão nas próximas versões. As notas do Obsidian continuam em português.' : 'Spanish, Mandarin, Russian and Japanese are coming in future versions. Obsidian notes stay in Portuguese.'}</p></div>`,
   aparencia: () => `<div class="card"><h2>Tema</h2><p>Automático segue a configuração do celular.</p>
       <div class="chips wrap">${[['auto', 'Automático'], ['light', 'Claro'], ['dark', 'Escuro']].map(([v, n]) => `<button class="chip" data-act="theme" data-v="${v}" aria-pressed="${themeId === v}">${n}</button>`).join('')}</div></div>
     <div class="card"><h2>Tamanho das letras</h2><p class="fsdemo">Assim fica o texto do app: “Carreira 12 de 40”.</p>
@@ -509,12 +510,12 @@ function vToday() {
   ${timerBanner()}
   ${sync.banner(esc) ? `<section class="band">${sync.banner(esc)}</section>` : ''}
   <section class="band tgrid">
-    ${name ? '' : `<form class="card namecard" id="nameform"><label class="f">Qual é o seu nome?<input id="u-name" name="name" placeholder="Para a saudação aqui em cima" autocomplete="given-name"></label><button class="btn primary">Salvar</button></form>`}
+    ${name ? '' : `<form class="card namecard" id="nameform">${langChips()}<label class="f">Qual é o seu nome?<input id="u-name" name="name" placeholder="Para a saudação aqui em cima" autocomplete="given-name"></label><button class="btn primary">Salvar</button></form>`}
     ${curHtml}
     ${BIZ ? bizCall('homeCard') : ''}
     <div class="card week"><h2>Últimos 7 dias</h2>
       <p class="wk"><b>${fmtMin(weekMin)}</b> de crochê em ${weekSess} ${weekSess === 1 ? 'sessão' : 'sessões'}</p>
-      <div class="bars">${days.map((d, k) => `<div class="bcol"><div class="btrack"><i style="height:${mins[k] ? Math.max(8, mins[k] / max * 100) : 0}%" title="${fmtMin(mins[k])}"></i></div><span>${parseYmd(d).toLocaleDateString('pt-BR', { weekday: 'short' }).replace('.', '').slice(0, 3)}</span></div>`).join('')}</div>
+      <div class="bars">${days.map((d, k) => `<div class="bcol"><div class="btrack"><i style="height:${mins[k] ? Math.max(8, mins[k] / max * 100) : 0}%" title="${fmtMin(mins[k])}"></i></div><span>${parseYmd(d).toLocaleDateString(LOCALE, { weekday: 'short' }).replace('.', '').slice(0, 3)}</span></div>`).join('')}</div>
     </div>
     ${others.length ? `<div class="sec"><div class="sechead"><h2>Também nas agulhas</h2><a href="#projetos">Ver todos</a></div>
       <div class="hscroll">${others.map(p => `<a class="mini" href="#p-${p.id}">${coverHtml(p, 'mcover')}<b>${esc(p.name)}</b><span>Carreira ${counters(p).rows}</span></a>`).join('')}</div></div>` : ''}
@@ -632,7 +633,7 @@ function tDiary(p) {
   const rows = ss.map(s => {
     const d = parseYmd(s.date);
     const rr = (s.rowsTo !== '' && s.rowsTo != null && s.rowsFrom !== '' && s.rowsFrom != null) ? `carreiras ${s.rowsFrom} → ${s.rowsTo}` : '';
-    return `<div class="sess"><div class="day">${d.getDate()}<small>${d.toLocaleDateString('pt-BR', { month: 'short' }).replace('.', '')}</small></div>
+    return `<div class="sess"><div class="day">${d.getDate()}<small>${d.toLocaleDateString(LOCALE, { month: 'short' }).replace('.', '')}</small></div>
       <div class="info"><b>${fmtMin(s.minutes)}</b>${rr ? ` <span class="muted">· ${rr}</span>` : ''}${s.note ? `<p class="notes">${esc(s.note)}</p>` : ''}</div>
       <button class="btn small ghost" data-act="sedit" data-id="${s.id}">Editar</button></div>`;
   }).join('');
@@ -1999,6 +2000,7 @@ const ACT = {
   rzoom: el => RD?.inst?.zoomBy(+el.dataset.f),
   rmark: el => { setReaderTool(TOOL ? null : 'mark'); },
   mktool: el => setReaderTool(el.dataset.v),
+  setlang: el => { if (el.dataset.v === LANG) return; setLang(el.dataset.v); location.reload(); },
   mkclear: async el => {
     const r = recipe(el.dataset.id); if (!r?.marks) return;
     const n = Object.values(r.marks).reduce((t, l) => t + l.length, 0);
@@ -2226,9 +2228,19 @@ async function handleShare() {
 }
 
 /* ---------- início ---------- */
+// idioma: chips com o nome de cada idioma escrito nele mesmo
+function langChips() { return `<div class="chips langs" role="group" aria-label="Idioma" translate="no">${LANGS.map(([v, n]) => `<button type="button" class="chip" data-act="setlang" data-v="${v}" aria-pressed="${LANG === v}">${n}</button>`).join('')}</div>`; }
+startTranslating();
 showSplash();
 (async () => {
   await load();
+  // primeira abertura (sem nada salvo): usa o idioma do celular
+  if (!langChosen()) {
+    const fresh = !S.projects.length && !S.recipes.length && !S.insp.length;
+    const l = fresh ? suggestLang() : 'pt';
+    setLang(l);
+    if (l !== LANG) { location.reload(); return; }
+  }
   if (S.meta.pal?.v && S.meta.pal.v !== palId) applyPalette(S.meta.pal.v);
   await removeExamples();
   await fixDupParts().catch(() => {});
