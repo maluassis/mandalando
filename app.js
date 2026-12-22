@@ -8,7 +8,7 @@ import { LANG, LANGS, LOCALE, setLang, langChosen, suggestLang, startTranslating
 import { createStock, ICON_SCAN } from './stock.js';
 import { createCatalog } from './catalog.js';
 import { createWriter } from './writer.js';
-const APP_VERSION = '0.32.3';
+const APP_VERSION = '0.32.4';
 
 /* ---------- utilidades ---------- */
 const $ = (s, r = document) => r.querySelector(s);
@@ -2411,7 +2411,7 @@ const ACT = {
   install: async () => { if (!installEvt) return; installEvt.prompt(); await installEvt.userChoice; installEvt = null; render(); },
   export: exportBackup,
   postimg: async el => (await import('./postimg.js')).open({ S, esc, openDlg, toast, prefs, $, $$, tr }, el.dataset.id),
-  igimp: async () => (await import('./igimport.js')).open({ S, save, uid, toast, openDlg, esc, toImage, render, $ }),
+  igimp: async () => (await import('./igimport.js')).open({ S, save, removeRec, uid, toast, openDlg, esc, toImage, render, $ }),
   wipe: async () => {
     if (!await ask('Apagar TODOS os projetos, fotos e inspirações deste aparelho?', 'Apagar tudo')) return;
     for (const s of Object.values(STORES)) await db.clear(s).catch(() => {});

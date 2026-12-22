@@ -1,5 +1,8 @@
 // Novidades de cada versão, da mais nova para a mais antiga. Ao lançar uma versão, acrescente uma entrada no topo.
 export const NEWS = [
+  { v: '0.32.4', d: '2026-12-22', items: [
+    'Importação do Instagram: lê o arquivo HTML atual do Instagram (fotos sem pasta de mês, datas como “abr 26, 2024”). “Completar nomes, datas e fotos” junta num projeto só os projetos que uma versão antiga criou para cada foto de um mesmo post, e põe a data real.',
+  ] },
   { v: '0.32.3', d: '2026-12-22', items: [
     'Importação do Instagram: “Completar nomes, datas e fotos” também repõe as fotos que faltam em projetos já importados (basta escolher o mesmo arquivo de novo). Quando só se sabe o mês do post, o nome fica “Projeto de janeiro de 2024”.',
   ] },

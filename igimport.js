@@ -146,7 +146,7 @@ const nameFrom = (cap, date, monthOnly) => {
 
 /* ---------- tela ---------- */
 export function open(api) {
-  const { S, save, uid, toast, openDlg, esc, toImage, render, $ } = api;
+  const { S, save, removeRec, uid, toast, openDlg, esc, toImage, render, $ } = api;
   const dlg = document.getElementById('dlg');
   openDlg(`<div class="dform igimp"><h2>Importar do Instagram</h2>
     <p>Traga as fotos dos seus projetos já postados: cada post escolhido vira um <b>projeto finalizado</b>, com as fotos, a data do post e a legenda nas anotações.</p>
@@ -173,18 +173,34 @@ export function open(api) {
   };
 
   function pick(posts) {
-    const done = new Set(S.projects.flatMap(p => [p.ig, ...(p.igAll || [])]).filter(Boolean));
+    const doneKeys = new Set(S.projects.flatMap(p => [p.ig, ...(p.igAll || [])]).filter(Boolean));
+    // cada foto do post conta: versões antigas criavam um projeto por foto
+    const ikey = en => en.name.slice(Math.max(0, en.name.indexOf('media/')));
+    const keysOf = x => [x.key, ...x.imgs.map(ikey)];
+    const done = { has: k => { const x = posts.find(y => y.key === k); return x ? keysOf(x).some(q => doneKeys.has(q)) : doneKeys.has(k); } };
     // projetos importados antes sem nome/data (ex.: arquivo HTML lido por uma versão antiga): dá para completar
     const generic = n => /^Projeto do Instagram|^Projeto de \d{1,2}[-/]\d{1,2}[-/]\d{4}/.test(n || '');
     const noPhoto = p => !S.photos.some(f => f.projectId === p.id && f.blob);
     const blank = p => !p.startDate || generic(p.name) || noPhoto(p);
     const byKey = new Map(); for (const p of S.projects) for (const k of [p.ig, ...(p.igAll || [])]) if (k) byKey.set(k, p);
-    const fixable = [...new Set(posts.filter(x => byKey.has(x.key) && blank(byKey.get(x.key))).map(x => byKey.get(x.key)))];
-    const nFix = { photo: fixable.filter(noPhoto).length };
+    // projeto antigo → post do arquivo (e, se era um projeto por foto, qual foto)
+    const link = new Map();
+    for (const x of posts) for (const k of keysOf(x)) { const pj = byKey.get(k); if (pj && blank(pj) && !link.has(pj)) link.set(pj, { post: x, only: k === x.key && pj.ig === k ? null : x.imgs.find(en => ikey(en) === k) || null }); }
+    // vários projetos antigos do mesmo post (um por foto): fica um só; os outros, vazios, saem
+    const extra = new Map();
+    for (const [pj, L] of link) {
+      const keep = [...link].find(([q, M]) => M.post === L.post)[0];
+      if (keep !== pj) { (extra.get(keep) || extra.set(keep, []).get(keep)).push(pj); link.delete(pj); }
+    }
+    for (const L of link.values()) L.only = null;
+    const fixable = [...link.keys()];
+    const fixCount = fixable.length + [...extra.values()].reduce((t, a) => t + a.length, 0);
+    const nFix = { photo: fixable.filter(noPhoto).length + [...extra.values()].flat().filter(noPhoto).length };
+
     const sel = new Set(), urls = [];
     openDlg(`<div class="dform igimp igpick"><h2>Escolha os projetos</h2>
       <p class="hint">${posts.length} publicações. Toque nas que são projetos de crochê; o nome pode ser ajustado.</p>
-      ${fixable.length ? `<div class="warnbox"><p style="margin:0 0 6px">${fixable.length} projeto(s) já importado(s) estão incompletos${nFix.photo ? ` (${nFix.photo} sem foto)` : ''}. Este arquivo tem o que falta.</p><button type="button" class="btn small primary" id="igfix">Completar nomes, datas e fotos</button></div>` : ''}
+      ${fixable.length ? `<div class="warnbox"><p style="margin:0 0 6px">${fixCount} projeto(s) já importado(s) estão incompletos${nFix.photo ? ` (${nFix.photo} sem foto)` : ''}. Este arquivo tem o que falta.</p><button type="button" class="btn small primary" id="igfix">Completar nomes, datas e fotos</button></div>` : ''}
       ${posts.html ? '<p class="warnbox">Esse arquivo veio no formato HTML, por isso sem legendas e sem datas. Para trazer nomes e datas, peça o arquivo de novo ao Instagram escolhendo o formato JSON.</p>' : ''}
       <div class="crow"><input id="igq" type="search" placeholder="Filtrar pela legenda (ex.: crochê, mandala)" style="flex:1 1 160px"><button type="button" class="btn small" id="igall">Marcar todas</button><button type="button" class="btn small ghost" id="ignone">Desmarcar</button></div>
       <div class="chips wrap igview" role="group" aria-label="Visualização"><span class="hint">Ver:</span><button type="button" class="chip" data-v="nomes">▤ Com nomes</button><button type="button" class="chip" data-v="3">▦ 3</button><button type="button" class="chip" data-v="4">▦ 4</button></div>
@@ -200,18 +216,25 @@ export function open(api) {
     const fx = $('#igfix'); if (fx) fx.onclick = async () => {
       fx.disabled = true; let n = 0;
       for (const pj of fixable) {
-        const mine = posts.filter(x => byKey.get(x.key) === pj).sort((a, b) => a.ts - b.ts), dates = mine.map(x => x.date).filter(Boolean).sort();
+        const L = link.get(pj), mine = [...new Set([L.post, ...posts.filter(x => byKey.get(x.key) === pj)])].sort((a, b) => a.ts - b.ts), dates = mine.map(x => x.date).filter(Boolean).sort();
         const cap = mine.find(x => x.caption)?.caption || '';
         const named = generic(pj.name);
         const last = mine[mine.length - 1] || {};
         const notes = pj.notes || mine.filter(x => x.caption).map(x => (mine.length > 1 && x.date ? x.date.split('-').reverse().join('/') + ': ' : '') + x.caption).join('\n\n');
-        await save('projects', { ...pj, name: named ? nameFrom(cap, last.date || '', last.monthOnly) : pj.name, startDate: pj.startDate || dates[0] || '', endDate: pj.endDate || dates[dates.length - 1] || '', notes });
+        await save('projects', { ...pj, name: named ? nameFrom(cap, last.date || '', last.monthOnly) : pj.name, startDate: (named ? dates[0] : pj.startDate || dates[0]) || pj.startDate || '', endDate: (named ? dates[dates.length - 1] : pj.endDate || dates[dates.length - 1]) || pj.endDate || '', notes });
+        // os projetos repetidos do mesmo post: sem diário próprio, saem (com os registros de foto vazios)
+        for (const q of extra.get(pj) || []) {
+          const hasOwn = S.sessions.some(x => x.projectId === q.id) || S.photos.some(f => f.projectId === q.id && f.blob);
+          if (hasOwn) continue;
+          for (const f of S.photos.filter(f => f.projectId === q.id)) await removeRec('photos', f.id);
+          await removeRec('projects', q.id);
+        }
         const d = pj.endDate || dates[dates.length - 1]; if (d) for (const f of S.photos.filter(f => f.projectId === pj.id && !f.date)) await save('photos', { ...f, date: d });
         // fotos que faltam: o registro sem imagem recebe a foto do arquivo (mantém o mesmo id); as demais entram como novas
         if (noPhoto(pj)) {
           const empty = S.photos.filter(f => f.projectId === pj.id && !f.blob);
           let k = 0;
-          for (const x of mine) for (const en of x.imgs) {
+          for (const x of mine) for (const en of (L.only && x === L.post ? [L.only] : x.imgs)) {
             let b = null; try { b = await toImage(await entryBlob(en)); } catch { }
             if (!b) continue;
             const old = empty[k];
