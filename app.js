@@ -8,7 +8,7 @@ import { LANG, LANGS, LOCALE, setLang, langChosen, suggestLang, startTranslating
 import { createStock, ICON_SCAN } from './stock.js';
 import { createCatalog } from './catalog.js';
 import { createWriter } from './writer.js';
-const APP_VERSION = '0.28.0';
+const APP_VERSION = '0.29.0';
 
 /* ---------- utilidades ---------- */
 const $ = (s, r = document) => r.querySelector(s);
@@ -230,6 +230,7 @@ function vBiz(sub) {
 const SET_PAGES = {
   voce: () => `<form class="card" id="nameform"><h2>Seu nome</h2><p>Aparece na saudação da página inicial.</p>
       <div class="crow"><input id="u-name" name="name" value="${esc(S.meta.user?.name)}" placeholder="Seu nome" aria-label="Seu nome" style="flex:1 1 180px"><button class="btn primary">Salvar</button></div></form>
+    <div class="card"><h2>Sua marca</h2><p>Vai no topo e no rodapé das suas receitas autorais exportadas (PDF ou página).</p><button class="btn" data-act="wbrand">${prefs().brand?.name || prefs().brand?.logo ? '✎ Editar marca' : '+ Criar marca'}</button></div>
     <div class="card"><h2>Idioma</h2>${langChips()}${obsidianOn() ? `<p class="hint" translate="no">${{ pt: 'As notas do Obsidian continuam em português.', en: 'Obsidian notes stay in Portuguese.', es: 'Las notas de Obsidian siguen en portugués.', zh: 'Obsidian 笔记仍为葡萄牙语。', ru: 'Заметки Obsidian остаются на португальском.', ja: 'Obsidian のノートはポルトガル語のままです。' }[LANG]}</p>` : ''}</div>`,
   aparencia: () => `<div class="card"><h2>Página inicial</h2><p>Escolha os blocos e atalhos da página inicial.</p><button class="btn" data-act="homeedit">✎ Personalizar o início</button></div>
     <div class="card"><h2>Tema</h2><p>Automático segue a configuração do celular.</p>
@@ -471,7 +472,7 @@ function render() {
   else if ((m = h.match(/^rec-([a-z0-9]+)$/))) { sec = 'receitas'; html = vRecipe(m[1]); }
   else if ((m = h.match(/^ler-([a-z0-9]+)(?:-([a-z0-9]+))?$/))) { sec = 'receitas'; html = vReader(m[1], m[2]); }
   else if ((m = h.match(/^escrever-([a-z0-9]+)$/))) { sec = 'receitas'; html = writer.view(m[1]); }
-  else if ((m = h.match(/^seguir-([a-z0-9]+)(?:-([a-z0-9]+))?$/))) { sec = 'receitas'; html = writer.followView(m[1], m[2]); }
+  else if ((m = h.match(/^seguir-([a-z0-9]+)(?:-([a-z0-9]+))?$/))) { sec = 'receitas'; html = writer.followView(m[1], m[2]); sec = 'projetos'; }
   else if (h === 'etiquetas') { sec = tagFrom === 'recipes' ? 'receitas' : 'inspiracoes'; html = vTags(); }
   else if (h === 'categorias') { sec = catFrom === 'recipes' ? 'receitas' : 'inspiracoes'; html = vCats(); }
   else if ((m = h.match(/^ajustes(?:-([a-z]+))?$/))) { sec = 'ajustes'; html = vSettings(m[1]); }
@@ -1456,7 +1457,7 @@ const linkLabel = u => { try { return new URL(u).hostname.replace(/^www\./, '');
 const recipe = id => id ? S.recipes.find(r => r.id === id) : null;
 const pdfTitle = n => (n || 'Receita').replace(/\.pdf$/i, '').replace(/[_]+/g, ' ').replace(/\s+/g, ' ').trim() || 'Receita';
 const fmtSize = b => b > 1e6 ? `${(b / 1e6).toFixed(1).replace('.', ',')} MB` : `${Math.max(1, Math.round(b / 1e3))} KB`;
-const recipeChip = (r, p) => `<a class="rchip" href="${r.written && !recipeParts(r).length ? `#seguir-${r.id}${p ? '-' + p.id : ''}` : `#ler-${r.id}${p ? '-' + p.id : ''}`}">${r.thumb ? `<img src="${imgUrl(r, 'thumb')}" alt="">` : '<span class="rph"></span>'}<span><b>${esc(r.title || 'Receita')}</b><small>${p ? 'Ler com o contador' : 'Ler receita'}</small></span></a>`;
+const recipeChip = (r, p) => `<a class="rchip" href="${r.written && !recipeParts(r).length ? (p ? `#seguir-${r.id}-${p.id}` : `#rec-${r.id}`) : `#ler-${r.id}${p ? '-' + p.id : ''}`}">${r.thumb ? `<img src="${imgUrl(r, 'thumb')}" alt="">` : '<span class="rph"></span>'}<span><b>${esc(r.title || 'Receita')}</b><small>${p ? 'Ler com o contador' : 'Ler receita'}</small></span></a>`;
 // nomes de arquivo que não dizem nada (aí vale mais o título gravado dentro do PDF)
 const genericName = n => /^(document|documento|download|arquivo|file|scan|scanned|digitaliza\S*|untitled|sem t[ií]tulo|img|image|screenshot|captura\S*|pdf|receita|pattern|samsung notes?|notes?|nota)?[\s_\-.()\d]*$/i.test(n) || /^[a-f0-9\-]{12,}$/i.test(n);
 // o que o PDF traz e ainda não está na receita
@@ -1672,9 +1673,10 @@ function vRecipe(id) {
         ${link ? `<p><a class="extlink" href="${esc(link)}" target="_blank" rel="noopener" title="${esc(link)}">${esc(linkLabel(link))} ↗</a></p>` : ''}
         ${parts.some(pt => !pt.pdf) ? `<p class="hint">${np > 1 ? 'Algumas partes estão' : 'O PDF está'} no OneDrive. ${np > 1 ? 'Cada parte é baixada' : 'Ele é baixado'} quando você abrir.</p>` : ''}
       </div></div>
-    <div class="actions ractions">${W ? `${writer.hasText(r) ? `<a class="btn primary" href="#seguir-${id}">Seguir a receita</a>` : ''}<a class="btn${writer.hasText(r) ? '' : ' primary'}" href="#escrever-${id}">${icon('escrever')}<span>${writer.hasText(r) ? 'Editar o texto' : 'Começar a escrever'}</span></a>` : `<a class="btn primary" href="#ler-${id}">Ler receita</a>`}<button class="btn" data-act="rproj" data-id="${id}">Começar projeto com esta receita</button></div>
+    <div class="actions ractions">${W ? `<a class="btn${writer.hasText(r) ? '' : ' primary'}" href="#escrever-${id}">${icon('escrever')}<span>${writer.hasText(r) ? 'Editar o texto' : 'Começar a escrever'}</span></a>` : `<a class="btn primary" href="#ler-${id}">Ler receita</a>`}<button class="btn${W && writer.hasText(r) ? ' primary' : ''}" data-act="rproj" data-id="${id}">Começar projeto com esta receita</button></div>
+    ${W && writer.hasText(r) ? '<p class="hint">Para seguir a receita carreira por carreira, com o contador, comece um projeto com ela.</p>' : ''}
     ${np > 1 ? partsCard(r) : ''}
-    ${projs.length ? `<div class="card"><h2>Projetos com esta receita</h2>${projs.map(p => `<div class="rprow"><a href="#p-${p.id}">${esc(p.name)}</a><span class="pill ${p.status}">${STATUS[p.status] || ''}</span>${W ? `<a class="btn small" href="#seguir-${id}-${p.id}">Seguir com o contador</a>` : `<a class="btn small" href="#ler-${id}-${p.id}">Ler com o contador</a>`}</div>`).join('')}</div>` : ''}
+    ${projs.length ? `<div class="card"><h2>Projetos com esta receita</h2>${projs.map(p => `<div class="rprow"><a href="#p-${p.id}">${esc(p.name)}</a><span class="pill ${p.status}">${STATUS[p.status] || ''}</span>${W ? `<a class="btn small" href="#seguir-${id}-${p.id}">Seguir no projeto</a>` : `<a class="btn small" href="#ler-${id}-${p.id}">Ler com o contador</a>`}</div>`).join('')}</div>` : ''}
     ${W && writer.hasText(r) ? `<div class="card wcard" data-id="${id}"><div class="sechead"><h2>Visualização</h2><span class="wctools"><button class="chip small" data-act="wlook">Aparência</button><button class="chip small" data-act="wexport" data-id="${id}">Exportar</button><a class="chip small" href="#escrever-${id}">✎ Editar</a></span></div>${writer.textHtml(r)}<p class="hint wtap">Toque no texto para editar.</p></div>` : ''}
     ${W ? writer.photosCard(r) : ''}
     ${W ? writer.testsCard(r) : ''}
@@ -1804,7 +1806,7 @@ function rdState(rid, p) {
 }
 function vReader(rid, pid) {
   const r = recipe(rid);
-  if (r && r.written && !recipeParts(r).length) { setTimeout(() => location.replace(`#seguir-${rid}${pid ? '-' + pid : ''}`)); return ''; }
+  if (r && r.written && !recipeParts(r).length) { setTimeout(() => location.replace(pid ? `#seguir-${rid}-${pid}` : `#rec-${rid}`)); return ''; }
   if (!r) return `<section class="band empty"><h2>Receita não encontrada</h2><a class="btn" href="#receitas">Voltar</a></section>`;
   const p = readerProject(rid, pid), parts = recipeParts(r), st = rdState(rid, p);
   const cur = parts.find(pt => pt.id === (RD_PART || st.part)) || parts[0];

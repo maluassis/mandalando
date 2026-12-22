@@ -401,6 +401,30 @@ export function createWriter(api) {
     document.getElementById('dlg').addEventListener('close', () => render(), { once: true });
   }
 
+  /* ---------- sua marca (receitas autorais exportadas) ---------- */
+  const brand = () => prefs().brand || {};
+  const hasBrand = () => !!(brand().name || brand().logo);
+  function brandDlg(after) {
+    const b = brand();
+    openDlg(`<form class="dform"><h2>Sua marca</h2><p class="hint">Aparece no topo e no rodapé das suas receitas autorais exportadas.</p>
+      <label class="f">Nome ou marca<input name="name" translate="no" value="${esc(b.name ?? S.meta.user?.name ?? '')}" placeholder="Ex.: Mandalas da Amanda"></label>
+      <label class="f">Contato (Instagram, site, e-mail)<input name="handle" translate="no" value="${esc(b.handle || '')}" placeholder="Ex.: @mandalasdaamanda"></label>
+      <label class="f">Aviso no rodapé<textarea name="note" rows="2">${esc(b.note ?? tr('Receita autoral. Uso pessoal: não reproduza nem venda esta receita sem autorização.'))}</textarea></label>
+      <div class="f"><span>Logo</span><div class="crow"><img id="br-logo" src="${b.logo || ''}" alt="" style="width:64px;height:64px;object-fit:contain;border-radius:10px;background:var(--bg)${b.logo ? '' : ';display:none'}">
+        <label class="btn small upl">${b.logo ? 'Trocar' : 'Escolher imagem'}<input type="file" accept="image/*" id="br-file"></label>${b.logo ? '<button type="button" class="btn small ghost" id="br-del">Tirar logo</button>' : ''}</div></div>
+      <div class="actions end"><button type="button" class="btn ghost" data-close>Cancelar</button><button class="btn primary">Salvar</button></div></form>`,
+      async fd => { await setPref('brand', { name: fd.get('name').trim(), handle: fd.get('handle').trim(), note: fd.get('note').trim(), logo: logo || '' }); toast('Marca salva'); setTimeout(() => after ? after() : render()); });
+    let logo = b.logo || '';
+    $('#br-file').onchange = async e => { const f = e.target.files[0]; if (!f) return; logo = await logoUrl(f); const im = $('#br-logo'); im.src = logo; im.style.display = ''; };
+    const del = $('#br-del'); if (del) del.onclick = () => { logo = ''; $('#br-logo').style.display = 'none'; del.remove(); };
+  }
+  // logo pequeno em PNG (mantém fundo transparente)
+  async function logoUrl(file) {
+    const img = await createImageBitmap(file), k = Math.min(1, 320 / Math.max(img.width, img.height));
+    const c = document.createElement('canvas'); c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
+    c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); return c.toDataURL('image/png');
+  }
+
   /* ---------- exportar (página ou PDF, com ou sem fotos) ---------- */
   function exportDlg(rid) {
     const r = recipe(rid); if (!r) return;
@@ -414,12 +438,14 @@ export function createWriter(api) {
       ${/^\s*🎨/m.test(r.text || '') ? '<label class="ck"><input type="checkbox" name="ct" checked> Tabela de cores</label>' : ''}
       <label class="ck"><input type="checkbox" name="nt" ${r.note ? 'checked' : 'disabled'}> Notas</label>
       <label class="ck"><input type="checkbox" name="ts" ${hasT ? 'checked' : 'disabled'}> Diário de testes</label>
+      ${r.mine ? `<div class="crow"><label class="ck" style="flex:1"><input type="checkbox" name="br" ${hasBrand() ? 'checked' : 'disabled'}> <span>Minha marca</span>${hasBrand() ? ` <small translate="no">(${esc(brand().name || '')})</small>` : ''}</label><button type="button" class="btn small" id="ex-brand">${hasBrand() ? 'Editar' : 'Criar marca'}</button></div>` : ''}
       <p class="hint">Sai no estilo, nas cores e na letra escolhidos em Aparência.</p>${r.mine ? '' : '<p class="hint">Como a receita é de outra pessoa, o crédito e o link vão junto.</p>'}
       <div class="actions end"><button type="button" class="btn ghost" data-close>Cancelar</button><button class="btn primary">Exportar</button></div></form>`,
       async fd => {
-        const o = { ph: !!fd.get('ph'), gl: !!fd.get('gl'), nt: !!fd.get('nt'), ts: !!fd.get('ts'), ct: !!fd.get('ct') };
+        const o = { ph: !!fd.get('ph'), gl: !!fd.get('gl'), nt: !!fd.get('nt'), ts: !!fd.get('ts'), ct: !!fd.get('ct'), br: !!fd.get('br') && r.mine && hasBrand() };
         if (fd.get('fmt') === 'pdf') makePdf(rid, o); else await shareExport(rid, o);
       });
+    const eb = $('#ex-brand'); if (eb) eb.onclick = () => brandDlg(() => exportDlg(rid));
   }
   const b2d = b => new Promise(ok => { const f = new FileReader(); f.onload = () => ok(f.result); f.readAsDataURL(b); });
   async function buildExport(rid, o) {
@@ -431,7 +457,9 @@ export function createWriter(api) {
     const body = WR.render(r, { esc, ...L, nota: notation(), glossary: o.gl, colors: o.ct, photos: o.ph ? photoMap(r, ph => urls[ph.id]) : {}, timeHref: t => timeHref(safeUrl(r.link) || '', t) });
     const font = await WR.fontCss(L.font);
     const link = safeUrl(r.link);
-    const credit = r.mine ? `${T('Criação de')} ${esc(r.author || S.meta.user?.name || '')}` : [r.author && `${T('Receita de')} ${esc(r.author)}`, r.source && esc(r.source), link && `<a href="${esc(link)}">${esc(link)}</a>`].filter(Boolean).join(' · ');
+    const B = o.br ? brand() : null;
+    const who = (B?.name || r.author || S.meta.user?.name || '').trim();
+    const credit = r.mine ? (who ? `${T('Criação de')} ${esc(who)}` : '') : [r.author && `${T('Receita de')} ${esc(r.author)}`, r.source && esc(r.source), link && `<a href="${esc(link)}">${esc(link)}</a>`].filter(Boolean).join(' · ');
     let tests = '';
     if (o.ts && r.tests?.length) {
       const rows = [];
@@ -447,15 +475,22 @@ h1{font-size:28px;margin:0 0 4px}.cr{color:var(--muted);margin:0 0 16px}.cr a{co
 .nt{background:var(--card);border-radius:14px;padding:10px 14px;margin:0 0 14px;white-space:pre-wrap}
 h2{font-size:19px;margin:22px 0 8px}.ts{display:flex;gap:10px;padding:8px 0;border-top:1px solid var(--line)}.ts img{width:90px;height:90px;object-fit:cover;border-radius:10px}.ts p{margin:2px 0 0}.ts small{color:var(--muted)}
 .made{color:var(--muted);font-size:13px;text-align:center;margin-top:30px}
+.brand{display:flex;align-items:center;gap:12px;padding:0 0 14px;margin:0 0 16px;border-bottom:2px solid var(--line)}
+.brand img{width:56px;height:56px;object-fit:contain}
+.brand div{display:flex;flex-direction:column}.brand b{font-size:18px;color:var(--link)}.brand span{color:var(--muted);font-size:14px}
+.bfoot{display:flex;align-items:center;gap:12px;margin-top:28px;padding-top:14px;border-top:2px solid var(--line);font-size:13px;color:var(--muted)}
+.bfoot img{width:40px;height:40px;object-fit:contain}.bfoot b{color:var(--ink)}.bfoot p{margin:3px 0 0}
 .pdf{position:fixed;right:16px;bottom:16px;border:0;border-radius:999px;padding:12px 18px;font:700 15px system-ui;background:var(--ink);color:var(--bg);box-shadow:0 4px 14px rgb(0 0 0/.25);cursor:pointer}
 ${WR.CSS}
 .wr .wph{width:110px;height:110px;cursor:default}
 @media print{.pdf{display:none}body{background:#fff}.rd,.wgl,.wpart{break-inside:avoid;-webkit-print-color-adjust:exact;print-color-adjust:exact}@page{margin:14mm}}
 </style></head><body><main>
+${B ? `<header class="brand">${B.logo ? `<img src="${B.logo}" alt="">` : ''}<div>${B.name ? `<b translate="no">${esc(B.name)}</b>` : ''}${B.handle ? `<span translate="no">${esc(B.handle)}</span>` : ''}</div></header>` : ''}
 <h1>${esc(r.title || 'Receita')}</h1>${credit ? `<p class="cr">${credit}</p>` : ''}
 ${o.nt && r.note ? `<div class="nt">${esc(r.note)}</div>` : ''}
 ${body}
 ${tests}
+${B ? `<footer class="bfoot">${B.logo ? `<img src="${B.logo}" alt="">` : ''}<div><b>© ${new Date().getFullYear()} ${esc(B.name || '')}</b>${B.handle ? ` · ${esc(B.handle)}` : ''}${B.note ? `<p>${esc(B.note)}</p>` : ''}</div></footer>` : ''}
 <p class="made">${r.mine ? '' : esc(T('Anotações pessoais. Para compartilhar, indique a receita original.')) + '<br>'}${esc(T('Feito com Mandalando'))}</p>
 </main>
 ${o.forPdf ? '' : `<button class="pdf" onclick="print()">${esc(T('Salvar como PDF'))}</button>`}
@@ -482,14 +517,16 @@ ${o.forPdf ? '' : `<button class="pdf" onclick="print()">${esc(T('Salvar como PD
       await Promise.race([Promise.all([...doc.images].map(im => { im.loading = 'eager'; return im.complete ? 0 : new Promise(ok => { im.onload = im.onerror = ok; }); })), new Promise(ok => setTimeout(ok, 8000))]);
       const body = doc.body, fullH = Math.ceil(doc.documentElement.scrollHeight);
       frame.style.height = fullH + 'px';
-      const scale = 2, pageH = Math.floor(W * 297 / 210);
+      const scale = 2, pageH = Math.floor(W * 297 / 210) - 34; // sobra embaixo para o rodapé
       const canvas = await window.html2canvas(body, { scale, width: W, windowWidth: W, height: fullH, backgroundColor: getComputedStyle(body).backgroundColor || '#fff', useCORS: true, logging: false });
       // onde cortar: nunca no meio de uma carreira, foto ou bloco
       const blocks = [...doc.querySelectorAll('.rd,.wpart,.wgl,.wline,.wcolor,.ts,.wphgal img,h1,h2,.cr,.nt,.made')].map(el => { const b = el.getBoundingClientRect(); return [b.top, b.bottom]; });
       const cuts = []; let y = 0;
-      while (y < fullH - 4) {
-        let end = Math.min(y + pageH, fullH);
-        if (end < fullH) { const cross = blocks.filter(([t, b]) => t < end && b > end && t > y + 80); if (cross.length) end = Math.min(...cross.map(([t]) => t)) - 4; }
+      // o espaço vazio depois do último bloco não vira folha
+      const lastH = Math.min(fullH, Math.max(0, ...blocks.map(([, b]) => b)) + 24);
+      while (y < lastH - 4) {
+        let end = Math.min(y + pageH, lastH);
+        if (end < lastH) { const cross = blocks.filter(([t, b]) => t < end && b > end && t > y + 80); if (cross.length) end = Math.min(...cross.map(([t]) => t)) - 4; }
         cuts.push([y, end]); y = end;
       }
       const { jsPDF } = window.jspdf, pdf = new jsPDF({ unit: 'pt', format: 'a4', compress: true });
@@ -502,7 +539,16 @@ ${o.forPdf ? '' : `<button class="pdf" onclick="print()">${esc(T('Salvar como PD
         if (bg) { pdf.setFillColor(bg); pdf.rect(0, 0, PW, pdf.internal.pageSize.getHeight(), 'F'); }
         pdf.addImage(pc.toDataURL('image/jpeg', .88), 'JPEG', 0, 0, PW, (b - a) * k);
       });
-      pdf.setProperties({ title: r.title || 'Receita', creator: 'Mandalando' });
+      // rodapé de cada folha: marca e número da página (só com letras que a fonte do PDF conhece)
+      const B = o.br ? brand() : null, foot = B ? [B.name, B.handle].filter(Boolean).join(' · ') : '';
+      const okText = t => /^[\x20-\xff]*$/.test(t);
+      if (cuts.length > 1 || foot) for (let n = 0; n < cuts.length; n++) {
+        pdf.setPage(n + 1); pdf.setFontSize(8); pdf.setTextColor(140);
+        const PH = pdf.internal.pageSize.getHeight();
+        if (foot && okText(foot)) pdf.text(`© ${new Date().getFullYear()} ${foot}`, 28, PH - 14);
+        if (cuts.length > 1) pdf.text(`${n + 1}/${cuts.length}`, PW - 28, PH - 14, { align: 'right' });
+      }
+      pdf.setProperties({ title: r.title || 'Receita', creator: 'Mandalando', ...(B?.name ? { author: B.name } : {}) });
       const file = new File([pdf.output('blob')], fname(r).replace(/\.html$/, '.pdf'), { type: 'application/pdf' });
       pdfReady(file);
     } catch (e) { console.error(e); toast('Não consegui montar o PDF. Tente “Página” e salve pela impressão.'); }
@@ -612,6 +658,9 @@ ${o.forPdf ? '' : `<button class="pdf" onclick="print()">${esc(T('Salvar como PD
     if (!r) return `<section class="band empty"><h2>Receita não encontrada</h2><a class="btn" href="#receitas">Voltar</a></section>`;
     lastId = rid;
     const p = readerProject(rid, pid), rows = rowsOf(r), n = rows.length, cur = Math.min(posOf(r, p), n);
+    // seguir é coisa de projeto: sem projeto, convida a começar um
+    if (!p) return `<section class="band empty"><h2>Seguir a receita</h2><p>O modo seguir acompanha um projeto: as carreiras vão junto com o contador, o tempo e as fotos dele.</p>
+      <div class="actions"><button class="btn primary" data-act="rproj" data-id="${rid}">Começar projeto com esta receita</button><a class="btn" href="#rec-${rid}">Voltar para a receita</a></div></section>`;
     const others = S.projects.filter(x => x.recipeId === rid && (x.status !== 'finalizado' || x.id === p?.id));
     const who = p ? others.length > 1 ? `<select class="rcsel" id="wfproj" data-rid="${rid}" aria-label="Projeto">${others.map(x => `<option value="${x.id}" ${x.id === p.id ? 'selected' : ''}>${esc(x.name)}</option>`).join('')}</select>` : `<small translate="no">${esc(p.name)}</small>` : '<small>Sem projeto</small>';
     return `<section class="band wfollow" style="--wfs:${prefs().wfs || 1}">
@@ -635,7 +684,7 @@ ${o.forPdf ? '' : `<button class="pdf" onclick="print()">${esc(T('Salvar como PD
     </section>`;
   }
   function followMount(rid, pid) {
-    const r = recipe(rid); if (!r) return;
+    const r = recipe(rid); if (!r || !readerProject(rid, pid)) return;
     follow = { rid, pid: pid || '', wakeBefore: wake.on() };
     if (!follow.wakeBefore) wake.set(true);
     setTimeout(() => $('.frow.cur')?.scrollIntoView({ block: 'center' }), 60);
@@ -731,6 +780,7 @@ ${o.forPdf ? '' : `<button class="pdf" onclick="print()">${esc(T('Salvar como PD
     acts: {
       wnew: () => create(),
       wlook: () => lookDlg(),
+      wbrand: () => brandDlg(),
       wphedit: el => photoEdit(el.dataset.id, el.dataset.p),
       wexport: el => exportDlg(el.dataset.id),
       wphdel: async el => { if (!await ask('Tirar esta foto da receita?', 'Tirar')) return; const r = recipe(el.dataset.id); const unc = r.coverPhoto === el.dataset.p ? { thumb: r.pdfThumb || null, coverCustom: false, coverPhoto: null, pdfThumb: null } : {}; await save('recipes', { ...r, ...unc, photos: (r.photos || []).filter(p => p.id !== el.dataset.p) }); render(); },
