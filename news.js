@@ -1,0 +1,57 @@
+// Novidades de cada versão, da mais nova para a mais antiga. Ao lançar uma versão, acrescente uma entrada no topo.
+export const NEWS = [
+  { v: '0.15.0', d: '2026-12-22', items: [
+    'Novidades da versão: aparecem uma vez depois de cada atualização e ficam em Ajustes → Sobre.',
+    'Ao abrir uma categoria, aparece quantas receitas ou ideias ela tem. Com busca ou etiqueta, mostra quantas sobraram (ex.: “2 de 12 receitas”).',
+  ] },
+  { v: '0.14.1', d: '2026-12-22', items: [
+    'Compartilhar várias notas do Samsung Notes de uma vez: todos os PDFs entram, mesmo sem “.pdf” no nome.',
+    'Compartilhar várias fotos de uma vez cria uma ideia para cada foto.',
+    'O app avisa quando recebe algo que não consegue usar, como um arquivo .zip.',
+  ] },
+  { v: '0.14.0', d: '2026-12-22', items: [
+    'Marca-texto no leitor de receitas, com 5 cores.',
+    'Anotações: toque num trecho marcado para escrever. A página da receita lista as anotações, com o botão Ver.',
+  ] },
+  { v: '0.13.5', d: '2026-12-22', items: [
+    'Régua de leitura com cor, altura e a opção de escurecer o resto da página (Ajustes → Contador e leitor).',
+  ] },
+  { v: '0.13.3', d: '2026-12-22', items: [
+    'O botão Contador abre o projeto em andamento. Sem projeto, abre um contador livre, que pode virar projeto depois.',
+  ] },
+  { v: '0.13.2', d: '2026-12-22', items: [
+    'Tamanho das letras: pequena, normal, grande ou maior (Ajustes → Aparência).',
+  ] },
+  { v: '0.13.1', d: '2026-12-22', items: [
+    'Editar o mesmo projeto em dois aparelhos: agora vale sempre a edição mais recente.',
+  ] },
+  { v: '0.13.0', d: '2026-12-22', items: [
+    'Ajustes organizados por assunto.',
+    'Tema claro, escuro ou automático.',
+    'Criar minha paleta: escolha 4 cores ou pegue as cores de uma foto.',
+    'Leitor de receitas no modo escuro e vibração ao contar.',
+    '“+ Várias fotos” nas Ideias.',
+    'Categorias em ordem alfabética.',
+  ] },
+  { v: '0.12.0', d: '2026-12-21', items: [
+    'Organizar etiquetas: corrigir, juntar e apagar.',
+    'Mudar as etiquetas de várias ideias ou receitas de uma vez.',
+  ] },
+  { v: '0.11.0', d: '2026-12-21', items: [
+    'Página para organizar categorias, com capas e desenhos.',
+    'Receitas recentes na página inicial.',
+    'Importar vários PDFs como partes de uma receita só.',
+  ] },
+  { v: '0.10.0', d: '2026-12-21', items: [
+    'Receitas em partes: vários PDFs numa receita, com o leitor passando de uma parte para a outra.',
+  ] },
+  { v: '0.9.0', d: '2026-12-21', items: [
+    'Receitas em PDF, com leitor, régua e contador.',
+    'Selecionar vários itens de uma vez.',
+    'Receber PDFs pelo Compartilhar do Android.',
+  ] },
+  { v: '0.8.0', d: '2026-12-21', items: ['Ideias organizadas por categoria, com sugestão de etiquetas.'] },
+  { v: '0.7.0', d: '2026-12-21', items: ['Sincronização com o OneDrive e o Obsidian.'] },
+];
+const num = v => v.split('.').map(Number);
+export const newer = (a, b) => { const x = num(a), y = num(b); for (let i = 0; i < 3; i++) { if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0); } return false; };

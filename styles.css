@@ -340,6 +340,7 @@ h1{letter-spacing:-.01em}
 .catcard small{color:var(--muted);font-weight:700}
 .cathead{display:flex;align-items:center;gap:12px;margin-bottom:12px;flex-wrap:wrap}
 .cathead h2{margin:0}
+.cathead .ccount{display:block;font:700 calc(14px*var(--fs,1))/1.3 Nunito,system-ui,sans-serif;color:var(--muted);margin-top:2px}
 .catrows{display:grid;gap:8px;margin:12px 0}
 .catrow{display:flex;gap:8px;align-items:center}
 .catrow input{flex:1 1 auto;min-width:0}
@@ -520,3 +521,9 @@ a.chip{display:inline-flex;align-items:center;text-decoration:none;color:var(--i
 .reader.rddark .rdroot{background:#111}
 .reader.rddark .rd-page canvas{filter:invert(.9) hue-rotate(180deg)}
 .icon-btn[aria-pressed=true]{background:var(--acc);color:var(--acc-ink)}
+
+/* novidades */
+.news h3{margin:12px 0 4px;font-size:calc(17px*var(--fs,1))}.news h3 small{font-weight:600;color:var(--muted);font-size:.8em;margin-left:6px}
+.news ul{margin:0;padding-left:20px}.news li{margin:3px 0}
+.newsmore{margin-top:12px}.newsmore summary{cursor:pointer;font-weight:800;color:var(--link)}
+#dlg .news:first-of-type h3{margin-top:4px}

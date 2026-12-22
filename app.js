@@ -3,7 +3,8 @@ import { createSync } from './sync.js';
 import { pdfInfo, openReader } from './reader.js';
 import { recipeParts, pdfKey } from './md.js';
 import { illusSvg, ILLUS_KEYS } from './illus.js';
-const APP_VERSION = '0.14.1';
+import { NEWS, newer } from './news.js';
+const APP_VERSION = '0.15.0';
 
 /* ---------- utilidades ---------- */
 const $ = (s, r = document) => r.querySelector(s);
@@ -163,6 +164,21 @@ function vSettings(sub) {
   return `<header class="sethead band"><div><a class="chip onink" href="#ajustes">‹ Ajustes</a><h1 style="margin-top:10px">${cat[1]}</h1></div>${mandalaSvg('spin')}</header>
     <section class="band set">${SET_PAGES[sub]()}</section>`;
 }
+const fmtNewsDate = d => new Date(d + 'T12:00').toLocaleDateString('pt-BR', { day: 'numeric', month: 'long', year: 'numeric' });
+const newsHtml = list => list.map(n => `<div class="news"><h3>Versão ${n.v} <small>${fmtNewsDate(n.d)}</small></h3><ul>${n.items.map(i => `<li>${esc(i)}</li>`).join('')}</ul></div>`).join('');
+// depois de uma atualização, mostra uma vez o que mudou desde a última versão vista neste aparelho
+async function showNews() {
+  const seen = S.meta.seen?.v;
+  await setMeta('seen', { v: APP_VERSION });
+  let list;
+  if (seen) list = NEWS.filter(n => newer(n.v, seen) && !newer(n.v, APP_VERSION));
+  else if (S.projects.length || S.recipes.length || S.insp.length) list = NEWS.filter(n => n.v === APP_VERSION); // já usava o app antes das novidades existirem
+  else return; // instalação nova: nada a anunciar
+  if (!list?.length || dlg.open) return;
+  openDlg(`<form class="dform"><h2>O que há de novo</h2>${newsHtml(list.slice(0, 4))}
+    ${list.length > 4 ? `<p class="hint">E mais ${list.length - 4} ${list.length - 4 === 1 ? 'versão' : 'versões'} em Ajustes → Sobre.</p>` : '<p class="hint">Esta lista fica em Ajustes → Sobre.</p>'}
+    <div class="actions end"><button class="btn primary">Legal!</button></div></form>`, () => {});
+}
 const SET_PAGES = {
   voce: () => `<form class="card" id="nameform"><h2>Seu nome</h2><p>Aparece na saudação da página inicial.</p>
       <div class="crow"><input id="u-name" name="name" value="${esc(S.meta.user?.name)}" placeholder="Seu nome" aria-label="Seu nome" style="flex:1 1 180px"><button class="btn primary">Salvar</button></div></form>
@@ -201,6 +217,8 @@ const SET_PAGES = {
     const standalone = matchMedia('(display-mode: standalone)').matches;
     return `<div class="card"><h2>Instalar no celular</h2>
       ${standalone ? '<p>O app já está instalado neste aparelho.</p>' : installEvt ? '<p>Instale para abrir pela tela inicial, funcionar sem internet e receber pins compartilhados.</p><button class="btn primary" data-act="install">Instalar app</button>' : '<p>No Chrome do Android: toque no menu ⋮ e depois em “Instalar app” ou “Adicionar à tela inicial”.</p>'}</div>
+      <div class="card"><h2>Novidades</h2>${newsHtml(NEWS.slice(0, 3))}
+        ${NEWS.length > 3 ? `<details class="newsmore"><summary>Ver as versões anteriores</summary>${newsHtml(NEWS.slice(3))}</details>` : ''}</div>
       <div class="card"><h2>Mandalando: Crochê Track</h2><p>Versão ${APP_VERSION}</p></div>`;
   },
 };
@@ -769,7 +787,7 @@ function vCollection(k) {
   const tags = [...new Set(items.filter(i => inCat(i, cat)).flatMap(i => i.tags || []))].sort();
   if (V.tag && !tags.includes(V.tag)) V.tag = '';
   return `${C.head()}<section class="band">
-    <div class="cathead"><button class="chip" data-act="ccat" data-k="${k}" data-c="__grid">‹ Categorias</button><h2>${esc(V.cat === null ? 'Busca' : cat === '*' ? `Todas as ${C.many}` : catLabel(cat))}</h2>
+    <div class="cathead"><button class="chip" data-act="ccat" data-k="${k}" data-c="__grid">‹ Categorias</button><h2>${esc(V.cat === null ? 'Busca' : cat === '*' ? `Todas as ${C.many}` : catLabel(cat))} <small class="ccount" id="ccount">${collCount(k)}</small></h2>
       <button class="btn small ${V.sel ? 'primary' : 'ghost'} selbtn" data-act="csel" data-k="${k}">${V.sel ? 'Concluir' : 'Selecionar'}</button></div>
     ${search}
     ${tags.length ? `<div class="chips scroll" style="margin-top:12px"><button class="chip" data-act="ctag" data-k="${k}" data-t="" aria-pressed="${!V.tag}">Todas</button>${tags.map(t => `<button class="chip" data-act="ctag" data-k="${k}" data-t="${esc(t)}" aria-pressed="${t === V.tag}">${esc(t)}</button>`).join('')}<button class="chip ghost" data-act="itags" data-k="${k}" aria-label="Organizar etiquetas">✎ Editar</button></div>` : ''}
@@ -781,6 +799,13 @@ function collList(k) {
   const C = COL[k], V = VS[k], q = V.q.toLowerCase();
   return C.items().filter(i => inCat(i, V.q && V.cat === null ? '*' : (V.cat ?? '*')) && (!V.tag || (i.tags || []).includes(V.tag)) && (!q || C.text(i).toLowerCase().includes(q)))
     .sort((a, b) => b.createdAt - a.createdAt);
+}
+// "12 receitas" ou, com busca/etiqueta, "3 de 12 receitas"
+function collCount(k) {
+  const C = COL[k], V = VS[k], cat = V.q && V.cat === null ? '*' : (V.cat ?? '*');
+  const total = C.items().filter(i => inCat(i, cat)).length, shown = collList(k).length;
+  const word = n => `${n === 1 ? C.one : C.many}`;
+  return shown === total ? `${total} ${word(total)}` : `${shown} de ${total} ${word(total)}`;
 }
 function collCards(k) {
   const C = COL[k], V = VS[k], list = collList(k);
@@ -795,6 +820,7 @@ const selBar = k => { const n = VS[k].sel.size; return `<div class="selbar" id="
 function refreshList(k) {
   if (lastHash !== COL[k].route) return;
   const l = $('#clist'); if (l) l.innerHTML = collCards(k); else render();
+  const cc = $('#ccount'); if (cc) cc.textContent = collCount(k);
   const sb = $('#selbar'); if (sb && VS[k].sel) sb.outerHTML = selBar(k);
 }
 // etiquetas já usadas: toque para adicionar (as mais usadas primeiro)
@@ -2087,8 +2113,10 @@ showSplash();
   await fixDupParts().catch(() => {});
   await sync.handleRedirect();
   render();
+  const sharing = new URLSearchParams(location.search).has('compartilhado');
   handleShare();
   sync.start();
+  if (!sharing) setTimeout(() => showNews().catch(() => {}), 900);
   if ('serviceWorker' in navigator) {
     // quando uma versão nova do app assume, recarrega uma vez para já usar o código novo
     const hadController = !!navigator.serviceWorker.controller;
