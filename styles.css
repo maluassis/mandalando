@@ -677,3 +677,29 @@ a.chip{display:inline-flex;align-items:center;text-decoration:none;color:var(--i
 #homeBtn svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.1;stroke-linejoin:round}
 body.reading #homeBtn{display:none}
 .addbtn{width:38px;padding:0;justify-content:center}
+
+/* catálogo e portfólio */
+.catbtn{grid-column:1/-1;justify-self:start;margin-top:4px}
+.catb .card{margin-bottom:14px}
+.catlist{list-style:none;margin:6px 0 0;padding:0;display:grid;gap:6px}
+.catlist li{display:flex;align-items:center;gap:8px;border:1px solid var(--line);border-radius:14px;padding:6px 8px;background:var(--card)}
+.catlist li.on{border-color:color-mix(in srgb,var(--acc) 60%,var(--line));background:color-mix(in srgb,var(--acc) 8%,var(--card))}
+.catpick{flex:1;display:flex;align-items:center;gap:10px;min-width:0;cursor:pointer}
+.catpick input{width:20px;height:20px;flex:none;accent-color:var(--acc)}
+.catpick img,.catph{width:46px;height:46px;border-radius:10px;object-fit:cover;flex:none;background:color-mix(in srgb,var(--acc) 18%,var(--card))}
+.catpick>span{display:flex;flex-direction:column;min-width:0}.catpick b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.catpick small{color:var(--muted)}
+.catshow{display:flex;flex-wrap:wrap;gap:8px 16px;margin:6px 0 12px}
+.catshow .ck{display:flex;align-items:center;gap:8px;font-weight:700}
+.catshow input{width:19px;height:19px;accent-color:var(--acc)}
+.catfield{display:inline-flex;align-items:center;gap:2px}
+.catphotos{display:grid;grid-template-columns:repeat(auto-fill,minmax(76px,1fr));gap:8px;margin-top:6px}
+.catphotos label{position:relative;cursor:pointer}
+.catphotos img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:12px;display:block;opacity:.45;transition:opacity .15s}
+.catphotos input{position:absolute;top:6px;left:6px;width:20px;height:20px;accent-color:var(--acc)}
+.catphotos input:checked+img{opacity:1;box-shadow:0 0 0 3px var(--acc)}
+.catgo{position:sticky;bottom:10px;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(6px);padding:8px;border-radius:18px;flex-wrap:wrap}
+.catgo{background:color-mix(in srgb,var(--bg) 97%,transparent);box-shadow:0 -4px 16px rgb(0 0 0/.08);gap:8px;justify-content:flex-end}
+.catgo .btn{min-height:40px;padding:0 14px;font-size:calc(15px*var(--fs,1))}
+/* ☰ e casinha saem da frente ao rolar para baixo e voltam ao rolar para cima */
+#menuBtn,#homeBtn{transition:transform .25s ease,opacity .25s ease}
+body.navhide #menuBtn,body.navhide #homeBtn{transform:translateY(-130px);opacity:0;pointer-events:none}

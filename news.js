@@ -1,5 +1,9 @@
 // Novidades de cada versão, da mais nova para a mais antiga. Ao lançar uma versão, acrescente uma entrada no topo.
 export const NEWS = [
+  { v: '0.23.0', d: '2026-12-22', items: [
+    'Catálogo e portfólio: escolha projetos e o que entra (fotos, descrição, materiais, preço, campos seus) e compartilhe uma página ou salve em PDF. Fica em Projetos.',
+    'O ☰ e a casinha saem da frente quando você rola para baixo e voltam ao rolar para cima.',
+  ] },
   { v: '0.22.2', d: '2026-12-22', items: [
     'Personalizar o início: arraste pela alça para mudar a ordem e use − e + para tirar e pôr de volta.',
     'Casinha abaixo do menu em todas as páginas, para voltar ao início com um toque.',

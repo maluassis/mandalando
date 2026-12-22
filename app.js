@@ -6,7 +6,8 @@ import { illusSvg, ILLUS_KEYS } from './illus.js';
 import { NEWS, newer } from './news.js';
 import { LANG, LANGS, LOCALE, setLang, langChosen, suggestLang, startTranslating } from './i18n.js';
 import { createStock, ICON_SCAN } from './stock.js';
-const APP_VERSION = '0.22.2';
+import { createCatalog } from './catalog.js';
+const APP_VERSION = '0.23.0';
 
 /* ---------- utilidades ---------- */
 const $ = (s, r = document) => r.querySelector(s);
@@ -456,6 +457,7 @@ function render() {
   else if (h === 'contador') { sec = 'contador'; html = vFreeCounter(); }
   else if ((m = h.match(/^negocios(?:-(.+))?$/))) { sec = 'negocios'; html = vBiz(m[1]); }
   else if ((m = h.match(/^estoque(?:-([a-z0-9]+))?$/))) { sec = 'estoque'; html = stock.view(m[1]); }
+  else if (h === 'catalogo') { sec = 'projetos'; html = catalog.view(); }
   else if (h === 'inspiracoes') { sec = 'inspiracoes'; html = vCollection('insp'); }
   else if (h === 'receitas') { sec = 'receitas'; html = vCollection('recipes'); }
   else if ((m = h.match(/^rec-([a-z0-9]+)$/))) { sec = 'receitas'; html = vRecipe(m[1]); }
@@ -569,6 +571,7 @@ const ICONS = {
   nuvem: '<path d="M7 18.5h10a4 4 0 0 0 .6-7.95A5.5 5.5 0 0 0 7.1 9.6 4.5 4.5 0 0 0 7 18.5z"/>',
   ordem: '<path d="M8 4v16M4.5 7.5 8 4l3.5 3.5M16 20V4M12.5 16.5 16 20l3.5-3.5"/>',
   etiqueta: '<path d="M3.5 12.5 12 4h8v8l-8.5 8.5z"/><circle cx="16" cy="8" r="1.6"/>',
+  catalogo: '<path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3z"/><path d="M5 17a3 3 0 0 1 3-3h11"/><path d="M10 8h5"/>',
   lista: '<path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r="1.2"/><circle cx="4.5" cy="12" r="1.2"/><circle cx="4.5" cy="18" r="1.2"/>',
 };
 const icon = k => `<svg class="ico" viewBox="0 0 24 24" aria-hidden="true">${ICONS[k] || ''}</svg>`;
@@ -587,6 +590,13 @@ $('#menuShade')?.addEventListener('click', closeMenu);
 $('#nav')?.addEventListener('click', e => { if (e.target.closest('a')) closeMenu(); });
 document.addEventListener('keydown', e => { if (e.key === 'Escape') closeMenu(); });
 addEventListener('hashchange', closeMenu);
+let lastScroll = 0;
+addEventListener('scroll', () => {
+  const y = scrollY, d = y - lastScroll; lastScroll = y;
+  if (Math.abs(d) < 6) return;
+  document.body.classList.toggle('navhide', d > 0 && y > 140 && $('#nav').hidden);
+}, { passive: true });
+addEventListener('hashchange', () => document.body.classList.remove('navhide'));
 document.addEventListener('click', e => {
   for (const d of $$('details.pop[open]')) if (!d.contains(e.target) || e.target.closest('.popm button, .popm label')) d.open = false;
 }, true);
@@ -597,7 +607,7 @@ const HOME_BLOCKS = [['continuar', 'Continuar o projeto'], ['atalhos', 'Atalhos'
 // [id, nome, destino (#rota ou ação), mostrar só se]
 const SHORTS = [['novo', 'Novo projeto', '#novo'], ['contador', 'Contador', () => counterHref()], ['escanear', 'Escanear código', 'act:stscan'], ['estoque', 'Estoque', '#estoque'],
   ['projetos', 'Projetos', '#projetos'], ['ideia', 'Nova ideia', 'act:iadd'], ['inspiracoes', 'Ideias', '#inspiracoes'], ['receitas', 'Receitas', '#receitas'],
-  ['negocios', 'Negócios', '#negocios', () => !!BIZ], ['ajustes', 'Ajustes', '#ajustes']];
+  ['catalogo', 'Catálogo', '#catalogo'], ['negocios', 'Negócios', '#negocios', () => !!BIZ], ['ajustes', 'Ajustes', '#ajustes']];
 const SHORT_ICON = { ideia: 'inspiracoes' };
 function shortcut(k, n) {
   const x = SHORTS.find(s => s[0] === k), to = typeof x[2] === 'function' ? x[2]() : x[2], ic = icon(SHORT_ICON[k] || k);
@@ -680,6 +690,7 @@ function vHome() {
     return `<a class="pcard" href="#p-${p.id}">${coverHtml(p)}<div class="body"><h3>${esc(p.name)}</h3><div class="meta"><span class="pill ${p.status}">${STATUS[p.status] || ''}</span>${c.rows ? `<span>Carreira ${c.rows}</span>` : ''}${min ? `<span>${fmtMin(min)}</span>` : ''}</div></div></a>`;
   }).join('');
   return `<header class="hero band"><h1>Meus projetos</h1>${mandalaSvg('spin')}
+    ${S.projects.length ? `<a class="chip onink small catbtn" href="#catalogo">${icon('catalogo')}<span>Catálogo e portfólio</span></a>` : ''}
     <div class="stats"><div><b>${active.length}</b><span>em andamento</span></div><div><b>${fmtMin(minMonth)}</b><span>de crochê este mês</span></div><div><b>${doneYear}</b><span>finalizados em ${year}</span></div></div></header>
   ${timerBanner()}
   <section class="band">
@@ -2334,6 +2345,9 @@ const sync = createSync({ S, save, removeRec, setMeta, delMeta, toast, uid, toda
 const stock = createStock({ S, save, removeRec, esc, toast, toastUndo, openDlg, ask, go, render, uid, shrink, imgUrl, $, $$, dlg,
   colorOf: i => yarnColor({ color: i.color, brand: i.brand }), mandala: mandalaSvg, statusName: s => STATUS[s] || '' });
 Object.assign(ACT, stock.acts);
+const catalog = createCatalog({ S, save, setMeta, esc, toast, openDlg, ask, render, uid, imgUrl, $, $$, dlg, fmtMin, minutesOf, photosOf, coverOf, fmtDate, shrink, blobToDataUrl, LOCALE,
+  priceOf: p => bizPrefs().on ? bizCall('priceText', p) : '', mandala: mandalaSvg, statusName: s => STATUS[s] || '' });
+Object.assign(ACT, catalog.acts);
 
 /* ---------- remove os exemplos das primeiras versões ---------- */
 // Versões antigas criavam 1 projeto e 2 inspirações de exemplo. Apaga só esses itens, pelo nome exato.
