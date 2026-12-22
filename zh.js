@@ -649,9 +649,16 @@ const textos = {
   'Juntar projetos: “Juntar com outro projeto” na página do projeto traz fotos, diário e notas de outro projeto. Na importação do Instagram, dá para juntar várias publicações num projeto só e ver a grade com nomes ou só fotos (3 ou 4 por linha).': '合并作品：作品页的“与另一个作品合并”会把另一个作品的照片、日记和笔记合并进来。导入 Instagram 时可以把多条帖子合并为一个作品，网格可显示名称或只显示照片（每行 3 或 4 张）。',
   '▤ Cartões': '▤ 卡片',
   'Lista de projetos em grade: em “Ver:”, escolha Cartões ou grade só com fotos, 3 ou 4 por linha, com o nome em cima da foto. O app lembra a escolha.': '作品列表网格视图：在“查看：”中选择卡片，或每行 3 张、4 张的照片网格，名称显示在照片上。应用会记住你的选择。',
+  'Juntar…': '合并…',
+  'As fotos, os diários e as notas ficam todos num projeto só.': '照片、日记和笔记会合并到同一个作品里。',
+  'Qual projeto fica?': '保留哪个作品？',
+  'Projetos: toque em “Selecionar” na lista, marque vários e use “Juntar…” para deixar tudo num projeto só (você escolhe qual fica e o nome).': '作品：在列表中点“选择”，勾选多个后用“合并…”把它们合成一个作品（可选择保留哪个和名称）。',
 };
 
 const padroes = [
+  [/^(1) selecionado$/, '已选 $1 个'],
+  [/^(\d+) selecionados$/, '已选 $1 个'],
+  [/^Juntar (\d+) projetos$/, '合并 $1 个作品'],
   [/^Juntar (\d+) em 1 projeto$/, '将 $1 个合并为 1 个作品'],
   [/^Juntar “(.+)” em “(.+)”\?$/, '把“$1”合并到“$2”？'],
   [/^As fotos, o diário e as notas do projeto escolhido vêm para “(.+)”, e ele deixa de existir separado\.$/, '所选作品的照片、日记和笔记会移到“$1”，原作品不再单独存在。'],

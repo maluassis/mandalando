@@ -651,9 +651,16 @@ const textos = {
   'Juntar projetos: “Juntar com outro projeto” na página do projeto traz fotos, diário e notas de outro projeto. Na importação do Instagram, dá para juntar várias publicações num projeto só e ver a grade com nomes ou só fotos (3 ou 4 por linha).': 'Merge projects: “Merge with another project” on the project page brings in photos, diary and notes from another one. In the Instagram import you can merge several posts into one project and view the grid with names or photos only (3 or 4 per row).',
   '▤ Cartões': '▤ Cards',
   'Lista de projetos em grade: em “Ver:”, escolha Cartões ou grade só com fotos, 3 ou 4 por linha, com o nome em cima da foto. O app lembra a escolha.': 'Project list as a grid: under “View:”, pick Cards or a photo grid with 3 or 4 per row, with the name over the photo. The app remembers your choice.',
+  'Juntar…': 'Merge…',
+  'As fotos, os diários e as notas ficam todos num projeto só.': 'Photos, diaries and notes all go into a single project.',
+  'Qual projeto fica?': 'Which project stays?',
+  'Projetos: toque em “Selecionar” na lista, marque vários e use “Juntar…” para deixar tudo num projeto só (você escolhe qual fica e o nome).': 'Projects: tap “Select” in the list, tick several and use “Merge…” to put everything into one project (you choose which stays and the name).',
 };
 
 const padroes = [
+  [/^(1) selecionado$/, '$1 selected'],
+  [/^(\d+) selecionados$/, '$1 selected'],
+  [/^Juntar (\d+) projetos$/, 'Merge $1 projects'],
   [/^Juntar (\d+) em 1 projeto$/, 'Merge $1 into 1 project'],
   [/^Juntar “(.+)” em “(.+)”\?$/, 'Merge “$1” into “$2”?'],
   [/^As fotos, o diário e as notas do projeto escolhido vêm para “(.+)”, e ele deixa de existir separado\.$/, 'Photos, diary and notes from the chosen project move into “$1”, and it no longer exists separately.'],

@@ -650,9 +650,16 @@ const textos = {
   'Juntar projetos: “Juntar com outro projeto” na página do projeto traz fotos, diário e notas de outro projeto. Na importação do Instagram, dá para juntar várias publicações num projeto só e ver a grade com nomes ou só fotos (3 ou 4 por linha).': 'Unir proyectos: “Unir con otro proyecto” en la página del proyecto trae fotos, diario y notas de otro. En la importación de Instagram puedes unir varias publicaciones en un solo proyecto y ver la cuadrícula con nombres o solo fotos (3 o 4 por fila).',
   '▤ Cartões': '▤ Tarjetas',
   'Lista de projetos em grade: em “Ver:”, escolha Cartões ou grade só com fotos, 3 ou 4 por linha, com o nome em cima da foto. O app lembra a escolha.': 'Lista de proyectos en cuadrícula: en “Ver:”, elige Tarjetas o cuadrícula de fotos, 3 o 4 por fila, con el nombre sobre la foto. La app recuerda la elección.',
+  'Juntar…': 'Unir…',
+  'As fotos, os diários e as notas ficam todos num projeto só.': 'Las fotos, los diarios y las notas quedan en un solo proyecto.',
+  'Qual projeto fica?': '¿Qué proyecto queda?',
+  'Projetos: toque em “Selecionar” na lista, marque vários e use “Juntar…” para deixar tudo num projeto só (você escolhe qual fica e o nome).': 'Proyectos: toca “Seleccionar” en la lista, marca varios y usa “Unir…” para dejar todo en un solo proyecto (eliges cuál queda y el nombre).',
 };
 
 const padroes = [
+  [/^(1) selecionado$/, '$1 seleccionado'],
+  [/^(\d+) selecionados$/, '$1 seleccionados'],
+  [/^Juntar (\d+) projetos$/, 'Unir $1 proyectos'],
   [/^Juntar (\d+) em 1 projeto$/, 'Unir $1 en 1 proyecto'],
   [/^Juntar “(.+)” em “(.+)”\?$/, '¿Unir “$1” en “$2”?'],
   [/^As fotos, o diário e as notas do projeto escolhido vêm para “(.+)”, e ele deixa de existir separado\.$/, 'Las fotos, el diario y las notas del proyecto elegido pasan a “$1”, y deja de existir por separado.'],

@@ -649,9 +649,16 @@ const textos = {
   'Juntar projetos: “Juntar com outro projeto” na página do projeto traz fotos, diário e notas de outro projeto. Na importação do Instagram, dá para juntar várias publicações num projeto só e ver a grade com nomes ou só fotos (3 ou 4 por linha).': '作品をまとめる：作品ページの「別の作品とまとめる」で、別の作品の写真・日記・メモを移せます。Instagramの取り込みでは複数の投稿を1つの作品にまとめられ、グリッドは名前付きか写真のみ（1行3枚・4枚）で表示できます。',
   '▤ Cartões': '▤ カード',
   'Lista de projetos em grade: em “Ver:”, escolha Cartões ou grade só com fotos, 3 ou 4 por linha, com o nome em cima da foto. O app lembra a escolha.': '作品一覧をグリッドで：「表示：」でカード、または1行3枚・4枚の写真グリッド（名前は写真の上）を選べます。選んだ表示は保存されます。',
+  'Juntar…': 'まとめる…',
+  'As fotos, os diários e as notas ficam todos num projeto só.': '写真・日記・メモがすべて1つの作品にまとまります。',
+  'Qual projeto fica?': 'どの作品を残しますか？',
+  'Projetos: toque em “Selecionar” na lista, marque vários e use “Juntar…” para deixar tudo num projeto só (você escolhe qual fica e o nome).': '作品：一覧で「選択」をタップし、複数選んで「まとめる…」で1つの作品にできます（残す作品と名前を選べます）。',
 };
 
 const padroes = [
+  [/^(1) selecionado$/, '$1 件選択'],
+  [/^(\d+) selecionados$/, '$1 件選択'],
+  [/^Juntar (\d+) projetos$/, '$1 件の作品をまとめる'],
   [/^Juntar (\d+) em 1 projeto$/, '$1 件を1つの作品にまとめる'],
   [/^Juntar “(.+)” em “(.+)”\?$/, '「$1」を「$2」にまとめますか？'],
   [/^As fotos, o diário e as notas do projeto escolhido vêm para “(.+)”, e ele deixa de existir separado\.$/, '選んだ作品の写真・日記・メモは「$1」に移り、元の作品は単独では残りません。'],

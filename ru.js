@@ -658,9 +658,16 @@ const textos = {
   'Juntar projetos: “Juntar com outro projeto” na página do projeto traz fotos, diário e notas de outro projeto. Na importação do Instagram, dá para juntar várias publicações num projeto só e ver a grade com nomes ou só fotos (3 ou 4 por linha).': 'Объединение проектов: «Объединить с другим проектом» на странице проекта переносит фото, дневник и заметки другого. В импорте из Instagram можно объединить несколько постов в один проект и смотреть сетку с названиями или только фото (3 или 4 в ряд).',
   '▤ Cartões': '▤ Карточки',
   'Lista de projetos em grade: em “Ver:”, escolha Cartões ou grade só com fotos, 3 ou 4 por linha, com o nome em cima da foto. O app lembra a escolha.': 'Список проектов сеткой: в «Вид:» выберите карточки или сетку из фото по 3 или 4 в ряд, с названием поверх фото. Выбор запоминается.',
+  'Juntar…': 'Объединить…',
+  'As fotos, os diários e as notas ficam todos num projeto só.': 'Фото, дневники и заметки окажутся в одном проекте.',
+  'Qual projeto fica?': 'Какой проект оставить?',
+  'Projetos: toque em “Selecionar” na lista, marque vários e use “Juntar…” para deixar tudo num projeto só (você escolhe qual fica e o nome).': 'Проекты: нажмите «Выбрать» в списке, отметьте несколько и используйте «Объединить…», чтобы собрать всё в один проект (вы выбираете, какой оставить, и название).',
 };
 
 const padroes = [
+  [/^(1) selecionado$/, 'Выбрано: $1'],
+  [/^(\d+) selecionados$/, 'Выбрано: $1'],
+  [/^Juntar (\d+) projetos$/, 'Объединить проекты: $1'],
   [/^Juntar (\d+) em 1 projeto$/, 'Объединить $1 в 1 проект'],
   [/^Juntar “(.+)” em “(.+)”\?$/, 'Объединить «$1» с «$2»?'],
   [/^As fotos, o diário e as notas do projeto escolhido vêm para “(.+)”, e ele deixa de existir separado\.$/, 'Фото, дневник и заметки выбранного проекта перейдут в «$1», а он перестанет существовать отдельно.'],

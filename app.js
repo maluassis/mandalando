@@ -8,7 +8,7 @@ import { LANG, LANGS, LOCALE, setLang, langChosen, suggestLang, startTranslating
 import { createStock, ICON_SCAN } from './stock.js';
 import { createCatalog } from './catalog.js';
 import { createWriter } from './writer.js';
-const APP_VERSION = '0.31.1';
+const APP_VERSION = '0.31.2';
 
 /* ---------- utilidades ---------- */
 const $ = (s, r = document) => r.querySelector(s);
@@ -703,6 +703,22 @@ function timerBanner() {
   const p = proj(t.projectId); if (!p) return '';
   return `<a class="tbanner" href="#p-${p.id}-contador"><span class="tbt"><small>Sessão em andamento</small><b>${esc(p.name)}</b></span><strong class="tclock">${clock(Date.now() - t.startedAt)}</strong></a>`;
 }
+// junta o projeto oid no pid: fotos, sessões, notas e datas vêm para pid; oid some
+async function mergeProj(pid, oid, name) {
+  const p = proj(pid), o = proj(oid); if (!p || !o) return;
+  for (const f of photosOf(o.id)) await save('photos', { ...f, projectId: p.id, final: false });
+  for (const ss of sessionsOf(o.id)) await save('sessions', { ...ss, projectId: p.id });
+  const ds = [p.startDate, o.startDate, p.endDate, o.endDate].filter(Boolean).sort();
+  const notes = [p.notes, o.notes && (p.notes ? `${o.name}:\n${o.notes}` : o.notes)].filter(Boolean).join('\n\n');
+  const ig = [...new Set([p.ig, ...(p.igAll || []), o.ig, ...(o.igAll || [])].filter(Boolean))];
+  await save('projects', { ...p, name: name || p.name, startDate: ds[0] || p.startDate, endDate: p.status === 'finalizado' ? ds[ds.length - 1] || p.endDate : p.endDate, notes, ...(ig.length ? { igAll: ig } : {}) });
+  sync.onDelete('projects', o);
+  if (S.meta.timer?.projectId === o.id) await delMeta('timer');
+  await removeRec('projects', o.id, { remote: true });
+}
+// seleção de vários projetos na lista (para juntar)
+let PSEL = null;
+const pselBar = () => { const n = PSEL.size; return `<div class="selbar" id="pselbar"><b>${n} ${n === 1 ? 'selecionado' : 'selecionados'}</b><button class="btn small primary" data-act="pjoin" ${n > 1 ? '' : 'disabled'}>Juntar…</button><button class="btn small" data-act="psel">Cancelar</button></div>`; };
 function vHome() {
   const active = S.projects.filter(p => p.status === 'andamento' || p.status === 'pausado');
   homeFilter ??= active.length ? 'ativos' : 'todos';
@@ -714,7 +730,7 @@ function vHome() {
   const doneYear = S.projects.filter(p => p.status === 'finalizado' && (p.endDate || '').startsWith(year)).length;
   const cards = list.map(p => {
     const c = counters(p), min = minutesOf(p.id);
-    return `<a class="pcard" href="#p-${p.id}">${coverHtml(p)}<div class="body"><h3>${esc(p.name)}</h3><div class="meta"><span class="pill ${p.status}">${STATUS[p.status] || ''}</span>${c.rows ? `<span>Carreira ${c.rows}</span>` : ''}${min ? `<span>${fmtMin(min)}</span>` : ''}</div></div></a>`;
+    return `<a class="pcard${PSEL ? ' pick' : ''}" ${PSEL ? `role="button" data-act="ppick" data-id="${p.id}" aria-pressed="${PSEL.has(p.id)}"` : `href="#p-${p.id}"`}>${coverHtml(p)}<div class="body"><h3>${esc(p.name)}</h3><div class="meta"><span class="pill ${p.status}">${STATUS[p.status] || ''}</span>${c.rows ? `<span>Carreira ${c.rows}</span>` : ''}${min ? `<span>${fmtMin(min)}</span>` : ''}</div></div></a>`;
   }).join('');
   return `<header class="hero band"><h1>Meus projetos</h1>${mandalaSvg('spin')}
     ${S.projects.length ? `<a class="chip onink small catbtn" href="#catalogo">${icon('catalogo')}<span>Catálogo e portfólio</span></a>` : ''}
@@ -722,11 +738,11 @@ function vHome() {
   ${timerBanner()}
   <section class="band">
     <div class="chips scroll" role="group" aria-label="Filtrar projetos">${Object.keys(F).map(k => `<button class="chip" data-act="filter" data-f="${k}" aria-pressed="${k === homeFilter}">${labels[k]}</button>`).join('')}</div>
-    ${list.length ? `<div class="chips plview" role="group" aria-label="Visualização"><span class="hint">Ver:</span>${[['cards', '▤ Cartões'], ['g3', '▦ 3'], ['g4', '▦ 4']].map(([v, n]) => `<button class="chip small" data-act="plview" data-v="${v}" aria-pressed="${(prefs().plview || 'cards') === v}">${n}</button>`).join('')}</div>` : ''}
+    ${list.length ? `<div class="chips plview" role="group" aria-label="Visualização"><span class="hint">Ver:</span>${[['cards', '▤ Cartões'], ['g3', '▦ 3'], ['g4', '▦ 4']].map(([v, n]) => `<button class="chip small" data-act="plview" data-v="${v}" aria-pressed="${(prefs().plview || 'cards') === v}">${n}</button>`).join('')}${list.length > 1 ? `<button class="chip small${PSEL ? ' on' : ''}" data-act="psel" style="margin-left:auto">${PSEL ? 'Concluir' : 'Selecionar'}</button>` : ''}</div>` : ''}
     <div class="grid${prefs().plview && prefs().plview !== 'cards' ? ' gview ' + prefs().plview : ''}" id="list">${cards}</div>
     ${list.length ? '' : `<div class="empty"><h2>${S.projects.length ? 'Nada por aqui' : 'Seu primeiro projeto'}</h2><p>${S.projects.length ? 'Nenhum projeto com esse status.' : 'Cadastre a peça que está nas suas agulhas agora.'}</p><a class="btn primary" href="#novo">Novo projeto</a></div>`}
   </section>
-  ${S.projects.length ? '<a class="btn primary fab" href="#novo">+ Novo projeto</a>' : ''}`;
+  ${PSEL ? pselBar() : S.projects.length ? '<a class="btn primary fab" href="#novo">+ Novo projeto</a>' : ''}`;
 }
 
 /* ---------- tela: projeto ---------- */
@@ -2212,6 +2228,24 @@ const ACT = {
     await removeRec('projects', p.id, { remote: true }); toast('Projeto excluído'); go('#projetos');
   },
   // junta outro projeto neste: fotos, sessões e notas vêm para cá e o outro some
+  psel: () => { PSEL = PSEL ? null : new Set(); render(); },
+  ppick: el => { if (!PSEL) return; const id = el.dataset.id; PSEL.has(id) ? PSEL.delete(id) : PSEL.add(id); el.setAttribute('aria-pressed', PSEL.has(id)); $('#pselbar').outerHTML = pselBar(); },
+  pjoin: () => {
+    const ids = [...(PSEL || [])].filter(proj); if (ids.length < 2) return;
+    // fica o nome do que tem mais fotos (dá para trocar)
+    const ps = ids.map(proj).sort((a, b) => photosOf(b.id).length - photosOf(a.id).length);
+    openDlg(`<form class="dform"><h2>Juntar ${ps.length} projetos</h2><p class="hint">As fotos, os diários e as notas ficam todos num projeto só.</p>
+      <div class="f"><b>Qual projeto fica?</b>${ps.map((x, i) => `<label class="ck"><input type="radio" name="keep" value="${x.id}" ${i ? '' : 'checked'}> <span translate="no">${esc(x.name)}</span> <small>· ${photosOf(x.id).length} foto(s)</small></label>`).join('')}</div>
+      <label class="f">Nome do projeto<input name="name" value="${esc(ps[0].name)}" translate="no" required></label>
+      <div class="actions end"><button type="button" class="btn ghost" data-close>Cancelar</button><button class="btn primary">Juntar</button></div></form>`,
+      async fd => {
+        const keep = fd.get('keep'), name = fd.get('name').trim();
+        for (const x of ps) if (x.id !== keep) await mergeProj(keep, x.id);
+        if (name && proj(keep)) await save('projects', { ...proj(keep), name });
+        PSEL = null; toast('Projetos juntados'); go(`#p-${keep}`);
+      });
+    for (const r of document.querySelectorAll('#dlg [name=keep]')) r.onchange = () => { document.querySelector('#dlg [name=name]').value = proj(r.value)?.name || ''; };
+  },
   plview: async el => { await setPref('plview', el.dataset.v); render(); },
   pmerge: el => {
     const p = proj(el.dataset.id), others = S.projects.filter(x => x.id !== p.id && !x.deleted).sort((a, b) => (b.endDate || b.startDate || '').localeCompare(a.endDate || a.startDate || ''));
@@ -2223,15 +2257,7 @@ const ACT = {
     for (const b of $$('.pmit')) b.onclick = async () => {
       const o = proj(b.dataset.id);
       if (!await ask(`Juntar “${o.name}” em “${p.name}”?`, 'Juntar')) return;
-      for (const f of photosOf(o.id)) await save('photos', { ...f, projectId: p.id, final: false });
-      for (const ss of sessionsOf(o.id)) await save('sessions', { ...ss, projectId: p.id });
-      const ds = [p.startDate, o.startDate, p.endDate, o.endDate].filter(Boolean).sort();
-      const notes = [p.notes, o.notes && (p.notes ? `${o.name}:\n${o.notes}` : o.notes)].filter(Boolean).join('\n\n');
-      const ig = [...new Set([p.ig, ...(p.igAll || []), o.ig, ...(o.igAll || [])].filter(Boolean))];
-      await save('projects', { ...p, startDate: ds[0] || p.startDate, endDate: p.status === 'finalizado' ? ds[ds.length - 1] || p.endDate : p.endDate, notes, ...(ig.length ? { igAll: ig } : {}) });
-      sync.onDelete('projects', o);
-      if (S.meta.timer?.projectId === o.id) await delMeta('timer');
-      await removeRec('projects', o.id, { remote: true });
+      await mergeProj(p.id, o.id);
       dlg.close(); toast('Projetos juntados'); render();
     };
   },
@@ -2423,7 +2449,7 @@ let refreshPending = false;
 function refresh() {
   fixDupParts().catch(() => {});
   // não redesenha no meio de um formulário ou diálogo aberto; espera fechar
-  if (dlg.open || /^(novo|editar-|escrever-|seguir-)/.test(lastHash || '') || VS.insp.sel || VS.recipes.sel || REORD) { refreshPending = true; return; }
+  if (dlg.open || /^(novo|editar-|escrever-|seguir-)/.test(lastHash || '') || VS.insp.sel || VS.recipes.sel || PSEL || REORD) { refreshPending = true; return; }
   refreshPending = false; render();
 }
 dlg.addEventListener('close', () => { if (refreshPending) setTimeout(refresh, 50); });
