@@ -6,7 +6,7 @@ import { illusSvg, ILLUS_KEYS } from './illus.js';
 import { NEWS, newer } from './news.js';
 import { LANG, LANGS, LOCALE, setLang, langChosen, suggestLang, startTranslating } from './i18n.js';
 import { createStock, ICON_SCAN } from './stock.js';
-const APP_VERSION = '0.21.0';
+const APP_VERSION = '0.22.0';
 
 /* ---------- utilidades ---------- */
 const $ = (s, r = document) => r.querySelector(s);
@@ -550,6 +550,11 @@ const ICONS = {
   ajustes: '<path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2.2"/><circle cx="10" cy="17" r="2.2"/>',
   novo: '<path d="M12 5v14M5 12h14"/>',
   escanear: '<path d="M4 8V5h3M17 5h3v3M20 16v3h-3M7 19H4v-3M7 9v6M10 9v6M13 9v6M16.5 9v6"/>',
+  fotos: '<rect x="3.5" y="5" width="17" height="14" rx="2.5"/><circle cx="9" cy="10" r="1.8"/><path d="m20.5 16-5-5-8 8"/>',
+  nuvem: '<path d="M7 18.5h10a4 4 0 0 0 .6-7.95A5.5 5.5 0 0 0 7.1 9.6 4.5 4.5 0 0 0 7 18.5z"/>',
+  ordem: '<path d="M8 4v16M4.5 7.5 8 4l3.5 3.5M16 20V4M12.5 16.5 16 20l3.5-3.5"/>',
+  etiqueta: '<path d="M3.5 12.5 12 4h8v8l-8.5 8.5z"/><circle cx="16" cy="8" r="1.6"/>',
+  lista: '<path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r="1.2"/><circle cx="4.5" cy="12" r="1.2"/><circle cx="4.5" cy="18" r="1.2"/>',
 };
 const icon = k => `<svg class="ico" viewBox="0 0 24 24" aria-hidden="true">${ICONS[k] || ''}</svg>`;
 const counterHref = () => { const ct = counterTarget(); return ct ? `#p-${ct.id}-contador` : '#contador'; };
@@ -567,6 +572,10 @@ $('#menuShade')?.addEventListener('click', closeMenu);
 $('#nav')?.addEventListener('click', e => { if (e.target.closest('a')) closeMenu(); });
 document.addEventListener('keydown', e => { if (e.key === 'Escape') closeMenu(); });
 addEventListener('hashchange', closeMenu);
+document.addEventListener('click', e => {
+  for (const d of $$('details.pop[open]')) if (!d.contains(e.target) || e.target.closest('.popm button, .popm label')) d.open = false;
+}, true);
+document.addEventListener('toggle', e => { if (e.target.matches?.('details.pop') && e.target.open) for (const d of $$('details.pop[open]')) if (d !== e.target) d.open = false; }, true);
 
 const HOME_BLOCKS = [['continuar', 'Continuar o projeto'], ['atalhos', 'Atalhos'], ['negocios', 'Negócios'], ['semana', 'Últimos 7 dias'], ['agulhas', 'Também nas agulhas'],
   ['ideias', 'Inspirações recentes'], ['receitas', 'Receitas recentes'], ['estoque', 'Estoque']];
@@ -876,20 +885,19 @@ const VS = { insp: { cat: null, q: '', tag: '', sel: null }, recipes: { cat: nul
 const COL = {
   insp: {
     route: 'inspiracoes', one: 'ideia', many: 'ideias', items: () => S.insp, img: i => inspImg(i),
-    head: () => `<header class="ihead band"><div class="ih"><h1>Inspirações</h1><p>Pins, vídeos e ideias para os próximos projetos. No Pinterest, toque em Compartilhar e escolha este app.</p>
-      <div class="crow" style="margin-top:16px"><button class="btn plum" data-act="iadd">+ Nova inspiração</button><label class="btn ghost onink upl">+ Várias fotos<input type="file" accept="image/*" multiple id="imgsIn"></label></div></div>${mandalaSvg('spin')}</header>`,
+    title: 'Inspirações', desc: 'Pins, vídeos e ideias para os próximos projetos. No Pinterest, toque em Compartilhar e escolha este app.',
+    add: () => `<button type="button" data-act="iadd">${icon('inspiracoes')}<span>Nova inspiração</span></button><label class="upl">${icon('fotos')}<span>Várias fotos</span><input type="file" accept="image/*" multiple id="imgsIn"></label>`,
     text: i => [i.title, i.note, ...(i.tags || [])].join(' '),
     empty: 'Salve aqui os pins e vídeos que você quer fazer um dia.', listCls: 'masonry',
     card: (i, attrs) => `<button class="icard" ${attrs}>
       ${inspImg(i) ? `<img src="${esc(inspImg(i))}" alt="" loading="lazy" referrerpolicy="no-referrer">` : `<div class="ph" style="--c:${palColor(i.id)}">${esc(i.title || 'Inspiração')}</div>`}
-      <div class="t">${esc(i.title || 'Sem título')}${i.tags?.length ? `<div class="tags">${i.tags.map(t => `<span class="tag">${esc(t)}</span>`).join('')}</div>` : ''}</div></button>`,
+      <div class="t"><b>${esc(i.title || 'Sem título')}</b>${i.tags?.length ? `<div class="tags">${i.tags.map(t => `<span class="tag">${esc(t)}</span>`).join('')}</div>` : ''}</div></button>`,
     open: 'iview',
   },
   recipes: {
     route: 'receitas', one: 'receita', many: 'receitas', items: () => S.recipes, img: r => r.thumb ? imgUrl(r, 'thumb') : '',
-    head: () => `<header class="ihead band"><div class="ih"><h1>Receitas</h1><p>Seus PDFs de receitas num lugar só, com leitor, régua e contador.</p>
-      <div class="crow" style="margin-top:16px"><label class="btn plum upl">+ Adicionar PDF<input type="file" accept="application/pdf,.pdf" multiple id="pdfIn"></label>
-      ${sync.connected() ? '<button class="btn ghost onink" data-act="odimport">Importar do OneDrive</button>' : ''}</div></div>${mandalaSvg('spin')}</header>`,
+    title: 'Receitas', desc: 'Seus PDFs de receitas num lugar só, com leitor, régua e contador.',
+    add: () => `<label class="upl">${icon('receitas')}<span>Adicionar PDF</span><input type="file" accept="application/pdf,.pdf" multiple id="pdfIn"></label>${sync.connected() ? `<button type="button" data-act="odimport">${icon('nuvem')}<span>Importar do OneDrive</span></button>` : ''}`,
     text: r => [r.title, r.author, r.note, ...(r.tags || [])].join(' '),
     empty: 'Adicione os PDFs das suas receitas. No Samsung Notes, use Compartilhar → Arquivo PDF e escolha o Mandalando.', listCls: 'rgrid',
     card: (r, attrs) => `<button class="rcard" ${attrs}>${r.thumb ? `<img src="${imgUrl(r, 'thumb')}" alt="" loading="lazy">` : `<div class="ph" style="--c:${palColor(r.id)}">${esc(r.title || 'Receita')}</div>`}
@@ -903,26 +911,35 @@ function vCollection(k) {
   if (k === 'insp') setTimeout(fillMissingImages, 300);
   if (V.cat !== null && V.cat !== '*' && V.cat !== '' && !getCats().some(c => catKey(c) === catKey(V.cat))) V.cat = null;
   const search = `<input type="search" id="csearch" data-k="${k}" class="search" placeholder="Buscar por título, nota ou etiqueta" value="${esc(V.q)}" aria-label="Buscar ${C.many}">`;
+  const head = (title, sub, back) => `<header class="ihead band${back ? ' inlist' : ''}"><div class="ih">${back ? `<button class="chip onink small" data-act="ccat" data-k="${k}" data-c="__grid">‹ Categorias</button>` : ''}
+    <h1>${title}</h1>${sub}</div>
+    <details class="pop addpop"><summary class="addbtn" aria-label="Adicionar">${icon('novo')}</summary><div class="popm right">${C.add()}</div></details>${mandalaSvg('spin')}</header>`;
   if (V.cat === null && !V.q) {
     V.sel = null;
     const card = (c, list, cls = '') => `<button class="catcard ${cls}" data-act="ccat" data-k="${k}" data-c="${esc(c)}">${catCoverHtml(c === '*' || c === '' ? null : c, k, list)}<span><b>${esc(c === '*' ? `Todas as ${C.many}` : catLabel(c))}</b><small>${list.length} ${list.length === 1 ? C.one : C.many}</small></span></button>`;
     const none = items.filter(i => inCat(i, ''));
-    return `${C.head()}<section class="band">${search}
+    return `${head(C.title, `<p>${C.desc}</p>`)}<section class="band">${search}
       <div class="catgrid">${card('*', items, 'all')}${getCats().map(c => [c, items.filter(i => inCat(i, c))]).filter(([, l]) => l.length).map(([c, l]) => card(c, l)).join('')}${none.length ? card('', none) : ''}</div>
-      <div class="crow" style="margin-top:14px"><button class="btn small ghost" data-act="icats" data-k="${k}">Organizar categorias</button><button class="btn small ghost" data-act="itags" data-k="${k}">Organizar etiquetas</button></div>
+      <div class="tools" style="margin-top:14px"><button class="chip small" data-act="icats" data-k="${k}">Organizar categorias</button><button class="chip small" data-act="itags" data-k="${k}">Organizar etiquetas</button></div>
     </section>`;
   }
   const cat = V.q && V.cat === null ? '*' : (V.cat ?? '*');
   const tags = [...new Set(items.filter(i => inCat(i, cat)).flatMap(i => i.tags || []))].sort();
   if (V.tag && !tags.includes(V.tag)) V.tag = '';
-  return `${C.head()}<section class="band">
-    <div class="cathead"><button class="chip" data-act="ccat" data-k="${k}" data-c="__grid">‹ Categorias</button><h2>${esc(V.cat === null ? 'Busca' : cat === '*' ? `Todas as ${C.many}` : catLabel(cat))} <small class="ccount" id="ccount">${collCount(k)}</small></h2>
-      <button class="btn small ${V.sel ? 'primary' : 'ghost'} selbtn" data-act="csel" data-k="${k}">${V.sel ? 'Concluir' : 'Selecionar'}</button></div>
+  const mini = viewOf(k) === 'lista';
+  return `${head(esc(V.cat === null ? 'Busca' : cat === '*' ? `Todas as ${C.many}` : catLabel(cat)), `<p class="ccount" id="ccount">${collCount(k)}</p>`, true)}<section class="band">
     ${search}
-    ${sortBar(k)}
+    <div class="tools">
+      ${sortBar(k)}
+      ${tags.length ? `<details class="pop"><summary class="chip small${V.tag ? ' on' : ''}">${icon('etiqueta')}<span>${V.tag ? esc(V.tag) : 'Etiquetas'}</span> ▾</summary><div class="popm">
+        <button type="button" data-act="ctag" data-k="${k}" data-t="" aria-pressed="${!V.tag}">Todas</button>${tags.map(t => `<button type="button" data-act="ctag" data-k="${k}" data-t="${esc(t)}" aria-pressed="${t === V.tag}">${esc(t)}</button>`).join('')}
+        <hr><button type="button" data-act="itags" data-k="${k}">✎ Organizar etiquetas</button></div></details>` : ''}
+      <span class="sp"></span>
+      <button class="chip small icon" data-act="cview" data-k="${k}" aria-label="${mini ? 'Ver em grade' : 'Ver em lista'}" title="${mini ? 'Ver em grade' : 'Ver em lista'}">${icon(mini ? 'projetos' : 'lista')}</button>
+      <button class="chip small${V.sel ? ' on' : ''}" data-act="csel" data-k="${k}">${V.sel ? 'Concluir' : 'Selecionar'}</button>
+    </div>
     ${sortOf(k) === 'rep' ? `<p class="hint">Mesmo título${k === 'recipes' ? ' ou PDF do mesmo tamanho' : ' ou mesmo link'}, lado a lado. Toque em Selecionar para excluir as que sobram.</p>` : ''}
-    ${tags.length ? `<div class="chips scroll" style="margin-top:12px"><button class="chip" data-act="ctag" data-k="${k}" data-t="" aria-pressed="${!V.tag}">Todas</button>${tags.map(t => `<button class="chip" data-act="ctag" data-k="${k}" data-t="${esc(t)}" aria-pressed="${t === V.tag}">${esc(t)}</button>`).join('')}<button class="chip ghost" data-act="itags" data-k="${k}" aria-label="Organizar etiquetas">✎ Editar</button></div>` : ''}
-    <div class="${C.listCls}${V.sel ? ' selecting' : ''}" id="clist">${collCards(k)}</div>
+    <div class="${C.listCls}${mini ? ' minil' : ''}${V.sel ? ' selecting' : ''}" id="clist">${collCards(k)}</div>
     ${V.sel ? selBar(k) : ''}
   </section>`;
 }
@@ -957,7 +974,9 @@ function collList(k) {
   return list.sort(s === 'novas' ? (a, b) => b.createdAt - a.createdAt : s === 'antigas' ? (a, b) => a.createdAt - b.createdAt
     : s === 'za' ? (a, b) => cmpTitle(b, a) || b.createdAt - a.createdAt : (a, b) => cmpTitle(a, b) || b.createdAt - a.createdAt);
 }
-const sortBar = k => `<div class="chips wrap sortbar" role="group" aria-label="Ordem"><span class="muted">Ordem:</span>${SORTS.map(([v, n]) => `<button class="chip" data-act="csort" data-k="${k}" data-v="${v}" aria-pressed="${sortOf(k) === v}">${n}</button>`).join('')}</div>`;
+const sortBar = k => `<details class="pop"><summary class="chip small" aria-label="Ordem">${icon('ordem')}<span>${SORTS.find(x => x[0] === sortOf(k))[1]}</span> ▾</summary><div class="popm" role="group" aria-label="Ordem">${SORTS.map(([v, n]) => `<button type="button" data-act="csort" data-k="${k}" data-v="${v}" aria-pressed="${sortOf(k) === v}">${n}</button>`).join('')}</div></details>`;
+// grade (padrão) ou lista compacta, guardado para cada tipo
+const viewOf = k => prefs()['view_' + k] === 'lista' ? 'lista' : 'grade';
 // "12 receitas" ou, com busca/etiqueta, "3 de 12 receitas"
 function collCount(k) {
   const C = COL[k], V = VS[k], cat = V.q && V.cat === null ? '*' : (V.cat ?? '*');
@@ -1581,6 +1600,18 @@ function vRecipe(id) {
     <div class="actions"><button class="btn small" data-act="redit" data-id="${id}">Editar</button><button class="btn small" data-act="raddpart" data-id="${id}">+ Adicionar parte</button><button class="btn small danger" data-act="rdel" data-id="${id}">Excluir</button></div>
   </section>`;
 }
+// capa: a primeira página do PDF é o padrão; a pessoa pode pôr uma imagem e depois voltar ao PDF
+async function coverFrom(fd, cur) {
+  const f = fd.get('cover');
+  if (f && f.size) return { thumb: await shrink(f, 700), coverCustom: true, pdfThumb: cur.coverCustom ? cur.pdfThumb : cur.thumb || null };
+  if (fd.get('pdfcover') && cur.coverCustom) {
+    let thumb = cur.pdfThumb || null;
+    const pdf = recipeParts(cur)[0]?.pdf;
+    if (!thumb && pdf) thumb = (await pdfInfo(pdf).catch(() => ({}))).thumb || null;
+    return { thumb, coverCustom: false, pdfThumb: null };
+  }
+  return {};
+}
 function recipeForm(r, fresh = false) {
   openDlg(`<form class="dform" id="rform"><h2>${fresh ? 'Receita adicionada' : 'Editar receita'}</h2>${fresh ? '<p class="muted">Complete o que quiser agora ou depois.</p>' : ''}
     <label class="f">Nome<input name="title" id="r-title" value="${esc(r.title)}" required></label><div id="r-titlesug"></div>
@@ -1591,16 +1622,20 @@ function recipeForm(r, fresh = false) {
     <label class="f">Origem<select name="source" id="r-source"><option value="">—</option>${SOURCES.map(x => `<option ${x === r.source ? 'selected' : ''}>${x}</option>`).join('')}</select></label></div>
     <label class="f">Link<input type="url" name="link" id="r-link" value="${esc(r.link)}" placeholder="https://"></label>
     <label class="f">Notas<textarea name="note" id="r-note" placeholder="Tamanho, alterações, onde comprou…">${esc(r.note)}</textarea></label>
+    <div class="f rcover"><span>Capa</span><div class="rcrow"><span class="rcprev" id="r-cprev">${r.thumb ? `<img src="${imgUrl(r, 'thumb')}" alt="">` : ''}</span>
+      <div class="rcbtns"><label class="btn small upl">${r.coverCustom ? 'Trocar imagem' : 'Usar uma imagem'}<input type="file" accept="image/*" name="cover" id="r-cover"></label>
+      ${r.coverCustom ? '<label class="ck"><input type="checkbox" name="pdfcover"> Voltar para a primeira página do PDF</label>' : '<small class="muted">Padrão: a primeira página do PDF.</small>'}</div></div></div>
     <div class="pdfmeta" id="r-pdfmeta">${!fresh && (recipeParts(r).length || r.pdfMeta) ? '<button type="button" class="btn small ghost" id="r-readmeta">Buscar dados no PDF</button>' : ''}</div>
     <div class="actions end"><button type="button" class="btn ghost" data-close>${fresh ? 'Depois' : 'Cancelar'}</button><button class="btn primary">Salvar</button></div></form>`,
     async fd => {
       if (newCatMissing(fd)) return false;
       const cur = recipe(r.id) || r;
       await save('recipes', { ...cur, title: fd.get('title').trim() || cur.title, category: await pickedCategory(fd), tags: fd.get('tags').split(',').map(t => t.trim().toLowerCase()).filter(Boolean),
-        author: fd.get('author').trim(), source: fd.get('source'), link: fd.get('link').trim(), note: fd.get('note').trim() });
+        author: fd.get('author').trim(), source: fd.get('source'), link: fd.get('link').trim(), note: fd.get('note').trim(), ...await coverFrom(fd, cur) });
       toast('Receita salva'); render();
     });
   tagSuggest($('#r-tags'), $('#r-tagsug'), S.recipes);
+  $('#r-cover').onchange = e => { const f = e.target.files[0]; if (f) $('#r-cprev').innerHTML = `<img src="${URL.createObjectURL(f)}" alt="">`; };
   // dados gravados dentro do PDF: completa o que está vazio e sugere o título
   const box = $('#r-pdfmeta');
   const offer = (m, fill) => {
@@ -2154,6 +2189,7 @@ const ACT = {
   csel: el => { const V = VS[el.dataset.k]; V.sel = V.sel ? null : new Set(); render(); },
   cpick: el => { const V = VS[el.dataset.k]; if (!V.sel) return; const id = el.dataset.id; if (V.sel.has(id)) V.sel.delete(id); else V.sel.add(id); el.setAttribute('aria-pressed', V.sel.has(id)); $('#selbar').outerHTML = selBar(el.dataset.k); },
   csort: async el => { await setPref('sort_' + el.dataset.k, el.dataset.v); render(); },
+  cview: async el => { await setPref('view_' + el.dataset.k, viewOf(el.dataset.k) === 'lista' ? 'grade' : 'lista'); render(); },
   cselall: el => { const k = el.dataset.k, V = VS[k], all = collList(k).map(i => i.id); V.sel = all.every(id => V.sel.has(id)) ? new Set() : new Set(all); refreshList(k); },
   cmove: el => {
     const k = el.dataset.k, V = VS[k], ids = [...V.sel]; if (!ids.length) return;

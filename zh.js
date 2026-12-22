@@ -246,6 +246,20 @@ const textos = {
   'Item do estoque': '库存物品', 'Quantidade usada': '用量', 'Qtd.': '数量',
   '+ Outro item': '+ 再加一项', 'Cadastre fios, agulhas e aviamentos no Estoque para dar baixa aqui.': '先在库存中登记线材、钩针和辅料，就能在这里扣减。', 'Abrir o estoque': '打开库存',
   'Nenhuma linha anotada.': '没有记录线材。',
+  /* 0.22.0 */
+  'Ver em grade': '网格视图',
+  'Ver em lista': '列表视图',
+  '✎ Organizar etiquetas': '✎ 整理标签',
+  'Várias fotos': '多张照片',
+  'Adicionar PDF': '添加 PDF',
+  'Capa': '封面',
+  'Usar uma imagem': '使用图片',
+  'Trocar imagem': '更换图片',
+  'Voltar para a primeira página do PDF': '恢复为 PDF 第一页',
+  'Padrão: a primeira página do PDF.': '默认：PDF 第一页。',
+  'Listas mais enxutas: o + no cabeçalho reúne as opções de adicionar, e ordem e etiquetas viraram botões pequenos.': '列表更简洁：标题栏的 + 汇集了添加选项，排序和标签变成了小按钮。',
+  'Receitas e ideias também em lista compacta: toque no botão ao lado de Selecionar.': '图解和灵感也可以用紧凑列表显示：点“选择”旁边的按钮。',
+  'Capa da receita: a primeira página do PDF é o padrão, mas dá para usar uma imagem sua em Editar.': '图解封面：默认是 PDF 第一页，也可以在“编辑”中换成自己的图片。',
 };
 
 const padroes = [

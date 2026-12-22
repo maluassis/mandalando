@@ -255,6 +255,20 @@ const textos = {
   'Item do estoque': 'Предмет из запасов', 'Quantidade usada': 'Сколько использовано', 'Qtd.': 'Кол.',
   '+ Outro item': '+ Ещё предмет', 'Cadastre fios, agulhas e aviamentos no Estoque para dar baixa aqui.': 'Добавьте пряжу, крючки и фурнитуру в Запасы, чтобы списывать их здесь.', 'Abrir o estoque': 'Открыть запасы',
   'Nenhuma linha anotada.': 'Пряжа не указана.',
+  /* 0.22.0 */
+  'Ver em grade': 'Плиткой',
+  'Ver em lista': 'Списком',
+  '✎ Organizar etiquetas': '✎ Упорядочить метки',
+  'Várias fotos': 'Несколько фото',
+  'Adicionar PDF': 'Добавить PDF',
+  'Capa': 'Обложка',
+  'Usar uma imagem': 'Выбрать изображение',
+  'Trocar imagem': 'Сменить изображение',
+  'Voltar para a primeira página do PDF': 'Вернуть первую страницу PDF',
+  'Padrão: a primeira página do PDF.': 'По умолчанию: первая страница PDF.',
+  'Listas mais enxutas: o + no cabeçalho reúne as opções de adicionar, e ordem e etiquetas viraram botões pequenos.': 'Списки компактнее: «+» в шапке собирает варианты добавления, порядок и метки стали маленькими кнопками.',
+  'Receitas e ideias também em lista compacta: toque no botão ao lado de Selecionar.': 'Схемы и идеи можно показать компактным списком: кнопка рядом с «Выбрать».',
+  'Capa da receita: a primeira página do PDF é o padrão, mas dá para usar uma imagem sua em Editar.': 'Обложка схемы: по умолчанию первая страница PDF, но в «Изменить» можно поставить своё изображение.',
 };
 
 const padroes = [

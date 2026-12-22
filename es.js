@@ -247,6 +247,20 @@ const textos = {
   'Item do estoque': 'Artículo del inventario', 'Quantidade usada': 'Cantidad usada', 'Qtd.': 'Cant.',
   '+ Outro item': '+ Otro artículo', 'Cadastre fios, agulhas e aviamentos no Estoque para dar baixa aqui.': 'Registra hilos, agujas y mercería en el Inventario para descontarlos aquí.', 'Abrir o estoque': 'Abrir el inventario',
   'Nenhuma linha anotada.': 'Ningún hilo anotado.',
+  /* 0.22.0 */
+  'Ver em grade': 'Ver en cuadrícula',
+  'Ver em lista': 'Ver en lista',
+  '✎ Organizar etiquetas': '✎ Organizar etiquetas',
+  'Várias fotos': 'Varias fotos',
+  'Adicionar PDF': 'Añadir PDF',
+  'Capa': 'Portada',
+  'Usar uma imagem': 'Usar una imagen',
+  'Trocar imagem': 'Cambiar imagen',
+  'Voltar para a primeira página do PDF': 'Volver a la primera página del PDF',
+  'Padrão: a primeira página do PDF.': 'Predeterminado: la primera página del PDF.',
+  'Listas mais enxutas: o + no cabeçalho reúne as opções de adicionar, e ordem e etiquetas viraram botões pequenos.': 'Listas más compactas: el + del encabezado reúne las opciones de añadir, y el orden y las etiquetas son botones pequeños.',
+  'Receitas e ideias também em lista compacta: toque no botão ao lado de Selecionar.': 'Patrones e ideas también en lista compacta: toca el botón junto a Seleccionar.',
+  'Capa da receita: a primeira página do PDF é o padrão, mas dá para usar uma imagem sua em Editar.': 'Portada del patrón: la primera página del PDF es lo predeterminado, pero puedes usar una imagen tuya en Editar.',
 };
 
 const padroes = [

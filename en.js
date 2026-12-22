@@ -248,6 +248,20 @@ const textos = {
   'Item do estoque': 'Stash item', 'Quantidade usada': 'Quantity used', 'Qtd.': 'Qty',
   '+ Outro item': '+ Another item', 'Cadastre fios, agulhas e aviamentos no Estoque para dar baixa aqui.': 'Add yarn, hooks and notions to your Stash to deduct them here.', 'Abrir o estoque': 'Open stash',
   'Nenhuma linha anotada.': 'No yarn noted.',
+  /* 0.22.0 */
+  'Ver em grade': 'Grid view',
+  'Ver em lista': 'List view',
+  '✎ Organizar etiquetas': '✎ Organize tags',
+  'Várias fotos': 'Several photos',
+  'Adicionar PDF': 'Add PDF',
+  'Capa': 'Cover',
+  'Usar uma imagem': 'Use an image',
+  'Trocar imagem': 'Change image',
+  'Voltar para a primeira página do PDF': 'Go back to the first page of the PDF',
+  'Padrão: a primeira página do PDF.': 'Default: the first page of the PDF.',
+  'Listas mais enxutas: o + no cabeçalho reúne as opções de adicionar, e ordem e etiquetas viraram botões pequenos.': 'Leaner lists: the + in the header gathers the add options, and order and tags became small buttons.',
+  'Receitas e ideias também em lista compacta: toque no botão ao lado de Selecionar.': 'Patterns and ideas also as a compact list: tap the button next to Select.',
+  'Capa da receita: a primeira página do PDF é o padrão, mas dá para usar uma imagem sua em Editar.': 'Pattern cover: the first page of the PDF is the default, but you can use your own image in Edit.',
 };
 
 const padroes = [

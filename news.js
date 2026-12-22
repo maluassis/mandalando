@@ -1,5 +1,10 @@
 // Novidades de cada versão, da mais nova para a mais antiga. Ao lançar uma versão, acrescente uma entrada no topo.
 export const NEWS = [
+  { v: '0.22.0', d: '2026-12-22', items: [
+    'Listas mais enxutas: o + no cabeçalho reúne as opções de adicionar, e ordem e etiquetas viraram botões pequenos.',
+    'Receitas e ideias também em lista compacta: toque no botão ao lado de Selecionar.',
+    'Capa da receita: a primeira página do PDF é o padrão, mas dá para usar uma imagem sua em Editar.',
+  ] },
   { v: '0.21.0', d: '2026-12-22', items: [
     'Menu novo: o botão no canto de cima abre a lista de seções, no lugar da barra de baixo.',
     'Início do seu jeito: escolha os blocos, a ordem e os atalhos em “Personalizar o início”.',

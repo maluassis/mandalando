@@ -246,6 +246,20 @@ const textos = {
   'Item do estoque': '在庫の品', 'Quantidade usada': '使用量', 'Qtd.': '数量',
   '+ Outro item': '+ 別の品', 'Cadastre fios, agulhas e aviamentos no Estoque para dar baixa aqui.': '在庫に毛糸・かぎ針・パーツを登録すると、ここで差し引けます。', 'Abrir o estoque': '在庫を開く',
   'Nenhuma linha anotada.': '糸の記録はありません。',
+  /* 0.22.0 */
+  'Ver em grade': 'グリッド表示',
+  'Ver em lista': 'リスト表示',
+  '✎ Organizar etiquetas': '✎ タグを整理',
+  'Várias fotos': '複数の写真',
+  'Adicionar PDF': 'PDF を追加',
+  'Capa': '表紙',
+  'Usar uma imagem': '画像を使う',
+  'Trocar imagem': '画像を変更',
+  'Voltar para a primeira página do PDF': 'PDF の1ページ目に戻す',
+  'Padrão: a primeira página do PDF.': '初期設定：PDF の1ページ目。',
+  'Listas mais enxutas: o + no cabeçalho reúne as opções de adicionar, e ordem e etiquetas viraram botões pequenos.': 'リストをすっきり：見出しの＋に追加メニューをまとめ、並び順とタグは小さなボタンになりました。',
+  'Receitas e ideias também em lista compacta: toque no botão ao lado de Selecionar.': '編み図とアイデアをコンパクトなリストでも表示：「選択」の横のボタンをタップ。',
+  'Capa da receita: a primeira página do PDF é o padrão, mas dá para usar uma imagem sua em Editar.': '編み図の表紙：初期設定は PDF の1ページ目ですが、「編集」で好きな画像にできます。',
 };
 
 const padroes = [
