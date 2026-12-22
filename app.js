@@ -8,7 +8,7 @@ import { LANG, LANGS, LOCALE, setLang, langChosen, suggestLang, startTranslating
 import { createStock, ICON_SCAN } from './stock.js';
 import { createCatalog } from './catalog.js';
 import { createWriter } from './writer.js';
-const APP_VERSION = '0.31.2';
+const APP_VERSION = '0.31.3';
 
 /* ---------- utilidades ---------- */
 const $ = (s, r = document) => r.querySelector(s);
@@ -853,7 +853,8 @@ function tSummary(p) {
         ${pt.source ? `<dt>Origem</dt><dd>${esc(pt.source)}</dd>` : ''}
         ${pt.author ? `<dt>Autoria</dt><dd>${esc(pt.author)}</dd>` : ''}
         ${link ? `<dt>Link</dt><dd><a class="extlink" href="${esc(link)}" target="_blank" rel="noopener" title="${esc(link)}">${esc(linkLabel(link))} ↗</a></dd>` : ''}
-      </dl>` : '<p class="muted">Sem receita anotada.</p>'}</div>
+      </dl>` : '<p class="muted">Sem receita anotada.</p>'}
+      ${S.recipes.length ? `<div class="actions" style="margin-top:10px"><button class="btn${recipe(p.recipeId) ? '' : ' primary'}" data-act="precpick" data-id="${p.id}">📖 ${recipe(p.recipeId) ? 'Trocar a receita' : 'Escolher das minhas receitas'}</button>${recipe(p.recipeId) ? `<button class="btn ghost" data-act="precdrop" data-id="${p.id}">Tirar a receita</button>` : ''}</div>` : ''}</div>
     <div class="card"><h2>Materiais</h2>
       ${yarns.map(y => `<div class="yarn"><i style="--c:${yarnColor(y)}"></i><div><b>${esc([y.brand, y.color].filter(Boolean).join(' · ') || 'Linha')}</b><div class="muted">${esc([y.code && `cor ${y.code}`, y.lot && `lote ${y.lot}`, y.weight, y.qty].filter(Boolean).join(' · '))}</div></div></div>`).join('') || '<p class="muted">Nenhuma linha anotada.</p>'}
       ${p.hooks ? `<dl class="kv" style="margin-top:12px"><dt>Agulha</dt><dd>${esc(p.hooks)}</dd></dl>` : ''}
@@ -864,7 +865,7 @@ function tSummary(p) {
       <dt>Terminou</dt><dd>${fmtDate(p.endDate)}</dd>
       <dt>Tempo</dt><dd>${fmtMin(minutesOf(p.id))} em ${ss.length} ${ss.length === 1 ? 'sessão' : 'sessões'}</dd>
     </dl></div>
-    ${recipe(p.recipeId) ? `<div class="card rlink"><h2>Receita em PDF</h2>${recipeChip(recipe(p.recipeId), p)}</div>` : ''}
+    ${recipe(p.recipeId) ? `<div class="card rlink"><h2>${recipe(p.recipeId).written ? 'Receita escrita' : 'Receita em PDF'}</h2>${recipeChip(recipe(p.recipeId), p)}</div>` : ''}
     ${p.notes ? `<div class="card"><h2>Notas</h2><p class="notes">${esc(p.notes)}</p></div>` : ''}
     <div class="actions">
       <a class="btn primary" href="#editar-${p.id}">Editar</a>
@@ -2228,6 +2229,21 @@ const ACT = {
     await removeRec('projects', p.id, { remote: true }); toast('Projeto excluído'); go('#projetos');
   },
   // junta outro projeto neste: fotos, sessões e notas vêm para cá e o outro some
+  // ligar o projeto a uma receita salva
+  precpick: el => {
+    const p = proj(el.dataset.id), list = [...S.recipes].filter(r => !r.deleted).sort((a, b) => (a.title || '').localeCompare(b.title || '', 'pt-BR'));
+    openDlg(`<div class="dform"><h2>Escolher receita</h2>
+      <input type="search" id="prq" placeholder="Buscar pelo nome" aria-label="Buscar receita">
+      <div class="pmlist" id="prlist">${list.map(r => `<button type="button" class="pmit" data-id="${r.id}" ${r.id === p.recipeId ? 'aria-pressed="true"' : ''}>${r.thumb ? `<img src="${imgUrl(r, 'thumb')}" alt="">` : '<span></span>'}<span><b translate="no">${esc(r.title || 'Sem título')}</b><small>${r.written ? 'Escrita' : 'PDF'}${r.author ? ` · <span translate="no">${esc(r.author)}</span>` : ''}${r.category ? ` · ${esc(r.category)}` : ''}</small></span></button>`).join('')}</div>
+      <div class="actions end"><button type="button" class="btn ghost" data-close>Cancelar</button></div></div>`);
+    $('#prq').oninput = e => { const q = e.target.value.trim().toLowerCase(); for (const b of $$('#prlist .pmit')) b.hidden = !!q && !b.textContent.toLowerCase().includes(q); };
+    for (const b of $$('#prlist .pmit')) b.onclick = async () => {
+      const r = recipe(b.dataset.id), pt = p.pattern || {};
+      await save('projects', { ...p, recipeId: r.id, pattern: { ...pt, title: pt.title || r.title || '', author: pt.author || r.author || '', source: pt.source || r.source || '', link: pt.link || r.link || '' } });
+      dlg.close(); toast('Receita ligada ao projeto'); render();
+    };
+  },
+  precdrop: async el => { const p = proj(el.dataset.id); await save('projects', { ...p, recipeId: '' }); toast('Receita desligada do projeto'); render(); },
   psel: () => { PSEL = PSEL ? null : new Set(); render(); },
   ppick: el => { if (!PSEL) return; const id = el.dataset.id; PSEL.has(id) ? PSEL.delete(id) : PSEL.add(id); el.setAttribute('aria-pressed', PSEL.has(id)); $('#pselbar').outerHTML = pselBar(); },
   pjoin: () => {

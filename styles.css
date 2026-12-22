@@ -189,7 +189,7 @@ button,input,select,textarea{font:inherit;color:inherit}
 /* forms */
 .form{display:grid;gap:14px}
 label.f{display:grid;gap:6px;font-weight:800;font-size:calc(15px*var(--fs,1))}
-input:not([type=checkbox]):not([type=file]),select,textarea{width:100%;min-height:48px;padding:10px 14px;border-radius:14px;border:2px solid var(--line);background:var(--card);font-size:calc(16px*var(--fs,1));font-weight:600}
+input:not([type=checkbox]):not([type=radio]):not([type=file]),select,textarea{width:100%;min-height:48px;padding:10px 14px;border-radius:14px;border:2px solid var(--line);background:var(--card);font-size:calc(16px*var(--fs,1));font-weight:600}
 textarea{min-height:110px;resize:vertical}
 input:focus,select:focus,textarea:focus{border-color:var(--acc);outline:none}
 fieldset{border:2px solid var(--line);border-radius:var(--r);padding:14px;margin:0;display:grid;gap:12px}
@@ -875,3 +875,10 @@ body.wedmode{overflow:hidden}
 .pcard.pick::after{content:"";position:absolute;top:8px;right:8px;width:24px;height:24px;border-radius:50%;background:rgba(255,255,255,.85);border:2px solid #fff;box-shadow:0 1px 4px #0003}
 .pcard.pick[aria-pressed=true]{outline:3px solid var(--acc);outline-offset:-3px}
 .pcard.pick[aria-pressed=true]::after{content:"✓";background:var(--acc);color:var(--acc-ink);display:grid;place-items:center;font-weight:900;font-size:14px}
+input[type=radio],input[type=checkbox]{width:20px;height:20px;min-height:0;margin:0;flex:none;accent-color:var(--acc)}
+.dform label.ck{display:flex;align-items:center;gap:8px;padding:6px 0;cursor:pointer}
+.dform label.ck small{color:var(--muted)}
+
+.warnbox{background:#fff4d6;color:#6b4d00;border-radius:12px;padding:10px 12px;font-size:14px;margin:8px 0}
+.pmit[hidden]{display:none}
+.pmit[aria-pressed=true]{border-color:var(--acc)}

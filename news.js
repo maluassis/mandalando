@@ -1,5 +1,8 @@
 // Novidades de cada versão, da mais nova para a mais antiga. Ao lançar uma versão, acrescente uma entrada no topo.
 export const NEWS = [
+  { v: '0.31.3', d: '2026-12-22', items: [
+    'Projeto: no cartão Receita, “📖 Escolher das minhas receitas” liga uma receita salva ao projeto (com busca). Bolinhas de escolha no tamanho certo.',
+  ] },
   { v: '0.31.2', d: '2026-12-22', items: [
     'Projetos: toque em “Selecionar” na lista, marque vários e use “Juntar…” para deixar tudo num projeto só (você escolhe qual fica e o nome).',
   ] },

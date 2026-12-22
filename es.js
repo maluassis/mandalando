@@ -654,6 +654,16 @@ const textos = {
   'As fotos, os diários e as notas ficam todos num projeto só.': 'Las fotos, los diarios y las notas quedan en un solo proyecto.',
   'Qual projeto fica?': '¿Qué proyecto queda?',
   'Projetos: toque em “Selecionar” na lista, marque vários e use “Juntar…” para deixar tudo num projeto só (você escolhe qual fica e o nome).': 'Proyectos: toca “Seleccionar” en la lista, marca varios y usa “Unir…” para dejar todo en un solo proyecto (eliges cuál queda y el nombre).',
+  'Trocar a receita': 'Cambiar la receta',
+  'Escolher das minhas receitas': 'Elegir de mis recetas',
+  'Tirar a receita': 'Quitar la receta',
+  'Escolher receita': 'Elegir receta',
+  'Buscar pelo nome': 'Buscar por nombre',
+  'Receita ligada ao projeto': 'Receta vinculada al proyecto',
+  'Receita desligada do projeto': 'Receta desvinculada del proyecto',
+  'Receita escrita': 'Receta escrita',
+  'Esse arquivo veio no formato HTML, por isso sem legendas e sem datas. Para trazer nomes e datas, peça o arquivo de novo ao Instagram escolhendo o formato JSON.': 'Este archivo vino en formato HTML, por eso sin textos ni fechas. Para traer nombres y fechas, pide el archivo de nuevo a Instagram eligiendo el formato JSON.',
+  'Projeto: no cartão Receita, “📖 Escolher das minhas receitas” liga uma receita salva ao projeto (com busca). Bolinhas de escolha no tamanho certo.': 'Proyecto: en la tarjeta Receta, “📖 Elegir de mis recetas” vincula una receta guardada al proyecto (con búsqueda). Círculos de selección del tamaño correcto.',
 };
 
 const padroes = [

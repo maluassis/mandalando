@@ -662,6 +662,16 @@ const textos = {
   'As fotos, os diários e as notas ficam todos num projeto só.': 'Фото, дневники и заметки окажутся в одном проекте.',
   'Qual projeto fica?': 'Какой проект оставить?',
   'Projetos: toque em “Selecionar” na lista, marque vários e use “Juntar…” para deixar tudo num projeto só (você escolhe qual fica e o nome).': 'Проекты: нажмите «Выбрать» в списке, отметьте несколько и используйте «Объединить…», чтобы собрать всё в один проект (вы выбираете, какой оставить, и название).',
+  'Trocar a receita': 'Сменить схему',
+  'Escolher das minhas receitas': 'Выбрать из моих схем',
+  'Tirar a receita': 'Убрать схему',
+  'Escolher receita': 'Выбрать схему',
+  'Buscar pelo nome': 'Поиск по названию',
+  'Receita ligada ao projeto': 'Схема привязана к проекту',
+  'Receita desligada do projeto': 'Схема отвязана от проекта',
+  'Receita escrita': 'Написанная схема',
+  'Esse arquivo veio no formato HTML, por isso sem legendas e sem datas. Para trazer nomes e datas, peça o arquivo de novo ao Instagram escolhendo o formato JSON.': 'Этот файл в формате HTML, поэтому без подписей и дат. Чтобы получить названия и даты, запросите файл у Instagram заново в формате JSON.',
+  'Projeto: no cartão Receita, “📖 Escolher das minhas receitas” liga uma receita salva ao projeto (com busca). Bolinhas de escolha no tamanho certo.': 'Проект: в карточке «Схема» кнопка «📖 Выбрать из моих схем» привязывает сохранённую схему к проекту (с поиском). Кружки выбора нормального размера.',
 };
 
 const padroes = [

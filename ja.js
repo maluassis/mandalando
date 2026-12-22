@@ -653,6 +653,16 @@ const textos = {
   'As fotos, os diários e as notas ficam todos num projeto só.': '写真・日記・メモがすべて1つの作品にまとまります。',
   'Qual projeto fica?': 'どの作品を残しますか？',
   'Projetos: toque em “Selecionar” na lista, marque vários e use “Juntar…” para deixar tudo num projeto só (você escolhe qual fica e o nome).': '作品：一覧で「選択」をタップし、複数選んで「まとめる…」で1つの作品にできます（残す作品と名前を選べます）。',
+  'Trocar a receita': 'レシピを変更',
+  'Escolher das minhas receitas': '自分のレシピから選ぶ',
+  'Tirar a receita': 'レシピを外す',
+  'Escolher receita': 'レシピを選ぶ',
+  'Buscar pelo nome': '名前で検索',
+  'Receita ligada ao projeto': 'レシピを作品に紐づけました',
+  'Receita desligada do projeto': 'レシピと作品の紐づけを外しました',
+  'Receita escrita': '書いたレシピ',
+  'Esse arquivo veio no formato HTML, por isso sem legendas e sem datas. Para trazer nomes e datas, peça o arquivo de novo ao Instagram escolhendo o formato JSON.': 'このファイルはHTML形式のため、キャプションと日付がありません。名前と日付を取り込むには、JSON形式でInstagramにもう一度リクエストしてください。',
+  'Projeto: no cartão Receita, “📖 Escolher das minhas receitas” liga uma receita salva ao projeto (com busca). Bolinhas de escolha no tamanho certo.': '作品：「レシピ」カードの「📖 自分のレシピから選ぶ」で保存済みレシピを作品に紐づけ（検索付き）。選択の丸を正しいサイズに。',
 };
 
 const padroes = [

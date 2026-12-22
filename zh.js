@@ -653,6 +653,16 @@ const textos = {
   'As fotos, os diários e as notas ficam todos num projeto só.': '照片、日记和笔记会合并到同一个作品里。',
   'Qual projeto fica?': '保留哪个作品？',
   'Projetos: toque em “Selecionar” na lista, marque vários e use “Juntar…” para deixar tudo num projeto só (você escolhe qual fica e o nome).': '作品：在列表中点“选择”，勾选多个后用“合并…”把它们合成一个作品（可选择保留哪个和名称）。',
+  'Trocar a receita': '更换图解',
+  'Escolher das minhas receitas': '从我的图解中选择',
+  'Tirar a receita': '移除图解',
+  'Escolher receita': '选择图解',
+  'Buscar pelo nome': '按名称搜索',
+  'Receita ligada ao projeto': '图解已关联到作品',
+  'Receita desligada do projeto': '图解已与作品解除关联',
+  'Receita escrita': '手写图解',
+  'Esse arquivo veio no formato HTML, por isso sem legendas e sem datas. Para trazer nomes e datas, peça o arquivo de novo ao Instagram escolhendo o formato JSON.': '此文件为 HTML 格式，因此没有文案和日期。如需名称和日期，请重新向 Instagram 申请并选择 JSON 格式。',
+  'Projeto: no cartão Receita, “📖 Escolher das minhas receitas” liga uma receita salva ao projeto (com busca). Bolinhas de escolha no tamanho certo.': '作品：在“图解”卡片中，“📖 从我的图解中选择”可把已保存的图解关联到作品（可搜索）。选择圆点大小已修正。',
 };
 
 const padroes = [

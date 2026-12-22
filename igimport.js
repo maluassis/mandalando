@@ -79,10 +79,14 @@ async function parsePosts(files) {
   // sem JSON (ou formato HTML): cada foto em media/posts vira um post, com o mês da pasta
   for (const [n, en] of entries) {
     if (used.has(n) || !isImgName(n) || !/media\/(posts|archived_posts)\//.test(n)) continue;
-    const m = n.match(/\/(\d{4})(\d{2})\//);
+    const m = n.match(/\/(20\d{2})[-_]?(0[1-9]|1[0-2])(?:[-_]?\d{2})?\//) || n.match(/(?:^|[^\d])(20\d{2})[-_]?(0[1-9]|1[0-2])[-_]?\d{2}(?:[^\d]|$)/);
     posts.push({ key: n.slice(n.indexOf('media/')), date: m ? `${m[1]}-${m[2]}-01` : '', ts: m ? Date.UTC(+m[1], +m[2] - 1) / 1000 : 0, caption: '', imgs: [en], archived: false });
   }
-  return posts.sort((a, b) => b.ts - a.ts);
+  posts.sort((a, b) => b.ts - a.ts);
+  // veio em HTML (sem JSON): as fotos vêm, mas sem legenda nem data exata
+  posts.html = !jsons.length && [...entries.keys()].some(n => /(^|\/)posts(_\d+)?\.html$/.test(n));
+  posts.noDate = posts.filter(p => !p.date).length;
+  return posts;
 }
 const nameFrom = (cap, date) => {
   const first = (cap.split('\n').find(l => l.replace(/[#@]\S+/g, '').trim()) || '').replace(/[#@]\S+/g, '').replace(/\s+/g, ' ').trim();
@@ -123,6 +127,7 @@ export function open(api) {
     const sel = new Set(), urls = [];
     openDlg(`<div class="dform igimp igpick"><h2>Escolha os projetos</h2>
       <p class="hint">${posts.length} publicações. Toque nas que são projetos de crochê; o nome pode ser ajustado.</p>
+      ${posts.html ? '<p class="warnbox">Esse arquivo veio no formato HTML, por isso sem legendas e sem datas. Para trazer nomes e datas, peça o arquivo de novo ao Instagram escolhendo o formato JSON.</p>' : ''}
       <div class="crow"><input id="igq" type="search" placeholder="Filtrar pela legenda (ex.: crochê, mandala)" style="flex:1 1 160px"><button type="button" class="btn small" id="igall">Marcar todas</button><button type="button" class="btn small ghost" id="ignone">Desmarcar</button></div>
       <div class="chips wrap igview" role="group" aria-label="Visualização"><span class="hint">Ver:</span><button type="button" class="chip" data-v="nomes">▤ Com nomes</button><button type="button" class="chip" data-v="3">▦ 3</button><button type="button" class="chip" data-v="4">▦ 4</button></div>
       <div class="iggrid">${posts.map((p, i) => `<div class="igit${done.has(p.key) ? ' done' : ''}" data-i="${i}">
