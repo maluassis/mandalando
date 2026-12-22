@@ -1,5 +1,8 @@
 // Novidades de cada versão, da mais nova para a mais antiga. Ao lançar uma versão, acrescente uma entrada no topo.
 export const NEWS = [
+  { v: '0.29.3', d: '2026-12-22', items: [
+    'PDF da receita autoral: a foto de capa vai no topo, logo abaixo do nome; “Criação de” usa a sua assinatura (novo campo em Sua marca); logo e nome da marca no cabeçalho e no rodapé de todas as folhas.',
+  ] },
   { v: '0.29.2', d: '2026-12-22', items: [
     'Sua marca: o logo também pode vir da nuvem (OneDrive, Google Drive) pelo botão “☁️ Nuvem e arquivos”.',
   ] },

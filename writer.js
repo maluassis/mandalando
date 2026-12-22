@@ -411,12 +411,13 @@ export function createWriter(api) {
     const b = brand();
     openDlg(`<form class="dform"><h2>Sua marca</h2><p class="hint">Aparece no topo e no rodapé das suas receitas autorais exportadas.</p>
       <label class="f">Nome ou marca<input name="name" translate="no" value="${esc(b.name ?? S.meta.user?.name ?? '')}" placeholder="Ex.: Mandalas da Amanda"></label>
+      <label class="f">Assinatura (quem cria as receitas)<input name="sign" translate="no" value="${esc(b.sign ?? S.meta.user?.name ?? '')}" placeholder="Ex.: Amanda Assis"></label>
       <label class="f">Contato (Instagram, site, e-mail)<input name="handle" translate="no" value="${esc(b.handle || '')}" placeholder="Ex.: @mandalasdaamanda"></label>
       <label class="f">Aviso no rodapé<textarea name="note" rows="2">${esc(b.note ?? tr('Receita autoral. Uso pessoal: não reproduza nem venda esta receita sem autorização.'))}</textarea></label>
       <div class="f" style="display:grid;gap:6px"><b>Logo</b><div class="crow" style="flex-wrap:wrap"><img id="br-logo" src="${b.logo || ''}" alt="" style="width:64px;height:64px;object-fit:contain;border-radius:10px;background:var(--bg)${b.logo ? '' : ';display:none'}">
         <label class="btn small upl">${b.logo ? 'Trocar' : 'Escolher imagem'}<input type="file" accept="image/*" id="br-file" class="brin"></label><label class="btn small upl">☁️ Nuvem e arquivos<input type="file" accept="*/*" class="brin"></label>${b.logo ? '<button type="button" class="btn small ghost" id="br-del">Tirar logo</button>' : ''}</div></div>
       <div class="actions end"><button type="button" class="btn ghost" data-close>Cancelar</button><button class="btn primary">Salvar</button></div></form>`,
-      async fd => { await setPref('brand', { name: fd.get('name').trim(), handle: fd.get('handle').trim(), note: fd.get('note').trim(), logo: logo || '' }); toast('Marca salva'); setTimeout(() => after ? after() : render()); });
+      async fd => { await setPref('brand', { name: fd.get('name').trim(), sign: fd.get('sign').trim(), handle: fd.get('handle').trim(), note: fd.get('note').trim(), logo: logo || '' }); toast('Marca salva'); setTimeout(() => after ? after() : render()); });
     let logo = b.logo || '';
     $$('.brin').forEach(inp => inp.onchange = async e => { const f = e.target.files[0]; e.target.value = ''; if (!f) return;
       if (!api.isImg(f)) return toast('Escolha uma imagem');
@@ -459,11 +460,14 @@ export function createWriter(api) {
     const vars = ['--bg', '--card', '--ink', '--muted', '--line', '--acc', '--acc-ink', '--link'].map(k => `${k}:${v(k)}`).join(';');
     const urls = {};
     if (o.ph) for (const ph of r.photos || []) if (ph.blob) urls[ph.id] = await b2d(await shrink(ph.blob, 900));
-    const body = WR.render(r, { esc, ...L, nota: notation(), glossary: o.gl, colors: o.ct, photos: o.ph ? photoMap(r, ph => urls[ph.id]) : {}, timeHref: t => timeHref(safeUrl(r.link) || '', t) });
+    // foto de capa vai no topo, logo abaixo do nome, e sai da galeria/carreiras
+    const cov = o.ph && r.coverPhoto ? (r.photos || []).find(ph => ph.id === r.coverPhoto && urls[ph.id]) : null;
+    const rest = cov ? { ...r, photos: r.photos.filter(ph => ph !== cov) } : r;
+    const body = WR.render(r, { esc, ...L, nota: notation(), glossary: o.gl, colors: o.ct, photos: o.ph ? photoMap(rest, ph => urls[ph.id]) : {}, timeHref: t => timeHref(safeUrl(r.link) || '', t) });
     const font = await WR.fontCss(L.font);
     const link = safeUrl(r.link);
     const B = o.br ? brand() : null;
-    const who = (B?.name || r.author || S.meta.user?.name || '').trim();
+    const who = (brand().sign || r.author || S.meta.user?.name || '').trim();
     const credit = r.mine ? (who ? `${T('Criação de')} ${esc(who)}` : '') : [r.author && `${T('Receita de')} ${esc(r.author)}`, r.source && esc(r.source), link && `<a href="${esc(link)}">${esc(link)}</a>`].filter(Boolean).join(' · ');
     let tests = '';
     if (o.ts && r.tests?.length) {
@@ -480,6 +484,7 @@ h1{font-size:28px;margin:0 0 4px}.cr{color:var(--muted);margin:0 0 16px}.cr a{co
 .nt{background:var(--card);border-radius:14px;padding:10px 14px;margin:0 0 14px;white-space:pre-wrap}
 h2{font-size:19px;margin:22px 0 8px}.ts{display:flex;gap:10px;padding:8px 0;border-top:1px solid var(--line)}.ts img{width:90px;height:90px;object-fit:cover;border-radius:10px}.ts p{margin:2px 0 0}.ts small{color:var(--muted)}
 .made{color:var(--muted);font-size:13px;text-align:center;margin-top:30px}
+.cov{display:block;width:100%;max-height:520px;object-fit:cover;border-radius:16px;margin:4px 0 18px}
 .brand{display:flex;align-items:center;gap:12px;padding:0 0 14px;margin:0 0 16px;border-bottom:2px solid var(--line)}
 .brand img{width:56px;height:56px;object-fit:contain}
 .brand div{display:flex;flex-direction:column}.brand b{font-size:18px;color:var(--link)}.brand span{color:var(--muted);font-size:14px}
@@ -490,8 +495,8 @@ ${WR.CSS}
 .wr .wph{width:110px;height:110px;cursor:default}
 @media print{.pdf{display:none}body{background:#fff}.rd,.wgl,.wpart{break-inside:avoid;-webkit-print-color-adjust:exact;print-color-adjust:exact}@page{margin:14mm}}
 </style></head><body><main>
-${B ? `<header class="brand">${B.logo ? `<img src="${B.logo}" alt="">` : ''}<div>${B.name ? `<b translate="no">${esc(B.name)}</b>` : ''}${B.handle ? `<span translate="no">${esc(B.handle)}</span>` : ''}</div></header>` : ''}
-<h1>${esc(r.title || 'Receita')}</h1>${credit ? `<p class="cr">${credit}</p>` : ''}
+${B && !o.forPdf ? `<header class="brand">${B.logo ? `<img src="${B.logo}" alt="">` : ''}<div>${B.name ? `<b translate="no">${esc(B.name)}</b>` : ''}${B.handle ? `<span translate="no">${esc(B.handle)}</span>` : ''}</div></header>` : ''}
+<h1>${esc(r.title || 'Receita')}</h1>${credit ? `<p class="cr">${credit}</p>` : ''}${cov ? `<img class="cov" src="${urls[cov.id]}" alt="">` : ''}
 ${o.nt && r.note ? `<div class="nt">${esc(r.note)}</div>` : ''}
 ${body}
 ${tests}
@@ -522,10 +527,12 @@ ${o.forPdf ? '' : `<button class="pdf" onclick="print()">${esc(T('Salvar como PD
       await Promise.race([Promise.all([...doc.images].map(im => { im.loading = 'eager'; return im.complete ? 0 : new Promise(ok => { im.onload = im.onerror = ok; }); })), new Promise(ok => setTimeout(ok, 8000))]);
       const body = doc.body, fullH = Math.ceil(doc.documentElement.scrollHeight);
       frame.style.height = fullH + 'px';
-      const scale = 2, pageH = Math.floor(W * 297 / 210) - 34; // sobra embaixo para o rodapé
+      const B = o.br ? brand() : null;
+      const HEAD = B ? 64 : 18, FOOT = 40; // px reservados no topo (marca) e embaixo (rodapé)
+      const scale = 2, pageH = Math.floor(W * 297 / 210) - HEAD - FOOT;
       const canvas = await window.html2canvas(body, { scale, width: W, windowWidth: W, height: fullH, backgroundColor: getComputedStyle(body).backgroundColor || '#fff', useCORS: true, logging: false });
       // onde cortar: nunca no meio de uma carreira, foto ou bloco
-      const blocks = [...doc.querySelectorAll('.rd,.wpart,.wgl,.wline,.wcolor,.ts,.wphgal img,h1,h2,.cr,.nt,.made')].map(el => { const b = el.getBoundingClientRect(); return [b.top, b.bottom]; });
+      const blocks = [...doc.querySelectorAll('.rd,.wpart,.wgl,.wline,.wcolor,.ts,.wphgal img,h1,h2,.cr,.nt,.made,.cov,.bfoot,.wasm,.wmat')].map(el => { const b = el.getBoundingClientRect(); return [b.top, b.bottom]; });
       const cuts = []; let y = 0;
       // o espaço vazio depois do último bloco não vira folha
       const lastH = Math.min(fullH, Math.max(0, ...blocks.map(([, b]) => b)) + 24);
@@ -542,16 +549,33 @@ ${o.forPdf ? '' : `<button class="pdf" onclick="print()">${esc(T('Salvar como PD
         const g = pc.getContext('2d'); g.fillStyle = bg || '#fff'; g.fillRect(0, 0, pc.width, pc.height);
         g.drawImage(canvas, 0, a * scale, pc.width, pc.height, 0, 0, pc.width, pc.height);
         if (bg) { pdf.setFillColor(bg); pdf.rect(0, 0, PW, pdf.internal.pageSize.getHeight(), 'F'); }
-        pdf.addImage(pc.toDataURL('image/jpeg', .88), 'JPEG', 0, 0, PW, (b - a) * k);
+        pdf.addImage(pc.toDataURL('image/jpeg', .88), 'JPEG', 0, HEAD * k, PW, (b - a) * k);
       });
-      // rodapé de cada folha: marca e número da página (só com letras que a fonte do PDF conhece)
-      const B = o.br ? brand() : null, foot = B ? [B.name, B.handle].filter(Boolean).join(' · ') : '';
-      const okText = t => /^[\x20-\xff]*$/.test(t);
-      if (cuts.length > 1 || foot) for (let n = 0; n < cuts.length; n++) {
-        pdf.setPage(n + 1); pdf.setFontSize(8); pdf.setTextColor(140);
+      // cabeçalho (logo + marca) e rodapé (logo pequeno, © marca, página) em cada folha, desenhados como imagem
+      // cores lidas dos próprios elementos (as variáveis podem vir como var(...), que o canvas não entende)
+      const colorOf = (sel, prop = 'color', dflt = '#555') => { const el = doc.querySelector(sel); return el ? getComputedStyle(el)[prop] : dflt; };
+      const ff = getComputedStyle(body).fontFamily || 'sans-serif', ink = colorOf('h1', 'color', '#333'), mut = colorOf('.made', 'color', '#888'), lnk = doc.querySelector('.bfoot') ? colorOf('h1') : ink, line = colorOf('.bfoot', 'borderTopColor', '#ddd');
+      const logo = B?.logo ? await new Promise(ok => { const im = new Image(); im.onload = () => ok(im); im.onerror = () => ok(null); im.src = B.logo; }) : null;
+      const strip = (h, draw) => { const c = document.createElement('canvas'); c.width = W * scale; c.height = h * scale; const g = c.getContext('2d'); g.scale(scale, scale); g.fillStyle = bg || '#fff'; g.fillRect(0, 0, W, h); g.textBaseline = 'middle'; draw(g); return c.toDataURL('image/png'); };
+      const putLogo = (g, x, y, h) => { if (!logo) return 0; const w = h * logo.width / logo.height; g.drawImage(logo, x, y, w, h); return w + 10; };
+      const head = B && strip(HEAD, g => {
+        const x = 40 + putLogo(g, 40, 12, 38);
+        g.fillStyle = lnk; g.font = `bold 17px ${ff}`; g.fillText(B.name || '', x, B.handle ? 24 : 31);
+        if (B.handle) { g.fillStyle = mut; g.font = `12px ${ff}`; g.fillText(B.handle, x, 42); }
+        g.fillStyle = line; g.fillRect(40, HEAD - 3, W - 80, 1.5);
+      });
+      const year = new Date().getFullYear();
+      for (let n = 0; n < cuts.length; n++) {
+        if (!B && cuts.length < 2) break;
+        pdf.setPage(n + 1);
         const PH = pdf.internal.pageSize.getHeight();
-        if (foot && okText(foot)) pdf.text(`© ${new Date().getFullYear()} ${foot}`, 28, PH - 14);
-        if (cuts.length > 1) pdf.text(`${n + 1}/${cuts.length}`, PW - 28, PH - 14, { align: 'right' });
+        if (head) pdf.addImage(head, 'PNG', 0, 0, PW, HEAD * k);
+        const foot = strip(FOOT, g => {
+          let x = 40;
+          if (B) { g.fillStyle = line; g.fillRect(40, 4, W - 80, 1); x += putLogo(g, 40, 13, 18); g.fillStyle = mut; g.font = `11px ${ff}`; g.fillText(`© ${year} ${[B.name, B.handle].filter(Boolean).join(' · ')}`, x, 22); }
+          if (cuts.length > 1) { g.fillStyle = mut; g.font = `11px ${ff}`; g.textAlign = 'right'; g.fillText(`${n + 1}/${cuts.length}`, W - 40, 22); }
+        });
+        pdf.addImage(foot, 'PNG', 0, PH - FOOT * k, PW, FOOT * k);
       }
       pdf.setProperties({ title: r.title || 'Receita', creator: 'Mandalando', ...(B?.name ? { author: B.name } : {}) });
       const file = new File([pdf.output('blob')], fname(r).replace(/\.html$/, '.pdf'), { type: 'application/pdf' });

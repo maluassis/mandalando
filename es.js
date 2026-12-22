@@ -599,6 +599,9 @@ const textos = {
   'Esse formato de foto o celular não abre (ex.: HEIC). Salve como JPG e tente de novo.': 'El móvil no abre este formato de foto (ej.: HEIC). Guárdala como JPG e inténtalo de nuevo.',
   'Fotos: botão “☁️ Nuvem e arquivos” no projeto, nas fotos da receita e nas Ideias. Abre os arquivos do celular, onde aparecem OneDrive, Google Drive e outros apps de nuvem instalados.': 'Fotos: botón “☁️ Nube y archivos” en el proyecto, en las fotos de la receta y en Ideas. Abre los archivos del móvil, donde aparecen OneDrive, Google Drive y otras apps de nube instaladas.',
   'Sua marca: o logo também pode vir da nuvem (OneDrive, Google Drive) pelo botão “☁️ Nuvem e arquivos”.': 'Tu marca: el logo también puede venir de la nube (OneDrive, Google Drive) con el botón “☁️ Nube y archivos”.',
+  'Assinatura (quem cria as receitas)': 'Firma (quién crea las recetas)',
+  'Ex.: Amanda Assis': 'Ej.: Amanda Assis',
+  'PDF da receita autoral: a foto de capa vai no topo, logo abaixo do nome; “Criação de” usa a sua assinatura (novo campo em Sua marca); logo e nome da marca no cabeçalho e no rodapé de todas as folhas.': 'PDF de la receta propia: la foto de portada va arriba, debajo del nombre; “Creación de” usa tu firma (nuevo campo en Tu marca); logo y nombre de la marca en el encabezado y el pie de todas las hojas.',
 };
 
 const padroes = [

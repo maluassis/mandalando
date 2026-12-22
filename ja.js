@@ -598,6 +598,9 @@ const textos = {
   'Esse formato de foto o celular não abre (ex.: HEIC). Salve como JPG e tente de novo.': 'この写真の形式はスマホで開けません（例：HEIC）。JPGで保存してもう一度お試しください。',
   'Fotos: botão “☁️ Nuvem e arquivos” no projeto, nas fotos da receita e nas Ideias. Abre os arquivos do celular, onde aparecem OneDrive, Google Drive e outros apps de nuvem instalados.': '写真：作品・レシピの写真・アイデアに「☁️ クラウドとファイル」ボタン。スマホのファイルが開き、インストール済みのOneDriveやGoogleドライブなどが表示されます。',
   'Sua marca: o logo também pode vir da nuvem (OneDrive, Google Drive) pelo botão “☁️ Nuvem e arquivos”.': 'あなたのブランド：ロゴも「☁️ クラウドとファイル」ボタンからクラウド（OneDrive・Googleドライブ）で選べます。',
+  'Assinatura (quem cria as receitas)': '署名（レシピを作る人）',
+  'Ex.: Amanda Assis': '例：Amanda Assis',
+  'PDF da receita autoral: a foto de capa vai no topo, logo abaixo do nome; “Criação de” usa a sua assinatura (novo campo em Sua marca); logo e nome da marca no cabeçalho e no rodapé de todas as folhas.': '自作レシピのPDF：表紙の写真は名前のすぐ下に。「作者」はあなたの署名（「あなたのブランド」の新しい欄）を使います。全ページのヘッダーとフッターにロゴとブランド名。',
 };
 
 const padroes = [

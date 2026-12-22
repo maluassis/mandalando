@@ -600,6 +600,9 @@ const textos = {
   'Esse formato de foto o celular não abre (ex.: HEIC). Salve como JPG e tente de novo.': 'Your phone can’t open this photo format (e.g. HEIC). Save it as JPG and try again.',
   'Fotos: botão “☁️ Nuvem e arquivos” no projeto, nas fotos da receita e nas Ideias. Abre os arquivos do celular, onde aparecem OneDrive, Google Drive e outros apps de nuvem instalados.': 'Photos: “☁️ Cloud and files” button on projects, recipe photos and Ideas. It opens your phone’s files, where OneDrive, Google Drive and other installed cloud apps show up.',
   'Sua marca: o logo também pode vir da nuvem (OneDrive, Google Drive) pelo botão “☁️ Nuvem e arquivos”.': 'Your brand: the logo can also come from the cloud (OneDrive, Google Drive) with the “☁️ Cloud and files” button.',
+  'Assinatura (quem cria as receitas)': 'Signature (who creates the recipes)',
+  'Ex.: Amanda Assis': 'E.g. Amanda Assis',
+  'PDF da receita autoral: a foto de capa vai no topo, logo abaixo do nome; “Criação de” usa a sua assinatura (novo campo em Sua marca); logo e nome da marca no cabeçalho e no rodapé de todas as folhas.': 'Own recipe PDF: the cover photo goes at the top, right under the name; “Created by” uses your signature (new field in Your brand); logo and brand name in the header and footer of every page.',
 };
 
 const padroes = [

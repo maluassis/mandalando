@@ -598,6 +598,9 @@ const textos = {
   'Esse formato de foto o celular não abre (ex.: HEIC). Salve como JPG e tente de novo.': '手机无法打开这种照片格式（例如 HEIC）。请存为 JPG 后再试。',
   'Fotos: botão “☁️ Nuvem e arquivos” no projeto, nas fotos da receita e nas Ideias. Abre os arquivos do celular, onde aparecem OneDrive, Google Drive e outros apps de nuvem instalados.': '照片：作品、图解照片和灵感里新增“☁️ 云端和文件”按钮。会打开手机文件，可以看到已安装的 OneDrive、Google 云端硬盘等云应用。',
   'Sua marca: o logo também pode vir da nuvem (OneDrive, Google Drive) pelo botão “☁️ Nuvem e arquivos”.': '你的品牌：标志也可以通过“☁️ 云端和文件”按钮从云端（OneDrive、Google 云端硬盘）选择。',
+  'Assinatura (quem cria as receitas)': '署名（图解作者）',
+  'Ex.: Amanda Assis': '例如：Amanda Assis',
+  'PDF da receita autoral: a foto de capa vai no topo, logo abaixo do nome; “Criação de” usa a sua assinatura (novo campo em Sua marca); logo e nome da marca no cabeçalho e no rodapé de todas as folhas.': '原创图解 PDF：封面照片放在顶部名称下方；“作者”使用你的署名（“你的品牌”中的新字段）；每页的页眉和页脚都有标志和品牌名。',
 };
 
 const padroes = [

@@ -607,6 +607,9 @@ const textos = {
   'Esse formato de foto o celular não abre (ex.: HEIC). Salve como JPG e tente de novo.': 'Телефон не открывает этот формат фото (напр. HEIC). Сохраните как JPG и попробуйте снова.',
   'Fotos: botão “☁️ Nuvem e arquivos” no projeto, nas fotos da receita e nas Ideias. Abre os arquivos do celular, onde aparecem OneDrive, Google Drive e outros apps de nuvem instalados.': 'Фото: кнопка «☁️ Облако и файлы» в проекте, в фото схемы и в Идеях. Открывает файлы телефона, где видны OneDrive, Google Диск и другие установленные облачные приложения.',
   'Sua marca: o logo também pode vir da nuvem (OneDrive, Google Drive) pelo botão “☁️ Nuvem e arquivos”.': 'Ваша марка: логотип можно взять и из облака (OneDrive, Google Диск) кнопкой «☁️ Облако и файлы».',
+  'Assinatura (quem cria as receitas)': 'Подпись (кто создаёт схемы)',
+  'Ex.: Amanda Assis': 'Напр.: Amanda Assis',
+  'PDF da receita autoral: a foto de capa vai no topo, logo abaixo do nome; “Criação de” usa a sua assinatura (novo campo em Sua marca); logo e nome da marca no cabeçalho e no rodapé de todas as folhas.': 'PDF авторской схемы: фото обложки вверху, сразу под названием; «Автор» берётся из вашей подписи (новое поле в «Ваша марка»); логотип и название марки в верхнем и нижнем колонтитуле каждой страницы.',
 };
 
 const padroes = [
