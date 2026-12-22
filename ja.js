@@ -683,6 +683,9 @@ const textos = {
   'Completar nomes, datas e fotos': '名前・日付・写真を補う',
   'Importação do Instagram: “Completar nomes, datas e fotos” também repõe as fotos que faltam em projetos já importados (basta escolher o mesmo arquivo de novo). Quando só se sabe o mês do post, o nome fica “Projeto de janeiro de 2024”.': 'Instagramの取り込み：「名前・日付・写真を補う」で、取り込み済みの作品に足りない写真も戻せます（同じファイルをもう一度選ぶだけ）。月しかわからない投稿は「2024年1月の作品」という名前になります。',
   'Importação do Instagram: lê o arquivo HTML atual do Instagram (fotos sem pasta de mês, datas como “abr 26, 2024”). “Completar nomes, datas e fotos” junta num projeto só os projetos que uma versão antiga criou para cada foto de um mesmo post, e põe a data real.': 'Instagramの取り込み：現在のHTML形式（月別フォルダのない写真、「abr 26, 2024」のような日付）を読み込めます。「名前・日付・写真を補う」は、古いバージョンが同じ投稿の写真ごとに作った作品を1つにまとめ、実際の日付を入れます。',
+  'Selecionar todos': 'すべて選択',
+  'Os do Instagram': 'Instagramから',
+  'Projetos: em “Selecionar”, agora dá para marcar todos (ou só os importados do Instagram) e excluir os selecionados de uma vez.': '作品：「選択」で、すべて（またはInstagramから取り込んだものだけ）を選び、まとめて削除できます。',
 };
 
 const padroes = [

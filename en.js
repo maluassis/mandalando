@@ -685,6 +685,9 @@ const textos = {
   'Completar nomes, datas e fotos': 'Fill in names, dates and photos',
   'Importação do Instagram: “Completar nomes, datas e fotos” também repõe as fotos que faltam em projetos já importados (basta escolher o mesmo arquivo de novo). Quando só se sabe o mês do post, o nome fica “Projeto de janeiro de 2024”.': 'Instagram import: “Fill in names, dates and photos” also restores missing photos in projects already imported (just pick the same file again). When only the month of a post is known, the name becomes “Project from January 2024”.',
   'Importação do Instagram: lê o arquivo HTML atual do Instagram (fotos sem pasta de mês, datas como “abr 26, 2024”). “Completar nomes, datas e fotos” junta num projeto só os projetos que uma versão antiga criou para cada foto de um mesmo post, e põe a data real.': 'Instagram import: reads Instagram’s current HTML export (photos without month folders, dates like “Apr 26, 2024”). “Fill in names, dates and photos” merges into one project the projects an older version created for each photo of the same post, and sets the real date.',
+  'Selecionar todos': 'Select all',
+  'Os do Instagram': 'From Instagram',
+  'Projetos: em “Selecionar”, agora dá para marcar todos (ou só os importados do Instagram) e excluir os selecionados de uma vez.': 'Projects: in “Select” you can now mark all (or only those imported from Instagram) and delete the selected ones at once.',
 };
 
 const padroes = [

@@ -8,7 +8,7 @@ import { LANG, LANGS, LOCALE, setLang, langChosen, suggestLang, startTranslating
 import { createStock, ICON_SCAN } from './stock.js';
 import { createCatalog } from './catalog.js';
 import { createWriter } from './writer.js';
-const APP_VERSION = '0.32.4';
+const APP_VERSION = '0.32.5';
 
 /* ---------- utilidades ---------- */
 const $ = (s, r = document) => r.querySelector(s);
@@ -718,7 +718,14 @@ async function mergeProj(pid, oid, name) {
 }
 // seleção de vários projetos na lista (para juntar)
 let PSEL = null;
-const pselBar = () => { const n = PSEL.size; return `<div class="selbar" id="pselbar"><b>${n} ${n === 1 ? 'selecionado' : 'selecionados'}</b><button class="btn small primary" data-act="pjoin" ${n > 1 ? '' : 'disabled'}>Juntar…</button><button class="btn small" data-act="psel">Cancelar</button></div>`; };
+const pselBar = () => {
+  const n = PSEL.size, vis = $$('.pcard.pick[data-id]').map(c => c.dataset.id), all = vis.length && vis.every(id => PSEL.has(id));
+  const ig = S.projects.some(p => p.ig || p.igAll);
+  return `<div class="selbar" id="pselbar"><b>${n} ${n === 1 ? 'selecionado' : 'selecionados'}</b>
+    <button class="btn small" data-act="pall">${all ? 'Desmarcar todos' : 'Selecionar todos'}</button>${ig ? '<button class="btn small" data-act="pallig">Os do Instagram</button>' : ''}
+    <button class="btn small primary" data-act="pjoin" ${n > 1 ? '' : 'disabled'}>Juntar…</button><button class="btn small danger" data-act="pdelsel" ${n ? '' : 'disabled'}>Excluir</button><button class="btn small ghost" data-act="psel">Cancelar</button></div>`;
+};
+const pselSync = () => { for (const c of $$('.pcard.pick[data-id]')) c.setAttribute('aria-pressed', PSEL.has(c.dataset.id)); $('#pselbar').outerHTML = pselBar(); };
 // lista de receitas com busca; onPick(receita)
 function pickRecipe(curId, onPick) {
   const list = [...S.recipes].filter(r => !r.deleted).sort((a, b) => (a.title || '').localeCompare(b.title || '', 'pt-BR'));
@@ -2260,7 +2267,24 @@ const ACT = {
   precdrop: async el => { const p = proj(el.dataset.id); await save('projects', { ...p, recipeId: '' }); toast('Receita desligada do projeto'); render(); },
   retro: async () => (await import('./retro.js')).open({ S, esc, openDlg, toast, prefs, $, $$, tr, LOCALE }),
   psel: () => { PSEL = PSEL ? null : new Set(); render(); },
-  ppick: el => { if (!PSEL) return; const id = el.dataset.id; PSEL.has(id) ? PSEL.delete(id) : PSEL.add(id); el.setAttribute('aria-pressed', PSEL.has(id)); $('#pselbar').outerHTML = pselBar(); },
+  // marca/desmarca todos os que estão na tela (respeita o filtro)
+  pall: () => { const vis = $$('.pcard.pick[data-id]').map(c => c.dataset.id), all = vis.every(id => PSEL.has(id)); for (const id of vis) all ? PSEL.delete(id) : PSEL.add(id); pselSync(); },
+  pallig: () => { for (const p of S.projects) if (p.ig || p.igAll) PSEL.add(p.id); pselSync(); },
+  pdelsel: async () => {
+    const list = [...(PSEL || [])].map(proj).filter(Boolean); if (!list.length) return;
+    const nf = list.reduce((t, p) => t + photosOf(p.id).length, 0);
+    if (!await ask(`Excluir ${list.length} ${list.length === 1 ? 'projeto' : 'projetos'}, com ${nf} ${nf === 1 ? 'foto' : 'fotos'} e todas as sessões?${sync.connected() ? ' As notas no Obsidian ficam guardadas como arquivadas.' : ' Não dá para desfazer.'}`)) return;
+    let n = 0;
+    for (const p of list) {
+      sync.onDelete('projects', p);
+      for (const x of sessionsOf(p.id)) await removeRec('sessions', x.id, { remote: true });
+      for (const f of photosOf(p.id)) await removeRec('photos', f.id, { remote: true });
+      if (S.meta.timer?.projectId === p.id) await delMeta('timer');
+      await removeRec('projects', p.id, { remote: true }); n++;
+    }
+    PSEL = null; toast(`${n} ${n === 1 ? 'projeto excluído' : 'projetos excluídos'}`); render();
+  },
+  ppick: el => { if (!PSEL) return; const id = el.dataset.id; PSEL.has(id) ? PSEL.delete(id) : PSEL.add(id); pselSync(); },
   pjoin: () => {
     const ids = [...(PSEL || [])].filter(proj); if (ids.length < 2) return;
     // fica o nome do que tem mais fotos (dá para trocar)
