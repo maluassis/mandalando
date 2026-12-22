@@ -4,7 +4,7 @@ import { pdfInfo, openReader } from './reader.js';
 import { recipeParts, pdfKey } from './md.js';
 import { illusSvg, ILLUS_KEYS } from './illus.js';
 import { NEWS, newer } from './news.js';
-const APP_VERSION = '0.17.0';
+const APP_VERSION = '0.17.1';
 
 /* ---------- utilidades ---------- */
 const $ = (s, r = document) => r.querySelector(s);
@@ -1627,7 +1627,8 @@ function marksCard(r) {
   const where = m => `${parts.length > 1 ? `Parte ${m.k + 1}, ` : ''}página ${m.page + 1}`;
   return `<div class="card"><h2>Marcações e anotações</h2>
     <p class="muted">${[hl && `${hl} ${hl === 1 ? 'trecho marcado' : 'trechos marcados'}${notes.length ? ` (${notes.length} com anotação)` : ''}`, pens && `${pens} ${pens === 1 ? 'desenho' : 'desenhos'} a lápis`].filter(Boolean).join(' · ')}.</p>
-    ${notes.length ? `<ul class="mklist">${notes.map(m => `<li><span class="dot mk-${m.color || 'amarelo'}"></span><span class="tx">${esc(m.note)}<small>${where(m)}</small></span><button class="btn small" data-act="mkgo" data-id="${r.id}" data-part="${m.part}" data-page="${m.page}" data-y="${m.y}">Ver</button></li>`).join('')}</ul>` : '<p class="hint">Toque num trecho marcado, dentro do leitor, para escrever uma anotação.</p>'}</div>`;
+    ${notes.length ? `<ul class="mklist">${notes.map(m => `<li><span class="dot mk-${m.color || 'amarelo'}"></span><span class="tx">${esc(m.note)}<small>${where(m)}</small></span><button class="btn small" data-act="mkgo" data-id="${r.id}" data-part="${m.part}" data-page="${m.page}" data-y="${m.y}">Ver</button></li>`).join('')}</ul>` : '<p class="hint">Toque num trecho marcado, dentro do leitor, para escrever uma anotação.</p>'}
+    <div class="actions"><button class="btn small ghost danger" data-act="mkclear" data-id="${r.id}">Apagar todas</button></div></div>`;
 }
 function markDialog(rid, partId, id) {
   const list = marksOf(rid, partId), m = list.find(x => x.id === id); if (!m) return;
@@ -1998,6 +1999,14 @@ const ACT = {
   rzoom: el => RD?.inst?.zoomBy(+el.dataset.f),
   rmark: el => { setReaderTool(TOOL ? null : 'mark'); },
   mktool: el => setReaderTool(el.dataset.v),
+  mkclear: async el => {
+    const r = recipe(el.dataset.id); if (!r?.marks) return;
+    const n = Object.values(r.marks).reduce((t, l) => t + l.length, 0);
+    if (!await ask(`Apagar ${n === 1 ? 'a marcação' : `as ${n} marcações e desenhos`} desta receita? As anotações escritas também somem.`, 'Apagar todas')) return;
+    const before = r.marks;
+    await save('recipes', { ...r, marks: {} }); render();
+    toastUndo(n === 1 ? 'Marcação apagada' : `${n} apagadas`, async () => { await save('recipes', { ...recipe(r.id), marks: before }); render(); });
+  },
   mkcolor: el => {
     if (TOOL === 'pen') PEN_COLOR = el.dataset.v; else MK_COLOR = el.dataset.v;
     for (const b of $$('#mkbar .sw')) b.setAttribute('aria-pressed', b === el);

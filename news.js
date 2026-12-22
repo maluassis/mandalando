@@ -4,6 +4,7 @@ export const NEWS = [
     'Lápis no leitor de receitas: escreva ou desenhe direto na página, em 5 cores.',
     'Borracha: toque ou passe o dedo sobre uma marcação ou desenho para apagar (com Desfazer).',
     'Os desenhos também vão para a seção Anotações da nota no Obsidian.',
+    'Botão “Apagar todas” no quadro de marcações da receita (0.17.1).',
   ] },
   { v: '0.16.1', d: '2026-12-22', items: [
     'Receitas e ideias em ordem alfabética dentro das categorias.',
