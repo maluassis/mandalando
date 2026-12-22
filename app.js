@@ -6,7 +6,7 @@ import { illusSvg, ILLUS_KEYS } from './illus.js';
 import { NEWS, newer } from './news.js';
 import { LANG, LANGS, LOCALE, setLang, langChosen, suggestLang, startTranslating } from './i18n.js';
 import { createStock, ICON_SCAN } from './stock.js';
-const APP_VERSION = '0.22.1';
+const APP_VERSION = '0.22.2';
 
 /* ---------- utilidades ---------- */
 const $ = (s, r = document) => r.querySelector(s);
@@ -467,7 +467,7 @@ function render() {
   app.innerHTML = (storageOk ? '' : `<p class="warn">Este navegador não deixou salvar dados. O que você anotar agora some ao fechar a página. Instale o app para guardar tudo no aparelho.</p>`) + html;
   const last = S.meta.last?.projectId;
   const ct = counterTarget();
-  navSec = sec; buildNav(); closeMenu();
+  navSec = sec; buildNav(); closeMenu(); $('#homeBtn').hidden = sec === 'inicio';
   if (changed) window.scrollTo(0, 0);
   if (rm) mountReader(rm[1], rm[2]);
   afterRender();
@@ -609,23 +609,53 @@ function homeCfg() {
   for (const [k] of HOME_BLOCKS) if (!order.includes(k)) order.splice(k === 'atalhos' && !c.order ? 1 : order.length, 0, k);
   return { order, off: c.off || [], short: c.short || ['novo', 'contador', 'escanear', 'estoque'] };
 }
+// Personalizar o início: arrastar pela alça para mudar a ordem, − para tirar, + para pôr de volta
 function homeEdit() {
-  const c = homeCfg();
-  const row = ([k, n]) => `<li class="horow" data-k="${k}"><label><input type="checkbox" name="b-${k}" ${c.off.includes(k) ? '' : 'checked'}> ${n}</label>
-    <button type="button" class="btn icon small" data-mv="-1" aria-label="Subir">↑</button><button type="button" class="btn icon small" data-mv="1" aria-label="Descer">↓</button></li>`;
-  openDlg(`<form class="dform"><h2>Personalizar o início</h2><p class="hint">Escolha o que aparece na página inicial e em que ordem.</p>
-    <ul class="holist">${c.order.map(k => row(HOME_BLOCKS.find(b => b[0] === k))).join('')}</ul>
-    <h3>Atalhos</h3><div class="chips wrap">${SHORTS.filter(x => !x[3] || x[3]()).map(([k, n]) => `<label class="chip ck"><input type="checkbox" name="s-${k}" ${c.short.includes(k) ? 'checked' : ''}> ${n}</label>`).join('')}</div>
+  const c = homeCfg(), shorts = SHORTS.filter(x => !x[3] || x[3]());
+  const name = (list, k) => list.find(x => x[0] === k)?.[1] || k;
+  const on = (k, n, ic = '') => `<li class="hrow" data-k="${k}"><span class="hgrip" aria-label="Arrastar para mudar a ordem" title="Arrastar para mudar a ordem">⠿</span>${ic}<span class="hname">${n}</span><button type="button" class="hbtn rm" data-hrm aria-label="Tirar">−</button></li>`;
+  const off = (k, n, ic = '') => `<li class="hrow off" data-k="${k}">${ic}<span class="hname">${n}</span><button type="button" class="hbtn add" data-hadd aria-label="Pôr de volta">+</button></li>`;
+  const sic = k => icon(SHORT_ICON[k] || k);
+  openDlg(`<form class="dform hedit"><h2>Personalizar o início</h2><p class="hint">Arraste pela alça ⠿ para mudar a ordem. Toque em − para tirar e em + para pôr de volta.</p>
+    <h3>Blocos</h3><ul class="hlist" data-g="b">${c.order.filter(k => !c.off.includes(k)).map(k => on(k, name(HOME_BLOCKS, k))).join('')}</ul>
+    <p class="hofft">Adicionar</p><ul class="hlist hoff" data-g="b">${c.order.filter(k => c.off.includes(k)).map(k => off(k, name(HOME_BLOCKS, k))).join('')}</ul>
+    <h3>Atalhos</h3><ul class="hlist" data-g="s">${c.short.filter(k => shorts.some(x => x[0] === k)).map(k => on(k, name(shorts, k), sic(k))).join('')}</ul>
+    <p class="hofft">Adicionar</p><ul class="hlist hoff" data-g="s">${shorts.filter(x => !c.short.includes(x[0])).map(([k, n]) => off(k, n, sic(k))).join('')}</ul>
     <div class="actions"><button type="button" class="btn ghost" id="homereset">Voltar ao padrão</button><span class="sp"></span><button type="button" class="btn ghost" data-close>Cancelar</button><button class="btn primary">Salvar</button></div></form>`,
     async (fd, f) => {
-      const order = $$('.horow', f).map(li => li.dataset.k);
-      await setMeta('home', { order, off: order.filter(k => !fd.get('b-' + k)), short: SHORTS.map(x => x[0]).filter(k => fd.get('s-' + k)) });
+      const ks = sel => $$(sel + ' .hrow', f).map(li => li.dataset.k);
+      const shown = ks('.hlist[data-g=b]:not(.hoff)'), hidden = ks('.hlist.hoff[data-g=b]');
+      await setMeta('home', { order: [...shown, ...hidden], off: hidden, short: ks('.hlist[data-g=s]:not(.hoff)') });
       toast('Início salvo'); go('#inicio');
     });
-  dlg.querySelector('.holist').addEventListener('click', e => {
-    const b = e.target.closest('[data-mv]'); if (!b) return;
-    const li = b.closest('li'), to = b.dataset.mv === '-1' ? li.previousElementSibling : li.nextElementSibling?.nextElementSibling;
-    if (b.dataset.mv === '-1' && to) li.parentNode.insertBefore(li, to); else if (b.dataset.mv === '1' && li.nextElementSibling) li.parentNode.insertBefore(li, to || null);
+  const form = $('.hedit', dlg);
+  const offTitle = () => { for (const u of $$('.hoff', form)) u.previousElementSibling.hidden = !u.children.length; };
+  offTitle();
+  form.addEventListener('click', e => {
+    const rm = e.target.closest('[data-hrm]'), add = e.target.closest('[data-hadd]');
+    if (!rm && !add) return;
+    const li = e.target.closest('.hrow'), g = li.parentNode.dataset.g, k = li.dataset.k;
+    const ic = li.querySelector('.ico')?.outerHTML || '', n = li.querySelector('.hname').innerHTML;
+    const html = rm ? off(k, n, ic) : on(k, n, ic);
+    $(`.hlist${rm ? '.hoff' : ':not(.hoff)'}[data-g=${g}]`, form).insertAdjacentHTML(rm ? 'afterbegin' : 'beforeend', html);
+    li.remove(); offTitle();
+  });
+  // arrastar: segue o dedo e troca de lugar ao passar do meio da linha vizinha
+  form.addEventListener('pointerdown', e => {
+    const grip = e.target.closest('.hgrip'); if (!grip) return;
+    e.preventDefault();
+    const li = grip.closest('.hrow'), list = li.parentNode;
+    li.classList.add('drag'); grip.setPointerCapture(e.pointerId);
+    let lastY = e.clientY, dy = 0;
+    const move = ev => {
+      dy += ev.clientY - lastY; lastY = ev.clientY;
+      li.style.transform = `translateY(${dy}px)`;
+      const prev = li.previousElementSibling, next = li.nextElementSibling, r = li.getBoundingClientRect();
+      if (prev && r.top + r.height / 2 < prev.getBoundingClientRect().top + prev.offsetHeight / 2) { const h = prev.offsetHeight + 6; list.insertBefore(li, prev); dy += h; li.style.transform = `translateY(${dy}px)`; }
+      else if (next && r.top + r.height / 2 > next.getBoundingClientRect().top + next.offsetHeight / 2) { const h = next.offsetHeight + 6; list.insertBefore(next, li); dy -= h; li.style.transform = `translateY(${dy}px)`; }
+    };
+    const up = () => { li.classList.remove('drag'); li.style.transform = ''; grip.removeEventListener('pointermove', move); grip.removeEventListener('pointerup', up); grip.removeEventListener('pointercancel', up); navigator.vibrate?.(10); };
+    grip.addEventListener('pointermove', move); grip.addEventListener('pointerup', up); grip.addEventListener('pointercancel', up);
   });
   $('#homereset').onclick = async () => { await delMeta('home'); dlg.close(); toast('Início no padrão'); go('#inicio'); };
 }
@@ -927,8 +957,8 @@ function vCollection(k) {
   if (V.cat !== null && V.cat !== '*' && V.cat !== '' && !getCats().some(c => catKey(c) === catKey(V.cat))) V.cat = null;
   const search = `<input type="search" id="csearch" data-k="${k}" class="search" placeholder="Buscar por título, nota ou etiqueta" value="${esc(V.q)}" aria-label="Buscar ${C.many}">`;
   const head = (title, sub, back) => `<header class="ihead band${back ? ' inlist' : ''}"><div class="ih">${back ? `<button class="chip onink small" data-act="ccat" data-k="${k}" data-c="__grid">‹ Categorias</button>` : ''}
-    <h1>${title}</h1>${sub}</div>
-    <details class="pop addpop"><summary class="addbtn" aria-label="Adicionar">${icon('novo')}</summary><div class="popm right">${C.add()}</div></details>${mandalaSvg('spin')}</header>`;
+    <h1>${title}</h1>${sub}
+    <details class="pop addpop"><summary class="addbtn" aria-label="Adicionar">${icon('novo')}</summary><div class="popm">${C.add()}</div></details></div>${mandalaSvg('spin')}</header>`;
   if (V.cat === null && !V.q) {
     V.sel = null;
     const card = (c, list, cls = '') => `<button class="catcard ${cls}" data-act="ccat" data-k="${k}" data-c="${esc(c)}">${catCoverHtml(c === '*' || c === '' ? null : c, k, list)}<span><b>${esc(c === '*' ? `Todas as ${C.many}` : catLabel(c))}</b><small>${list.length} ${list.length === 1 ? C.one : C.many}</small></span></button>`;

@@ -249,6 +249,13 @@ const textos = {
   '+ Outro item': '+ Another item', 'Cadastre fios, agulhas e aviamentos no Estoque para dar baixa aqui.': 'Add yarn, hooks and notions to your Stash to deduct them here.', 'Abrir o estoque': 'Open stash',
   'Nenhuma linha anotada.': 'No yarn noted.',
   /* 0.22.0 */
+  'Personalizar o início: arraste pela alça para mudar a ordem e use − e + para tirar e pôr de volta.': 'Customize home: drag the handle to change the order and use − and + to remove and put back.',
+  'Casinha abaixo do menu em todas as páginas, para voltar ao início com um toque.': 'A little house under the menu on every page, to go back home with one tap.',
+  'Botão do menu nas cores da paleta, sem cobrir a mandala.': 'Menu button in your palette colors, no longer covering the mandala.',
+  'Arraste pela alça ⠿ para mudar a ordem. Toque em − para tirar e em + para pôr de volta.': 'Drag the ⠿ handle to change the order. Tap − to remove and + to put it back.',
+  'Blocos': 'Blocks',
+  'Arrastar para mudar a ordem': 'Drag to change the order',
+  'Pôr de volta': 'Put back',
   'A sincronização com o OneDrive e o Obsidian já está ligada neste aparelho': 'Sync with OneDrive and Obsidian is already on on this device',
   'Sincronização com o OneDrive e o Obsidian liberada em Ajustes': 'Sync with OneDrive and Obsidian unlocked in Settings',
   'Sincronização com o OneDrive e o Obsidian escondida': 'Sync with OneDrive and Obsidian hidden',

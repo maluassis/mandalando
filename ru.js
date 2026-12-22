@@ -256,6 +256,13 @@ const textos = {
   '+ Outro item': '+ Ещё предмет', 'Cadastre fios, agulhas e aviamentos no Estoque para dar baixa aqui.': 'Добавьте пряжу, крючки и фурнитуру в Запасы, чтобы списывать их здесь.', 'Abrir o estoque': 'Открыть запасы',
   'Nenhuma linha anotada.': 'Пряжа не указана.',
   /* 0.22.0 */
+  'Personalizar o início: arraste pela alça para mudar a ordem e use − e + para tirar e pôr de volta.': 'Настройка главной: перетаскивайте за ручку, чтобы менять порядок, − и + убирают и возвращают.',
+  'Casinha abaixo do menu em todas as páginas, para voltar ao início com um toque.': 'Домик под меню на каждой странице — один тап, и вы на главной.',
+  'Botão do menu nas cores da paleta, sem cobrir a mandala.': 'Кнопка меню в цветах палитры и больше не закрывает мандалу.',
+  'Arraste pela alça ⠿ para mudar a ordem. Toque em − para tirar e em + para pôr de volta.': 'Перетаскивайте за ⠿, чтобы менять порядок. − убирает, + возвращает.',
+  'Blocos': 'Блоки',
+  'Arrastar para mudar a ordem': 'Перетащите, чтобы изменить порядок',
+  'Pôr de volta': 'Вернуть',
   'A sincronização com o OneDrive e o Obsidian já está ligada neste aparelho': 'Синхронизация с OneDrive и Obsidian уже включена на этом устройстве',
   'Sincronização com o OneDrive e o Obsidian liberada em Ajustes': 'Синхронизация с OneDrive и Obsidian доступна в настройках',
   'Sincronização com o OneDrive e o Obsidian escondida': 'Синхронизация с OneDrive и Obsidian скрыта',

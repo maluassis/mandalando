@@ -643,3 +643,37 @@ a.chip{display:inline-flex;align-items:center;text-decoration:none;color:var(--i
 .rcprev img{width:100%;height:100%;object-fit:cover;object-position:top}
 .rcbtns{display:grid;gap:6px;justify-items:start}
 .rcbtns .ck{display:flex;gap:8px;align-items:center;font-weight:700}
+
+/* personalizar o início: arrastar e −/+ */
+.hedit h3{margin:14px 0 6px}
+.hlist{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.hlist.hoff{margin-top:6px}
+.hofft{font-size:.8em;font-weight:800;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin:12px 0 0 4px}
+.hrow{display:flex;align-items:center;gap:10px;min-height:50px;padding:0 6px 0 4px;border:1px solid var(--line);border-radius:14px;background:var(--card);user-select:none;-webkit-user-select:none;position:relative}
+.hrow.off{background:transparent;border-style:dashed;padding-left:14px;color:var(--muted)}
+.hrow.drag{z-index:3;box-shadow:0 10px 24px rgb(0 0 0/.2);border-color:var(--acc);transition:none}
+.hrow .ico{width:20px;height:20px;color:var(--link)}
+.hname{flex:1;font-weight:800}
+.hgrip{touch-action:none;cursor:grab;font-size:22px;line-height:1;padding:12px 8px;color:var(--muted)}
+.hbtn{width:34px;height:34px;border-radius:50%;border:0;font:900 22px/1 Nunito,system-ui,sans-serif;display:grid;place-items:center;cursor:pointer;flex:none}
+.hbtn.rm{background:color-mix(in srgb,#d64545 16%,var(--card));color:#c03b3b}
+.hbtn.add{background:color-mix(in srgb,var(--acc) 22%,var(--card));color:var(--link)}
+/* botão do menu: nas cores da paleta e sem cobrir a mandala do cabeçalho */
+#menuBtn{background:color-mix(in srgb,var(--acc) 26%,var(--top));color:var(--top-ink);border:1.5px solid color-mix(in srgb,var(--acc) 45%,var(--top));box-shadow:0 3px 10px color-mix(in srgb,var(--acc) 30%,transparent);width:44px;height:44px;backdrop-filter:blur(6px)}
+#menuBtn svg{width:22px;height:22px}
+#menuBtn[aria-expanded=true]{background:var(--acc);color:var(--acc-ink,#fff);border-color:var(--acc)}
+@media (max-width:960px){.today,.sethead,.ihead,.hero{padding-right:68px}}
+
+/* + de adicionar: pequeno, abaixo do texto da seção */
+.ihead{grid-template-columns:minmax(0,1fr) clamp(72px,24vw,170px)}
+.addpop{margin-top:12px;justify-self:start;width:max-content}
+.addbtn{width:auto;height:38px;border-radius:999px;padding:0 16px 0 10px;display:inline-flex;align-items:center;gap:6px;font-weight:800;font-size:calc(15px*var(--fs,1));background:var(--top-ink);color:var(--top);box-shadow:none}
+.addbtn .ico{width:20px;height:20px;stroke-width:2.6}
+.addpop[open] .addbtn{transform:none}
+.addpop[open] .addbtn .ico{transform:rotate(45deg);transition:transform .15s}
+/* casinha: volta para o início, logo abaixo do menu */
+#homeBtn{position:fixed;top:calc(62px + env(safe-area-inset-top,0px));right:max(10px,env(safe-area-inset-right,0px));z-index:8;width:44px;height:44px;border-radius:50%;display:grid;place-items:center;background:color-mix(in srgb,var(--acc) 26%,var(--top));color:var(--top-ink);border:1.5px solid color-mix(in srgb,var(--acc) 45%,var(--top));box-shadow:0 3px 10px color-mix(in srgb,var(--acc) 30%,transparent);backdrop-filter:blur(6px)}
+#homeBtn[hidden]{display:none}
+#homeBtn svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.1;stroke-linejoin:round}
+body.reading #homeBtn{display:none}
+.addbtn{width:38px;padding:0;justify-content:center}

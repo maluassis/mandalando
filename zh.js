@@ -247,6 +247,13 @@ const textos = {
   '+ Outro item': '+ 再加一项', 'Cadastre fios, agulhas e aviamentos no Estoque para dar baixa aqui.': '先在库存中登记线材、钩针和辅料，就能在这里扣减。', 'Abrir o estoque': '打开库存',
   'Nenhuma linha anotada.': '没有记录线材。',
   /* 0.22.0 */
+  'Personalizar o início: arraste pela alça para mudar a ordem e use − e + para tirar e pôr de volta.': '自定义首页：拖动手柄调整顺序，用 − 和 + 移除或放回。',
+  'Casinha abaixo do menu em todas as páginas, para voltar ao início com um toque.': '每个页面的菜单下方都有小房子按钮，一点就回首页。',
+  'Botão do menu nas cores da paleta, sem cobrir a mandala.': '菜单按钮采用调色板颜色，不再遮住曼陀罗。',
+  'Arraste pela alça ⠿ para mudar a ordem. Toque em − para tirar e em + para pôr de volta.': '拖动 ⠿ 手柄调整顺序。点 − 移除，点 + 放回。',
+  'Blocos': '板块',
+  'Arrastar para mudar a ordem': '拖动调整顺序',
+  'Pôr de volta': '放回',
   'A sincronização com o OneDrive e o Obsidian já está ligada neste aparelho': '此设备已开启 OneDrive 和 Obsidian 同步',
   'Sincronização com o OneDrive e o Obsidian liberada em Ajustes': '已在设置中开放 OneDrive 和 Obsidian 同步',
   'Sincronização com o OneDrive e o Obsidian escondida': '已隐藏 OneDrive 和 Obsidian 同步',

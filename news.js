@@ -1,5 +1,10 @@
 // Novidades de cada versão, da mais nova para a mais antiga. Ao lançar uma versão, acrescente uma entrada no topo.
 export const NEWS = [
+  { v: '0.22.2', d: '2026-12-22', items: [
+    'Personalizar o início: arraste pela alça para mudar a ordem e use − e + para tirar e pôr de volta.',
+    'Casinha abaixo do menu em todas as páginas, para voltar ao início com um toque.',
+    'Botão do menu nas cores da paleta, sem cobrir a mandala.',
+  ] },
   { v: '0.22.0', d: '2026-12-22', items: [
     'Listas mais enxutas: o + no cabeçalho reúne as opções de adicionar, e ordem e etiquetas viraram botões pequenos.',
     'Receitas e ideias também em lista compacta: toque no botão ao lado de Selecionar.',

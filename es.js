@@ -248,6 +248,13 @@ const textos = {
   '+ Outro item': '+ Otro artículo', 'Cadastre fios, agulhas e aviamentos no Estoque para dar baixa aqui.': 'Registra hilos, agujas y mercería en el Inventario para descontarlos aquí.', 'Abrir o estoque': 'Abrir el inventario',
   'Nenhuma linha anotada.': 'Ningún hilo anotado.',
   /* 0.22.0 */
+  'Personalizar o início: arraste pela alça para mudar a ordem e use − e + para tirar e pôr de volta.': 'Personalizar el inicio: arrastra el asa para cambiar el orden y usa − y + para quitar y volver a poner.',
+  'Casinha abaixo do menu em todas as páginas, para voltar ao início com um toque.': 'Una casita debajo del menú en todas las páginas, para volver al inicio con un toque.',
+  'Botão do menu nas cores da paleta, sem cobrir a mandala.': 'Botón del menú con los colores de la paleta, sin tapar la mandala.',
+  'Arraste pela alça ⠿ para mudar a ordem. Toque em − para tirar e em + para pôr de volta.': 'Arrastra el asa ⠿ para cambiar el orden. Toca − para quitar y + para volver a poner.',
+  'Blocos': 'Bloques',
+  'Arrastar para mudar a ordem': 'Arrastrar para cambiar el orden',
+  'Pôr de volta': 'Volver a poner',
   'A sincronização com o OneDrive e o Obsidian já está ligada neste aparelho': 'La sincronización con OneDrive y Obsidian ya está activa en este dispositivo',
   'Sincronização com o OneDrive e o Obsidian liberada em Ajustes': 'Sincronización con OneDrive y Obsidian disponible en Ajustes',
   'Sincronização com o OneDrive e o Obsidian escondida': 'Sincronización con OneDrive y Obsidian oculta',
