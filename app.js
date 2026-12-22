@@ -4,7 +4,7 @@ import { pdfInfo, openReader } from './reader.js';
 import { recipeParts, pdfKey } from './md.js';
 import { illusSvg, ILLUS_KEYS } from './illus.js';
 import { NEWS, newer } from './news.js';
-const APP_VERSION = '0.16.0';
+const APP_VERSION = '0.16.1';
 
 /* ---------- utilidades ---------- */
 const $ = (s, r = document) => r.querySelector(s);
@@ -831,16 +831,45 @@ function vCollection(k) {
     <div class="cathead"><button class="chip" data-act="ccat" data-k="${k}" data-c="__grid">‹ Categorias</button><h2>${esc(V.cat === null ? 'Busca' : cat === '*' ? `Todas as ${C.many}` : catLabel(cat))} <small class="ccount" id="ccount">${collCount(k)}</small></h2>
       <button class="btn small ${V.sel ? 'primary' : 'ghost'} selbtn" data-act="csel" data-k="${k}">${V.sel ? 'Concluir' : 'Selecionar'}</button></div>
     ${search}
+    ${sortBar(k)}
+    ${sortOf(k) === 'rep' ? `<p class="hint">Mesmo título${k === 'recipes' ? ' ou PDF do mesmo tamanho' : ' ou mesmo link'}, lado a lado. Toque em Selecionar para excluir as que sobram.</p>` : ''}
     ${tags.length ? `<div class="chips scroll" style="margin-top:12px"><button class="chip" data-act="ctag" data-k="${k}" data-t="" aria-pressed="${!V.tag}">Todas</button>${tags.map(t => `<button class="chip" data-act="ctag" data-k="${k}" data-t="${esc(t)}" aria-pressed="${t === V.tag}">${esc(t)}</button>`).join('')}<button class="chip ghost" data-act="itags" data-k="${k}" aria-label="Organizar etiquetas">✎ Editar</button></div>` : ''}
     <div class="${C.listCls}${V.sel ? ' selecting' : ''}" id="clist">${collCards(k)}</div>
     ${V.sel ? selBar(k) : ''}
   </section>`;
 }
+// ordem das receitas e ideias dentro das categorias (escolha guardada para cada tipo)
+const SORTS = [['az', 'A–Z'], ['za', 'Z–A'], ['novas', 'Mais novas'], ['antigas', 'Mais antigas'], ['rep', 'Repetidas']];
+const sortOf = k => SORTS.some(x => x[0] === prefs()['sort_' + k]) ? prefs()['sort_' + k] : 'az';
+const cmpTitle = (a, b) => (a.title || '').localeCompare(b.title || '', 'pt-BR', { sensitivity: 'base', numeric: true });
+// chave para achar repetidas: título sem acentos, maiúsculas, pontuação, "(1)", "cópia", extensão
+const dupKey = t => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
+  .replace(/\.(pdf|jpe?g|png)$/, '').replace(/\((\d+)\)|\bcopia\b|\bcopy\b/g, '').replace(/[^a-z0-9]+/g, ' ').trim();
+function dupGroups(k, list) {
+  // une as que têm o mesmo título (ou, nas receitas, o mesmo tamanho de PDF; nas ideias, o mesmo link)
+  const parent = new Map(list.map(i => [i.id, i.id]));
+  const find = x => parent.get(x) === x ? x : (parent.set(x, find(parent.get(x))), parent.get(x));
+  const join = (a, b) => parent.set(find(a), find(b));
+  const by = new Map();
+  for (const i of list) {
+    const keys = [dupKey(i.title) && 't:' + dupKey(i.title)];
+    if (k === 'recipes' && partsSize(i) > 0) keys.push('s:' + partsSize(i));
+    if (k === 'insp' && i.url) keys.push('u:' + i.url.replace(/[?#].*$/, '').replace(/\/$/, ''));
+    for (const key of keys.filter(Boolean)) { if (by.has(key)) join(i.id, by.get(key)); else by.set(key, i.id); }
+  }
+  const groups = new Map();
+  for (const i of list) { const r = find(i.id); if (!groups.has(r)) groups.set(r, []); groups.get(r).push(i); }
+  return [...groups.values()].filter(g => g.length > 1).map(g => g.sort((a, b) => cmpTitle(a, b) || a.createdAt - b.createdAt)).sort((a, b) => cmpTitle(a[0], b[0]));
+}
 function collList(k) {
   const C = COL[k], V = VS[k], q = V.q.toLowerCase();
-  return C.items().filter(i => inCat(i, V.q && V.cat === null ? '*' : (V.cat ?? '*')) && (!V.tag || (i.tags || []).includes(V.tag)) && (!q || C.text(i).toLowerCase().includes(q)))
-    .sort((a, b) => b.createdAt - a.createdAt);
+  const list = C.items().filter(i => inCat(i, V.q && V.cat === null ? '*' : (V.cat ?? '*')) && (!V.tag || (i.tags || []).includes(V.tag)) && (!q || C.text(i).toLowerCase().includes(q)));
+  const s = sortOf(k);
+  if (s === 'rep') return dupGroups(k, list).flat();
+  return list.sort(s === 'novas' ? (a, b) => b.createdAt - a.createdAt : s === 'antigas' ? (a, b) => a.createdAt - b.createdAt
+    : s === 'za' ? (a, b) => cmpTitle(b, a) || b.createdAt - a.createdAt : (a, b) => cmpTitle(a, b) || b.createdAt - a.createdAt);
 }
+const sortBar = k => `<div class="chips wrap sortbar" role="group" aria-label="Ordem"><span class="muted">Ordem:</span>${SORTS.map(([v, n]) => `<button class="chip" data-act="csort" data-k="${k}" data-v="${v}" aria-pressed="${sortOf(k) === v}">${n}</button>`).join('')}</div>`;
 // "12 receitas" ou, com busca/etiqueta, "3 de 12 receitas"
 function collCount(k) {
   const C = COL[k], V = VS[k], cat = V.q && V.cat === null ? '*' : (V.cat ?? '*');
@@ -850,7 +879,7 @@ function collCount(k) {
 }
 function collCards(k) {
   const C = COL[k], V = VS[k], list = collList(k);
-  if (!list.length) return `<div class="empty" style="column-span:all;grid-column:1/-1"><p>${V.q ? 'Nada encontrado.' : C.items().length ? `Nenhuma ${C.one} nesta categoria ainda.` : C.empty}</p></div>`;
+  if (!list.length) return `<div class="empty" style="column-span:all;grid-column:1/-1"><p>${sortOf(k) === 'rep' && C.items().length ? `Nenhuma ${C.one} repetida aqui. 🎉` : V.q ? 'Nada encontrado.' : C.items().length ? `Nenhuma ${C.one} nesta categoria ainda.` : C.empty}</p></div>`;
   return list.map(i => V.sel
     ? C.card(i, `data-act="cpick" data-k="${k}" data-id="${i.id}" aria-pressed="${V.sel.has(i.id)}"`)
     : C.card(i, `data-act="${C.open}" data-id="${i.id}"`)).join('');
@@ -2000,6 +2029,7 @@ const ACT = {
   ccat: el => { const V = VS[el.dataset.k], c = el.dataset.c; V.cat = c === '__grid' ? null : c; V.tag = ''; V.q = ''; V.sel = null; render(); },
   csel: el => { const V = VS[el.dataset.k]; V.sel = V.sel ? null : new Set(); render(); },
   cpick: el => { const V = VS[el.dataset.k]; if (!V.sel) return; const id = el.dataset.id; if (V.sel.has(id)) V.sel.delete(id); else V.sel.add(id); el.setAttribute('aria-pressed', V.sel.has(id)); $('#selbar').outerHTML = selBar(el.dataset.k); },
+  csort: async el => { await setPref('sort_' + el.dataset.k, el.dataset.v); render(); },
   cselall: el => { const k = el.dataset.k, V = VS[k], all = collList(k).map(i => i.id); V.sel = all.every(id => V.sel.has(id)) ? new Set() : new Set(all); refreshList(k); },
   cmove: el => {
     const k = el.dataset.k, V = VS[k], ids = [...V.sel]; if (!ids.length) return;
