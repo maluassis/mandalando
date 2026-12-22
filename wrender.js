@@ -188,7 +188,7 @@ export function guessHex(name) {
 export const STYLES = [['blocos', 'Blocos'], ['tabela', 'Tabela'], ['lista', 'Lista']];
 export const SCHEMES = [['app', 'Paleta do app'], ['vitral', 'Vitral']];
 export const FONTS = [['app', 'Padrão do app', ''], ['manuscrita', 'Manuscrita', 'Patrick Hand'], ['arredondada', 'Arredondada', 'Comfortaa'], ['legivel', 'Bem legível', 'Atkinson Hyperlegible'], ['classica', 'Clássica', 'Lora'], ['maquina', 'Máquina de escrever', '']];
-const GF = { manuscrita: 'Patrick+Hand', legivel: 'Atkinson+Hyperlegible:wght@400;700', classica: 'Lora:ital,wght@0,400;0,700;1,400' };
+const GF = { titulo: 'Playfair+Display:wght@700', manuscrita: 'Patrick+Hand', legivel: 'Atkinson+Hyperlegible:wght@400;700', classica: 'Lora:ital,wght@0,400;0,700;1,400' };
 export function loadFont(f) {
   if (!GF[f] || document.getElementById('wf-' + f)) return;
   const l = document.createElement('link'); l.id = 'wf-' + f; l.rel = 'stylesheet'; l.href = `https://fonts.googleapis.com/css2?family=${GF[f]}&display=swap`;
@@ -209,6 +209,25 @@ export async function fontCss(f) {
     }
     return out;
   } catch { return ''; }
+}
+
+// etiquetas do título (agulha, fio, tamanho, nível) tiradas das linhas "- …" da seção Materiais
+const SPEC = [
+  ['level', '⭐', /(n[ií]vel|dificuldade|level|difficulty|nivel|уровень|レベル|难度)/i],
+  ['size', '📏', /(tamanho|medida|size|tama[ñn]o|размер|サイズ|尺寸|\d+\s*[x×]\s*\d+\s*cm)/i],
+  ['hook', '🪝', /(agulha|hook|aguja|крючок|かぎ針|钩针|\d+([.,]\d+)?\s*mm\b)/i],
+  ['yarn', '🧶', /(fio|linha|barbante|yarn|thread|hilo|lana|пряжа|糸|线)/i],
+];
+export function specs(text) {
+  const out = {}; let inMat = false;
+  for (const raw of String(text || '').split('\n')) {
+    const l = raw.trim();
+    if (l.startsWith('###')) { inMat = MAT.test(l.replace(/^#+\s*/, '').toLowerCase()); continue; }
+    if (!inMat || !/^[-•]\s+/.test(l)) continue;
+    const t = l.replace(/^[-•]\s+/, '').replace(/[.;]$/, '').trim(); if (!t) continue;
+    const k = SPEC.find(([id, , re]) => !out[id] && re.test(t)); if (k) out[k[0]] = { ic: k[1], t: t.length > 42 ? t.slice(0, 40) + '…' : t };
+  }
+  return ['hook', 'yarn', 'size', 'level'].map(id => out[id]).filter(Boolean);
 }
 
 const ASM = /^(montagem|montaje|assembly|assemblage|сборка|組み立て|组装)/;

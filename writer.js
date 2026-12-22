@@ -464,7 +464,8 @@ export function createWriter(api) {
     const cov = o.ph && r.coverPhoto ? (r.photos || []).find(ph => ph.id === r.coverPhoto && urls[ph.id]) : null;
     const rest = cov ? { ...r, photos: r.photos.filter(ph => ph !== cov) } : r;
     const body = WR.render(r, { esc, ...L, nota: notation(), glossary: o.gl, colors: o.ct, photos: o.ph ? photoMap(rest, ph => urls[ph.id]) : {}, timeHref: t => timeHref(safeUrl(r.link) || '', t) });
-    const font = await WR.fontCss(L.font);
+    const font = await WR.fontCss(L.font) + await WR.fontCss('titulo');
+    const tags = WR.specs(r.text);
     const link = safeUrl(r.link);
     const B = o.br ? brand() : null;
     const who = (brand().sign || r.author || S.meta.user?.name || '').trim();
@@ -481,10 +482,18 @@ export function createWriter(api) {
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Nunito,system-ui,sans-serif}
 main{max-width:760px;margin:0 auto;padding:28px 20px 60px}
 h1{font-size:28px;margin:0 0 4px}.cr{color:var(--muted);margin:0 0 16px}.cr a{color:var(--link)}
+.tit{text-align:center;padding:14px 0 6px}
+.tit .orn{display:flex;align-items:center;justify-content:center;gap:14px;color:var(--link);font-size:22px}
+.tit .orn:before,.tit .orn:after{content:"";height:1.5px;width:150px;background:var(--line)}
+.tit .kick{font-size:12.5px;font-weight:700;letter-spacing:.3em;text-transform:uppercase;color:var(--link);margin:14px 0 6px}
+.tit h1{font-family:'Playfair Display',Georgia,'Times New Roman',serif;font-weight:700;font-size:46px;line-height:1.1;margin:0 0 6px;letter-spacing:-.5px}
+.tit .cr{font-style:italic;font-size:17px;margin:0 0 14px}
+.tags{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin:0 0 10px}
+.tags span{font-size:13px;font-weight:600;padding:6px 13px;border-radius:99px;border:1.5px solid var(--link);color:var(--link);background:var(--card)}
 .nt{background:var(--card);border-radius:14px;padding:10px 14px;margin:0 0 14px;white-space:pre-wrap}
 h2{font-size:19px;margin:22px 0 8px}.ts{display:flex;gap:10px;padding:8px 0;border-top:1px solid var(--line)}.ts img{width:90px;height:90px;object-fit:cover;border-radius:10px}.ts p{margin:2px 0 0}.ts small{color:var(--muted)}
 .made{color:var(--muted);font-size:13px;text-align:center;margin-top:30px}
-.cov{display:block;width:100%;max-height:520px;object-fit:cover;border-radius:16px;margin:4px 0 18px}
+.cov{display:block;width:400px;height:400px;object-fit:cover;border-radius:50%;margin:10px auto 26px;border:8px solid var(--card);box-shadow:0 0 0 2px var(--line)}
 .brand{display:flex;align-items:center;gap:12px;padding:0 0 14px;margin:0 0 16px;border-bottom:2px solid var(--line)}
 .brand img{width:56px;height:56px;object-fit:contain}
 .brand div{display:flex;flex-direction:column}.brand b{font-size:18px;color:var(--link)}.brand span{color:var(--muted);font-size:14px}
@@ -496,7 +505,7 @@ ${WR.CSS}
 @media print{.pdf{display:none}body{background:#fff}.rd,.wgl,.wpart{break-inside:avoid;-webkit-print-color-adjust:exact;print-color-adjust:exact}@page{margin:14mm}}
 </style></head><body><main>
 ${B && !o.forPdf ? `<header class="brand">${B.logo ? `<img src="${B.logo}" alt="">` : ''}<div>${B.name ? `<b translate="no">${esc(B.name)}</b>` : ''}${B.handle ? `<span translate="no">${esc(B.handle)}</span>` : ''}</div></header>` : ''}
-<h1>${esc(r.title || 'Receita')}</h1>${credit ? `<p class="cr">${credit}</p>` : ''}${cov ? `<img class="cov" src="${urls[cov.id]}" alt="">` : ''}
+<div class="tit"><div class="orn">✿</div><div class="kick">${T('Receita de crochê')}</div><h1>${esc(r.title || 'Receita')}</h1>${credit ? `<p class="cr">${credit}</p>` : ''}${tags.length ? `<div class="tags">${tags.map(g => `<span>${g.ic} ${esc(g.t)}</span>`).join('')}</div>` : ''}</div>${cov ? `<img class="cov" src="${urls[cov.id]}" alt="">` : ''}
 ${o.nt && r.note ? `<div class="nt">${esc(r.note)}</div>` : ''}
 ${body}
 ${tests}
@@ -532,7 +541,7 @@ ${o.forPdf ? '' : `<button class="pdf" onclick="print()">${esc(T('Salvar como PD
       const scale = 2, pageH = Math.floor(W * 297 / 210) - HEAD - FOOT;
       const canvas = await window.html2canvas(body, { scale, width: W, windowWidth: W, height: fullH, backgroundColor: getComputedStyle(body).backgroundColor || '#fff', useCORS: true, logging: false });
       // onde cortar: nunca no meio de uma carreira, foto ou bloco
-      const blocks = [...doc.querySelectorAll('.rd,.wpart,.wgl,.wline,.wcolor,.ts,.wphgal img,h1,h2,.cr,.nt,.made,.cov,.bfoot,.wasm,.wmat')].map(el => { const b = el.getBoundingClientRect(); return [b.top, b.bottom]; });
+      const blocks = [...doc.querySelectorAll('.tit,.rd,.wpart,.wgl,.wline,.wcolor,.ts,.wphgal img,h1,h2,.cr,.nt,.made,.cov,.bfoot,.wasm,.wmat')].map(el => { const b = el.getBoundingClientRect(); return [b.top, b.bottom]; });
       const cuts = []; let y = 0;
       // o espaço vazio depois do último bloco não vira folha
       const lastH = Math.min(fullH, Math.max(0, ...blocks.map(([, b]) => b)) + 24);

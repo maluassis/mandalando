@@ -629,6 +629,8 @@ const textos = {
   'Este navegador não abre arquivos ZIP. Atualize o Chrome e tente de novo.': 'Этот браузер не открывает ZIP. Обновите Chrome и попробуйте снова.',
   'Projeto do Instagram': 'Проект из Instagram',
   'Importar do Instagram (Ajustes → Backup e dados): escolha o arquivo ZIP de “Baixar suas informações” do Instagram, marque os posts que são projetos e cada um vira um projeto finalizado, com as fotos, a data do post e a legenda. Tudo no celular, sem login.': 'Импорт из Instagram («Настройки → Резервная копия и данные»): выберите ZIP из «Скачать информацию» Instagram, отметьте посты-проекты — каждый станет завершённым проектом с фото, датой и подписью. Всё на телефоне, без входа.',
+  'Receita de crochê': 'Схема крючком',
+  'Novo título no PDF e na página exportada: “Receita de crochê” com enfeite, nome em letra elegante, assinatura e a foto de capa em círculo. Linhas dos Materiais com agulha, fio, tamanho e nível viram etiquetas embaixo do título.': 'Новый заголовок в PDF и на странице: «Схема крючком» с орнаментом, название изящным шрифтом, подпись и фото обложки в круге. Строки «Материалов» с крючком, пряжей, размером и уровнем становятся метками под заголовком.',
 };
 
 const padroes = [
