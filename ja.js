@@ -678,6 +678,8 @@ const textos = {
   'Retrospectiva: em Projetos, “✨ Retrospectiva” mostra o seu ano no crochê (projetos finalizados, horas, fotos, mês mais produtivo) e monta uma imagem com o mosaico dos projetos, pronta para postar.': '1年のふりかえり：「作品」の「✨ 1年のふりかえり」で、かぎ針編みの1年（完成作品・時間・写真・いちばん作った月）を表示し、作品のモザイク画像を作成。そのまま投稿できます。',
   'Formulário do projeto: “Receita salva” agora abre a lista das suas receitas com busca, em vez do menu comprido.': '作品フォーム：「保存したレシピ」は長いメニューではなく、検索付きのレシピ一覧が開くようになりました。',
   'Projeto: botões de voltar e editar mais visíveis sobre a foto de capa.': '作品：表紙写真の上の「戻る」「編集」ボタンを見やすく。',
+  'Completar nomes e datas': '名前と日付を補う',
+  'Importação do Instagram: agora lê também o arquivo em HTML (o formato que o Instagram entrega quando não oferece escolha), com legenda e data de cada post. Projetos importados antes sem nome ou data podem ser completados com “Completar nomes e datas”.': 'Instagramの取り込み：HTML形式（選択肢がないときにInstagramが送る形式）も読めるようになり、各投稿のキャプションと日付を取り込みます。以前に名前や日付なしで取り込んだ作品は「名前と日付を補う」で補完できます。',
 };
 
 const padroes = [

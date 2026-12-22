@@ -678,6 +678,8 @@ const textos = {
   'Retrospectiva: em Projetos, “✨ Retrospectiva” mostra o seu ano no crochê (projetos finalizados, horas, fotos, mês mais produtivo) e monta uma imagem com o mosaico dos projetos, pronta para postar.': '年度回顾：在“作品”里点“✨ 年度回顾”，查看你的钩针一年（完成作品、小时数、照片、最高产月份），并生成作品拼贴图片，可直接发布。',
   'Formulário do projeto: “Receita salva” agora abre a lista das suas receitas com busca, em vez do menu comprido.': '作品表单：“已保存的图解”现在会打开可搜索的图解列表，不再是长长的菜单。',
   'Projeto: botões de voltar e editar mais visíveis sobre a foto de capa.': '作品：封面照片上的返回和编辑按钮更醒目。',
+  'Completar nomes e datas': '补全名称和日期',
+  'Importação do Instagram: agora lê também o arquivo em HTML (o formato que o Instagram entrega quando não oferece escolha), com legenda e data de cada post. Projetos importados antes sem nome ou data podem ser completados com “Completar nomes e datas”.': 'Instagram 导入：现在也能读取 HTML 格式（Instagram 不提供选择时默认给的格式），包括每条帖子的文字和日期。之前导入时没有名称或日期的作品，可用“补全名称和日期”修复。',
 };
 
 const padroes = [

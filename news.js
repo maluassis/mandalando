@@ -1,5 +1,8 @@
 // Novidades de cada versão, da mais nova para a mais antiga. Ao lançar uma versão, acrescente uma entrada no topo.
 export const NEWS = [
+  { v: '0.32.2', d: '2026-12-22', items: [
+    'Importação do Instagram: agora lê também o arquivo em HTML (o formato que o Instagram entrega quando não oferece escolha), com legenda e data de cada post. Projetos importados antes sem nome ou data podem ser completados com “Completar nomes e datas”.',
+  ] },
   { v: '0.32.1', d: '2026-12-22', items: [
     'Projeto: botões de voltar e editar mais visíveis sobre a foto de capa.',
   ] },

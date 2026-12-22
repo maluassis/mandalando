@@ -61,7 +61,7 @@ function collectPosts(entries) {
 async function parsePosts(files) {
   const entries = new Map();
   for (const f of files) for (const [n, en] of await readZip(f)) entries.set(n, en);
-  const { find } = collectPosts(entries);
+  const { find, byName } = collectPosts(entries);
   const jsons = [...entries.keys()].filter(n => /(^|\/)(posts(_\d+)?|archived_posts)\.json$/.test(n));
   const posts = [], used = new Set();
   for (const jn of jsons) {
@@ -76,17 +76,63 @@ async function parsePosts(files) {
       posts.push({ key: media[0].uri, date: ts ? dstr(ts) : '', ts, caption: fixText(it.title || media[0].title || ''), imgs, archived: /archived/.test(jn) });
     }
   }
-  // sem JSON (ou formato HTML): cada foto em media/posts vira um post, com o mês da pasta
+  // formato HTML (o padrão quando o Instagram não oferece escolha): legenda e data vêm das páginas posts_N.html
+  if (!jsons.length) {
+    const htmls = [...entries.keys()].filter(n => /(^|\/)(posts(_\d+)?|archived_posts)\.html?$/.test(n));
+    const byBase = new Map(); for (const [n, en] of entries) byBase.set(n.split('/').pop(), en);
+    for (const hn of htmls) {
+      let doc; try { doc = new DOMParser().parseFromString(await (await entryBlob(entries.get(hn))).text(), 'text/html'); } catch { continue; }
+      const dir = hn.includes('/') ? hn.slice(0, hn.lastIndexOf('/') + 1) : '';
+      const resolve = src => {
+        src = decodeURIComponent(src.split(/[?#]/)[0]);
+        const parts = (dir + src).split('/'), out = [];
+        for (const x of parts) { if (x === '..') out.pop(); else if (x && x !== '.') out.push(x); }
+        const full = out.join('/');
+        return byName.get(full) || byName.get(src) || find(src) || byBase.get(src.split('/').pop()) || null;
+      };
+      const mediaEls = [...doc.querySelectorAll('img[src],a[href],video[src],source[src]')].filter(el => isImgName((el.getAttribute('src') || el.getAttribute('href') || '').split(/[?#]/)[0]));
+      if (!mediaEls.length) continue;
+      // o contêiner dos posts: o elemento com mais filhos que têm foto
+      const has = new Map();
+      for (const el of mediaEls) for (let a = el.parentElement; a; a = a.parentElement) { if (!a.parentElement) break; const ch = [...a.parentElement.children].indexOf(a); has.set(a.parentElement, (has.get(a.parentElement) || new Set()).add(ch)); }
+      let box = null, best = 0;
+      for (const [el, set] of has) if (set.size > best || (set.size === best && box && box.contains(el))) { box = el; best = set.size; }
+      const blocks = best >= 2 ? [...box.children].filter(c => mediaEls.some(m => c.contains(m))) : [doc.body];
+      for (const b of blocks) {
+        const imgs = []; for (const m of mediaEls) if (b.contains(m)) { const en = resolve(m.getAttribute('src') || m.getAttribute('href')); if (en && !imgs.includes(en) && !used.has(en.name)) imgs.push(en); }
+        if (!imgs.length) continue;
+        imgs.forEach(en => used.add(en.name));
+        const texts = [...b.querySelectorAll('*')].filter(e => !e.children.length || [...e.childNodes].some(n => n.nodeType === 3 && n.textContent.trim())).map(e => [...e.childNodes].filter(n => n.nodeType === 3).map(n => n.textContent).join(' ').trim()).filter(Boolean);
+        let ts = 0, caption = '';
+        for (const t of texts) { const d = !ts && parseDate(t); if (d) ts = d; else if (!caption && t.length > 1) caption = t; }
+        if (!ts) { const m = imgs[0].name.match(/\/(20\d{2})[-_]?(0[1-9]|1[0-2])(?:[-_]?\d{2})?\//); if (m) ts = Date.UTC(+m[1], +m[2] - 1) / 1000; }
+        posts.push({ key: imgs[0].name.slice(Math.max(0, imgs[0].name.indexOf('media/'))), date: ts ? dstr(ts) : '', ts, caption: fixText(caption), imgs, archived: /archived/.test(hn) });
+      }
+    }
+  }
+  // sem JSON nem HTML: cada foto em media/posts vira um post, com o mês da pasta
   for (const [n, en] of entries) {
     if (used.has(n) || !isImgName(n) || !/media\/(posts|archived_posts)\//.test(n)) continue;
     const m = n.match(/\/(20\d{2})[-_]?(0[1-9]|1[0-2])(?:[-_]?\d{2})?\//) || n.match(/(?:^|[^\d])(20\d{2})[-_]?(0[1-9]|1[0-2])[-_]?\d{2}(?:[^\d]|$)/);
     posts.push({ key: n.slice(n.indexOf('media/')), date: m ? `${m[1]}-${m[2]}-01` : '', ts: m ? Date.UTC(+m[1], +m[2] - 1) / 1000 : 0, caption: '', imgs: [en], archived: false });
   }
   posts.sort((a, b) => b.ts - a.ts);
-  // veio em HTML (sem JSON): as fotos vêm, mas sem legenda nem data exata
-  posts.html = !jsons.length && [...entries.keys()].some(n => /(^|\/)posts(_\d+)?\.html$/.test(n));
+  posts.html = false;
   posts.noDate = posts.filter(p => !p.date).length;
   return posts;
+}
+// datas das páginas HTML do Instagram, em inglês ou português ("Jan 06, 2023 3:45 pm", "6 de jan. de 2023 15:45", "06/01/2023")
+const MON = { jan: 1, feb: 2, fev: 2, mar: 3, apr: 4, abr: 4, may: 5, mai: 5, jun: 6, jul: 7, aug: 8, ago: 8, sep: 9, set: 9, oct: 10, out: 10, nov: 11, dec: 12, dez: 12 };
+function parseDate(t) {
+  t = t.toLowerCase();
+  let m, y, mo, d;
+  if ((m = t.match(/\b([a-zç]{3})[a-zç]*\.?\s+(\d{1,2}),?\s+(\d{4})\b/)) && MON[m[1]]) [mo, d, y] = [MON[m[1]], +m[2], +m[3]];
+  else if ((m = t.match(/\b(\d{1,2})\s+(?:de\s+)?([a-zç]{3})[a-zç]*\.?\s+(?:de\s+)?(\d{4})\b/)) && MON[m[2]]) [d, mo, y] = [+m[1], MON[m[2]], +m[3]];
+  else if ((m = t.match(/\b(\d{4})-(\d{2})-(\d{2})\b/))) [y, mo, d] = [+m[1], +m[2], +m[3]];
+  else if ((m = t.match(/\b(\d{1,2})\/(\d{1,2})\/(\d{4})\b/))) [d, mo, y] = [+m[1], +m[2], +m[3]];
+  else return 0;
+  if (y < 2010 || y > 2100 || mo < 1 || mo > 12 || d < 1 || d > 31) return 0;
+  return Date.UTC(y, mo - 1, d, 12) / 1000;
 }
 const nameFrom = (cap, date) => {
   const first = (cap.split('\n').find(l => l.replace(/[#@]\S+/g, '').trim()) || '').replace(/[#@]\S+/g, '').replace(/\s+/g, ' ').trim();
@@ -124,9 +170,14 @@ export function open(api) {
 
   function pick(posts) {
     const done = new Set(S.projects.flatMap(p => [p.ig, ...(p.igAll || [])]).filter(Boolean));
+    // projetos importados antes sem nome/data (ex.: arquivo HTML lido por uma versão antiga): dá para completar
+    const blank = p => !p.startDate || /^Projeto do Instagram/.test(p.name || '');
+    const byKey = new Map(); for (const p of S.projects) for (const k of [p.ig, ...(p.igAll || [])]) if (k) byKey.set(k, p);
+    const fixable = [...new Set(posts.filter(x => (x.date || x.caption) && byKey.has(x.key) && blank(byKey.get(x.key))).map(x => byKey.get(x.key)))];
     const sel = new Set(), urls = [];
     openDlg(`<div class="dform igimp igpick"><h2>Escolha os projetos</h2>
       <p class="hint">${posts.length} publicações. Toque nas que são projetos de crochê; o nome pode ser ajustado.</p>
+      ${fixable.length ? `<div class="warnbox"><p style="margin:0 0 6px">${fixable.length} projeto(s) já importado(s) estão sem nome ou sem data. Este arquivo tem essas informações.</p><button type="button" class="btn small primary" id="igfix">Completar nomes e datas</button></div>` : ''}
       ${posts.html ? '<p class="warnbox">Esse arquivo veio no formato HTML, por isso sem legendas e sem datas. Para trazer nomes e datas, peça o arquivo de novo ao Instagram escolhendo o formato JSON.</p>' : ''}
       <div class="crow"><input id="igq" type="search" placeholder="Filtrar pela legenda (ex.: crochê, mandala)" style="flex:1 1 160px"><button type="button" class="btn small" id="igall">Marcar todas</button><button type="button" class="btn small ghost" id="ignone">Desmarcar</button></div>
       <div class="chips wrap igview" role="group" aria-label="Visualização"><span class="hint">Ver:</span><button type="button" class="chip" data-v="nomes">▤ Com nomes</button><button type="button" class="chip" data-v="3">▦ 3</button><button type="button" class="chip" data-v="4">▦ 4</button></div>
@@ -139,6 +190,19 @@ export function open(api) {
       <label class="f" id="igmrow" hidden>Nome do projeto<input id="igmname" translate="no"></label>
       <div class="actions end"><button type="button" class="btn ghost" data-close>Cancelar</button><button type="button" class="btn primary" id="iggo" disabled>Importar</button></div></div></div>`);
     const grid = $('.iggrid'), go = $('#iggo');
+    const fx = $('#igfix'); if (fx) fx.onclick = async () => {
+      fx.disabled = true; let n = 0;
+      for (const pj of fixable) {
+        const mine = posts.filter(x => byKey.get(x.key) === pj).sort((a, b) => a.ts - b.ts), dates = mine.map(x => x.date).filter(Boolean).sort();
+        const cap = mine.find(x => x.caption)?.caption || '';
+        const named = /^Projeto do Instagram/.test(pj.name || '');
+        const notes = pj.notes || mine.filter(x => x.caption).map(x => (mine.length > 1 && x.date ? x.date.split('-').reverse().join('/') + ': ' : '') + x.caption).join('\n\n');
+        await save('projects', { ...pj, name: named ? nameFrom(cap, dates[dates.length - 1] || '') : pj.name, startDate: pj.startDate || dates[0] || '', endDate: pj.endDate || dates[dates.length - 1] || '', notes });
+        const d = pj.endDate || dates[dates.length - 1]; if (d) for (const f of S.photos.filter(f => f.projectId === pj.id && !f.date)) await save('photos', { ...f, date: d });
+        n++;
+      }
+      fx.closest('.warnbox').innerHTML = `<p style="margin:0">${n} projeto(s) completado(s).</p>`; render();
+    };
     // visualização da grade (fica lembrada): com nomes ou só fotos, 3 ou 4 por linha
     const setView = v => { grid.dataset.view = v; for (const c of document.querySelectorAll('.igview .chip')) c.setAttribute('aria-pressed', c.dataset.v === v); try { localStorage.setItem('igview', v); } catch { } };
     setView(localStorage.getItem('igview') || 'nomes');
