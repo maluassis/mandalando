@@ -1,5 +1,9 @@
 // Novidades de cada versão, da mais nova para a mais antiga. Ao lançar uma versão, acrescente uma entrada no topo.
 export const NEWS = [
+  { v: '0.19.0', d: '2026-12-23', items: [
+    'Espanhol: escolha o idioma em Ajustes → Você.',
+    'O app começa sem categorias: crie as suas como quiser. Quem já usava o app continua com as categorias que tinha.',
+  ] },
   { v: '0.18.0', d: '2026-12-23', items: [
     'O app agora em inglês: escolha o idioma em Ajustes → Você. As notas do Obsidian continuam em português.',
   ] },

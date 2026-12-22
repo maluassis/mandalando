@@ -5,7 +5,7 @@ import { recipeParts, pdfKey } from './md.js';
 import { illusSvg, ILLUS_KEYS } from './illus.js';
 import { NEWS, newer } from './news.js';
 import { LANG, LANGS, LOCALE, setLang, langChosen, suggestLang, startTranslating } from './i18n.js';
-const APP_VERSION = '0.18.0';
+const APP_VERSION = '0.19.0';
 
 /* ---------- utilidades ---------- */
 const $ = (s, r = document) => r.querySelector(s);
@@ -211,7 +211,7 @@ function vBiz(sub) {
 const SET_PAGES = {
   voce: () => `<form class="card" id="nameform"><h2>Seu nome</h2><p>Aparece na saudação da página inicial.</p>
       <div class="crow"><input id="u-name" name="name" value="${esc(S.meta.user?.name)}" placeholder="Seu nome" aria-label="Seu nome" style="flex:1 1 180px"><button class="btn primary">Salvar</button></div></form>
-    <div class="card"><h2>Idioma</h2>${langChips()}<p class="hint" translate="no">${LANG === 'pt' ? 'Espanhol, mandarim, russo e japonês virão nas próximas versões. As notas do Obsidian continuam em português.' : 'Spanish, Mandarin, Russian and Japanese are coming in future versions. Obsidian notes stay in Portuguese.'}</p></div>`,
+    <div class="card"><h2>Idioma</h2>${langChips()}<p class="hint" translate="no">${{ pt: 'Mandarim, russo e japonês virão nas próximas versões. As notas do Obsidian continuam em português.', en: 'Mandarin, Russian and Japanese are coming in future versions. Obsidian notes stay in Portuguese.', es: 'Mandarín, ruso y japonés llegarán en próximas versiones. Las notas de Obsidian siguen en portugués.' }[LANG]}</p></div>`,
   aparencia: () => `<div class="card"><h2>Tema</h2><p>Automático segue a configuração do celular.</p>
       <div class="chips wrap">${[['auto', 'Automático'], ['light', 'Claro'], ['dark', 'Escuro']].map(([v, n]) => `<button class="chip" data-act="theme" data-v="${v}" aria-pressed="${themeId === v}">${n}</button>`).join('')}</div></div>
     <div class="card"><h2>Tamanho das letras</h2><p class="fsdemo">Assim fica o texto do app: “Carreira 12 de 40”.</p>
@@ -755,11 +755,12 @@ async function submitProject(f) {
 /* ---------- inspirações ---------- */
 let inspQuery = '', inspTag = '';
 // categorias: cada ideia fica em uma só (ou em nenhuma); as etiquetas continuam livres
-const DEFAULT_CATS = ['Casacos', 'Blusinhas', 'Saias', 'Vestidos', 'Amigurumis', 'Mandalas', 'Bolsas'];
+// até a 0.18 o app vinha com estas categorias; agora começa sem nenhuma e cada pessoa cria as suas
+const OLD_DEFAULT_CATS = ['Casacos', 'Blusinhas', 'Saias', 'Vestidos', 'Amigurumis', 'Mandalas', 'Bolsas'];
 let inspCat = null; // null = grade de categorias · '*' = todas · '' = sem categoria · nome
 const catKey = c => (c || '').trim().toLocaleLowerCase('pt-BR');
 function getCats() {
-  const list = [...(S.meta.cats?.list || DEFAULT_CATS)];
+  const list = [...(S.meta.cats?.list || [])];
   for (const i of [...S.insp, ...S.recipes]) if (i.category && !list.some(c => catKey(c) === catKey(i.category))) list.push(i.category);
   return list.sort((a, b) => a.localeCompare(b, 'pt-BR', { sensitivity: 'base', numeric: true }));
 }
@@ -2235,6 +2236,8 @@ showSplash();
 (async () => {
   await load();
   // primeira abertura (sem nada salvo): usa o idioma do celular
+  // quem já usava o app com as categorias antigas fica com elas gravadas como suas
+  if (!S.meta.cats && (S.projects.length || S.recipes.length || S.insp.length)) await saveCats([...OLD_DEFAULT_CATS]);
   if (!langChosen()) {
     const fresh = !S.projects.length && !S.recipes.length && !S.insp.length;
     const l = fresh ? suggestLang() : 'pt';

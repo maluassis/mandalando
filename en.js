@@ -73,7 +73,6 @@ const textos = {
   'Abrir link original': 'Open original link', 'Começar projeto com esta ideia': 'Start a project from this idea', 'limite diário do serviço de prévia': 'daily limit of the preview service',
 
   /* categorias e etiquetas */
-  'Casacos': 'Coats', 'Blusinhas': 'Tops', 'Saias': 'Skirts', 'Vestidos': 'Dresses', 'Amigurumis': 'Amigurumi', 'Mandalas': 'Mandalas', 'Bolsas': 'Bags',
   'Casaco': 'Coat', 'Blusinha': 'Top', 'Saia': 'Skirt', 'Vestido': 'Dress', 'Amigurumi': 'Amigurumi', 'Mandala': 'Mandala', 'Bolsa': 'Bag', 'Touca': 'Beanie', 'Cachecol': 'Scarf', 'Manta': 'Blanket',
   'Quadradinho': 'Granny square', 'Tapete': 'Rug', 'Sapatinho': 'Booties', 'Flor': 'Flower', 'Novelo': 'Yarn ball',
   'Escreva o nome da nova categoria': 'Type the new category’s name', 'Nova categoria': 'New category', '+ Nova categoria': '+ New category', '+ Nova categoria…': '+ New category…', 'Essa categoria já existe': 'That category already exists',
@@ -175,6 +174,8 @@ const textos = {
   'pontos': 'stitches', 'carreira': 'row',
 
   /* novidades */
+  'Espanhol: escolha o idioma em Ajustes → Você.': 'Spanish: choose the language in Settings → You.',
+  'O app começa sem categorias: crie as suas como quiser. Quem já usava o app continua com as categorias que tinha.': 'The app starts with no categories: create your own however you like. Existing users keep the categories they had.',
   'O app agora em inglês: escolha o idioma em Ajustes → Você. As notas do Obsidian continuam em português.': 'The app now speaks English: choose the language in Settings → You. Obsidian notes stay in Portuguese.',
   'Lápis no leitor de receitas: escreva ou desenhe direto na página, em 5 cores.': 'Pencil in the pattern reader: write or draw right on the page, in 5 colors.',
   'Borracha: toque ou passe o dedo sobre uma marcação ou desenho para apagar (com Desfazer).': 'Eraser: tap or swipe over a highlight or drawing to erase it (with Undo).',

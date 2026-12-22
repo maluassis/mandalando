@@ -3,10 +3,11 @@
 // Cada idioma é um arquivo (en.js…) com { textos: { 'português': 'tradução' }, padroes: [[regex, troca]] }.
 // O que vai para o Obsidian (notas, propriedades) continua sempre em português.
 import EN from './en.js';
+import ES from './es.js';
 
-export const LANGS = [['pt', 'Português'], ['en', 'English']];
+export const LANGS = [['pt', 'Português'], ['en', 'English'], ['es', 'Español']];
 const LOCALES = { pt: 'pt-BR', en: 'en-US', es: 'es-ES' };
-const PACKS = { en: EN };
+const PACKS = { en: EN, es: ES };
 
 const saved = (() => { try { return localStorage.getItem('lang'); } catch { return null; } })();
 export let LANG = LOCALES[saved] && (saved === 'pt' || PACKS[saved]) ? saved : 'pt';
