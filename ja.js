@@ -663,6 +663,20 @@ const textos = {
   'Receita escrita': '書いたレシピ',
   'Esse arquivo veio no formato HTML, por isso sem legendas e sem datas. Para trazer nomes e datas, peça o arquivo de novo ao Instagram escolhendo o formato JSON.': 'このファイルはHTML形式のため、キャプションと日付がありません。名前と日付を取り込むには、JSON形式でInstagramにもう一度リクエストしてください。',
   'Projeto: no cartão Receita, “📖 Escolher das minhas receitas” liga uma receita salva ao projeto (com busca). Bolinhas de escolha no tamanho certo.': '作品：「レシピ」カードの「📖 自分のレシピから選ぶ」で保存済みレシピを作品に紐づけ（検索付き）。選択の丸を正しいサイズに。',
+  'Meu ano no crochê': 'わたしのかぎ針編みの1年',
+  'Retrospectiva': '1年のふりかえり',
+  'Finalize um projeto para ver a retrospectiva': '作品を完成させるとふりかえりが見られます',
+  'projeto finalizado': '完成した作品',
+  'projetos finalizados': '完成した作品',
+  'de crochê': 'かぎ針編み',
+  'fotos': '枚の写真',
+  'Mês mais produtivo:': 'いちばん作った月：',
+  'MEU ANO NO CROCHÊ': 'わたしのかぎ針編みの1年',
+  'projeto': '作品',
+  'projetos': '作品',
+  'Nenhum projeto finalizado neste ano': 'この年に完成した作品はありません',
+  'Retrospectiva: em Projetos, “✨ Retrospectiva” mostra o seu ano no crochê (projetos finalizados, horas, fotos, mês mais produtivo) e monta uma imagem com o mosaico dos projetos, pronta para postar.': '1年のふりかえり：「作品」の「✨ 1年のふりかえり」で、かぎ針編みの1年（完成作品・時間・写真・いちばん作った月）を表示し、作品のモザイク画像を作成。そのまま投稿できます。',
+  'Formulário do projeto: “Receita salva” agora abre a lista das suas receitas com busca, em vez do menu comprido.': '作品フォーム：「保存したレシピ」は長いメニューではなく、検索付きのレシピ一覧が開くようになりました。',
 };
 
 const padroes = [

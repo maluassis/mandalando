@@ -665,6 +665,20 @@ const textos = {
   'Receita escrita': 'Written recipe',
   'Esse arquivo veio no formato HTML, por isso sem legendas e sem datas. Para trazer nomes e datas, peça o arquivo de novo ao Instagram escolhendo o formato JSON.': 'This file came in HTML format, so without captions or dates. To bring names and dates, request the file from Instagram again choosing the JSON format.',
   'Projeto: no cartão Receita, “📖 Escolher das minhas receitas” liga uma receita salva ao projeto (com busca). Bolinhas de escolha no tamanho certo.': 'Project: in the Recipe card, “📖 Choose from my recipes” links a saved recipe to the project (with search). Choice circles at the right size.',
+  'Meu ano no crochê': 'My year in crochet',
+  'Retrospectiva': 'Year in review',
+  'Finalize um projeto para ver a retrospectiva': 'Finish a project to see your year in review',
+  'projeto finalizado': 'finished project',
+  'projetos finalizados': 'finished projects',
+  'de crochê': 'of crochet',
+  'fotos': 'photos',
+  'Mês mais produtivo:': 'Most productive month:',
+  'MEU ANO NO CROCHÊ': 'MY YEAR IN CROCHET',
+  'projeto': 'project',
+  'projetos': 'projects',
+  'Nenhum projeto finalizado neste ano': 'No projects finished this year',
+  'Retrospectiva: em Projetos, “✨ Retrospectiva” mostra o seu ano no crochê (projetos finalizados, horas, fotos, mês mais produtivo) e monta uma imagem com o mosaico dos projetos, pronta para postar.': 'Year in review: in Projects, “✨ Year in review” shows your year in crochet (finished projects, hours, photos, most productive month) and builds an image with a mosaic of your projects, ready to post.',
+  'Formulário do projeto: “Receita salva” agora abre a lista das suas receitas com busca, em vez do menu comprido.': 'Project form: “Saved recipe” now opens your recipe list with search instead of the long menu.',
 };
 
 const padroes = [

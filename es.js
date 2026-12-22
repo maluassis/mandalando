@@ -664,6 +664,20 @@ const textos = {
   'Receita escrita': 'Receta escrita',
   'Esse arquivo veio no formato HTML, por isso sem legendas e sem datas. Para trazer nomes e datas, peça o arquivo de novo ao Instagram escolhendo o formato JSON.': 'Este archivo vino en formato HTML, por eso sin textos ni fechas. Para traer nombres y fechas, pide el archivo de nuevo a Instagram eligiendo el formato JSON.',
   'Projeto: no cartão Receita, “📖 Escolher das minhas receitas” liga uma receita salva ao projeto (com busca). Bolinhas de escolha no tamanho certo.': 'Proyecto: en la tarjeta Receta, “📖 Elegir de mis recetas” vincula una receta guardada al proyecto (con búsqueda). Círculos de selección del tamaño correcto.',
+  'Meu ano no crochê': 'Mi año en crochet',
+  'Retrospectiva': 'Resumen del año',
+  'Finalize um projeto para ver a retrospectiva': 'Termina un proyecto para ver el resumen del año',
+  'projeto finalizado': 'proyecto terminado',
+  'projetos finalizados': 'proyectos terminados',
+  'de crochê': 'de crochet',
+  'fotos': 'fotos',
+  'Mês mais produtivo:': 'Mes más productivo:',
+  'MEU ANO NO CROCHÊ': 'MI AÑO EN CROCHET',
+  'projeto': 'proyecto',
+  'projetos': 'proyectos',
+  'Nenhum projeto finalizado neste ano': 'Ningún proyecto terminado este año',
+  'Retrospectiva: em Projetos, “✨ Retrospectiva” mostra o seu ano no crochê (projetos finalizados, horas, fotos, mês mais produtivo) e monta uma imagem com o mosaico dos projetos, pronta para postar.': 'Resumen del año: en Proyectos, “✨ Resumen del año” muestra tu año en crochet (proyectos terminados, horas, fotos, mes más productivo) y arma una imagen con el mosaico de proyectos, lista para publicar.',
+  'Formulário do projeto: “Receita salva” agora abre a lista das suas receitas com busca, em vez do menu comprido.': 'Formulario del proyecto: “Receta guardada” ahora abre la lista de tus recetas con búsqueda, en lugar del menú largo.',
 };
 
 const padroes = [

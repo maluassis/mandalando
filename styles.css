@@ -882,3 +882,9 @@ input[type=radio],input[type=checkbox]{width:20px;height:20px;min-height:0;margi
 .warnbox{background:#fff4d6;color:#6b4d00;border-radius:12px;padding:10px 12px;font-size:14px;margin:8px 0}
 .pmit[hidden]{display:none}
 .pmit[aria-pressed=true]{border-color:var(--acc)}
+
+.rstats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:10px 0 0;text-align:center}
+.rstats div{background:var(--bg);border-radius:12px;padding:8px 4px}
+.rstats b{display:block;font-size:22px}.rstats span{font-size:12px;color:var(--muted)}
+.rstats p{grid-column:1/-1;margin:2px 0 0}
+.rstats{grid-template-columns:repeat(auto-fit,minmax(80px,1fr))}

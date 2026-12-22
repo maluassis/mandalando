@@ -1,5 +1,9 @@
 // Novidades de cada versão, da mais nova para a mais antiga. Ao lançar uma versão, acrescente uma entrada no topo.
 export const NEWS = [
+  { v: '0.32.0', d: '2026-12-22', items: [
+    'Retrospectiva: em Projetos, “✨ Retrospectiva” mostra o seu ano no crochê (projetos finalizados, horas, fotos, mês mais produtivo) e monta uma imagem com o mosaico dos projetos, pronta para postar.',
+    'Formulário do projeto: “Receita salva” agora abre a lista das suas receitas com busca, em vez do menu comprido.',
+  ] },
   { v: '0.31.3', d: '2026-12-22', items: [
     'Projeto: no cartão Receita, “📖 Escolher das minhas receitas” liga uma receita salva ao projeto (com busca). Bolinhas de escolha no tamanho certo.',
   ] },

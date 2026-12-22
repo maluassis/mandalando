@@ -672,6 +672,20 @@ const textos = {
   'Receita escrita': 'Написанная схема',
   'Esse arquivo veio no formato HTML, por isso sem legendas e sem datas. Para trazer nomes e datas, peça o arquivo de novo ao Instagram escolhendo o formato JSON.': 'Этот файл в формате HTML, поэтому без подписей и дат. Чтобы получить названия и даты, запросите файл у Instagram заново в формате JSON.',
   'Projeto: no cartão Receita, “📖 Escolher das minhas receitas” liga uma receita salva ao projeto (com busca). Bolinhas de escolha no tamanho certo.': 'Проект: в карточке «Схема» кнопка «📖 Выбрать из моих схем» привязывает сохранённую схему к проекту (с поиском). Кружки выбора нормального размера.',
+  'Meu ano no crochê': 'Мой год в вязании',
+  'Retrospectiva': 'Итоги года',
+  'Finalize um projeto para ver a retrospectiva': 'Завершите проект, чтобы увидеть итоги года',
+  'projeto finalizado': 'завершённый проект',
+  'projetos finalizados': 'завершённых проектов',
+  'de crochê': 'вязания',
+  'fotos': 'фото',
+  'Mês mais produtivo:': 'Самый продуктивный месяц:',
+  'MEU ANO NO CROCHÊ': 'МОЙ ГОД В ВЯЗАНИИ',
+  'projeto': 'проект',
+  'projetos': 'проектов',
+  'Nenhum projeto finalizado neste ano': 'В этом году нет завершённых проектов',
+  'Retrospectiva: em Projetos, “✨ Retrospectiva” mostra o seu ano no crochê (projetos finalizados, horas, fotos, mês mais produtivo) e monta uma imagem com o mosaico dos projetos, pronta para postar.': 'Итоги года: в «Проектах» кнопка «✨ Итоги года» показывает ваш год в вязании (завершённые проекты, часы, фото, самый продуктивный месяц) и собирает картинку-мозаику из проектов для поста.',
+  'Formulário do projeto: “Receita salva” agora abre a lista das suas receitas com busca, em vez do menu comprido.': 'Форма проекта: «Сохранённая схема» теперь открывает список ваших схем с поиском вместо длинного меню.',
 };
 
 const padroes = [

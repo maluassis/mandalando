@@ -8,7 +8,7 @@ import { LANG, LANGS, LOCALE, setLang, langChosen, suggestLang, startTranslating
 import { createStock, ICON_SCAN } from './stock.js';
 import { createCatalog } from './catalog.js';
 import { createWriter } from './writer.js';
-const APP_VERSION = '0.31.3';
+const APP_VERSION = '0.32.0';
 
 /* ---------- utilidades ---------- */
 const $ = (s, r = document) => r.querySelector(s);
@@ -719,6 +719,18 @@ async function mergeProj(pid, oid, name) {
 // seleção de vários projetos na lista (para juntar)
 let PSEL = null;
 const pselBar = () => { const n = PSEL.size; return `<div class="selbar" id="pselbar"><b>${n} ${n === 1 ? 'selecionado' : 'selecionados'}</b><button class="btn small primary" data-act="pjoin" ${n > 1 ? '' : 'disabled'}>Juntar…</button><button class="btn small" data-act="psel">Cancelar</button></div>`; };
+// lista de receitas com busca; onPick(receita)
+function pickRecipe(curId, onPick) {
+  const list = [...S.recipes].filter(r => !r.deleted).sort((a, b) => (a.title || '').localeCompare(b.title || '', 'pt-BR'));
+  openDlg(`<div class="dform"><h2>Escolher receita</h2>
+    <input type="search" id="prq" placeholder="Buscar pelo nome" aria-label="Buscar receita">
+    <div class="pmlist" id="prlist">${list.map(r => `<button type="button" class="pmit" data-id="${r.id}" ${r.id === curId ? 'aria-pressed="true"' : ''}>${r.thumb ? `<img src="${imgUrl(r, 'thumb')}" alt="" loading="lazy">` : '<span></span>'}<span><b translate="no">${esc(r.title || 'Sem título')}</b><small>${r.written ? 'Escrita' : 'PDF'}${r.author ? ` · <span translate="no">${esc(r.author)}</span>` : ''}${r.category ? ` · ${esc(r.category)}` : ''}</small></span></button>`).join('')}</div>
+    <div class="actions end"><button type="button" class="btn ghost" data-close>Cancelar</button></div></div>`);
+  const q = $('#prq');
+  q.oninput = () => { const t = q.value.trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, ''); for (const b of $$('#prlist .pmit')) b.hidden = !!t && !b.textContent.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').includes(t); };
+  for (const b of $$('#prlist .pmit')) b.onclick = () => { dlg.close(); onPick(recipe(b.dataset.id)); };
+  $('#prlist .pmit[aria-pressed=true]')?.scrollIntoView({ block: 'center' });
+}
 function vHome() {
   const active = S.projects.filter(p => p.status === 'andamento' || p.status === 'pausado');
   homeFilter ??= active.length ? 'ativos' : 'todos';
@@ -733,7 +745,7 @@ function vHome() {
     return `<a class="pcard${PSEL ? ' pick' : ''}" ${PSEL ? `role="button" data-act="ppick" data-id="${p.id}" aria-pressed="${PSEL.has(p.id)}"` : `href="#p-${p.id}"`}>${coverHtml(p)}<div class="body"><h3>${esc(p.name)}</h3><div class="meta"><span class="pill ${p.status}">${STATUS[p.status] || ''}</span>${c.rows ? `<span>Carreira ${c.rows}</span>` : ''}${min ? `<span>${fmtMin(min)}</span>` : ''}</div></div></a>`;
   }).join('');
   return `<header class="hero band"><h1>Meus projetos</h1>${mandalaSvg('spin')}
-    ${S.projects.length ? `<a class="chip onink small catbtn" href="#catalogo">${icon('catalogo')}<span>Catálogo e portfólio</span></a>` : ''}
+    ${S.projects.length ? `<a class="chip onink small catbtn" href="#catalogo">${icon('catalogo')}<span>Catálogo e portfólio</span></a><button class="chip onink small catbtn" data-act="retro">✨ <span>Retrospectiva</span></button>` : ''}
     <div class="stats"><div><b>${active.length}</b><span>em andamento</span></div><div><b>${fmtMin(minMonth)}</b><span>de crochê este mês</span></div><div><b>${doneYear}</b><span>finalizados em ${year}</span></div></div></header>
   ${timerBanner()}
   <section class="band">
@@ -913,7 +925,7 @@ function vForm(id) {
       <button type="button" class="btn small" data-act="addYarn">+ Outra linha</button>
     </fieldset>
     ${stock.projectFieldset(p)}
-    ${S.recipes.length ? `<label class="f">Receita salva (PDF)<select name="recipeId" id="f-recipe"><option value="">—</option>${[...S.recipes].sort((a, b) => (a.title || '').localeCompare(b.title || '', 'pt-BR')).map(r => `<option value="${r.id}" ${r.id === v.recipeId ? 'selected' : ''}>${esc(r.title || 'Sem título')}</option>`).join('')}</select></label>` : ''}
+    ${S.recipes.length ? `<div class="f"><b>Receita salva</b><input type="hidden" name="recipeId" id="f-recipe" value="${esc(v.recipeId || '')}"><div class="crow"><button type="button" class="btn" data-act="frecpick" style="flex:1 1 auto;justify-content:flex-start" id="f-recbtn">📖 <span translate="no">${esc(recipe(v.recipeId)?.title || '')}</span>${recipe(v.recipeId) ? '' : '<span>Escolher das minhas receitas</span>'}</button>${recipe(v.recipeId) ? '<button type="button" class="btn ghost" data-act="frecdrop">Tirar</button>' : ''}</div></div>` : ''}
     <label class="f">Agulha<input name="hooks" id="f-hooks" value="${esc(v.hooks)}" placeholder="Ex.: 3,5 mm (corpo) e 2,5 mm (acabamento)"></label>
     <label class="f">Notas<textarea name="notes" id="f-notes" placeholder="Alterações na receita, medidas, para quem é…">${esc(v.notes)}</textarea></label>
     <div class="actions end"><a class="btn ghost" href="${back}">Cancelar</a><button class="btn primary">Salvar</button></div>
@@ -2231,19 +2243,22 @@ const ACT = {
   // junta outro projeto neste: fotos, sessões e notas vêm para cá e o outro some
   // ligar o projeto a uma receita salva
   precpick: el => {
-    const p = proj(el.dataset.id), list = [...S.recipes].filter(r => !r.deleted).sort((a, b) => (a.title || '').localeCompare(b.title || '', 'pt-BR'));
-    openDlg(`<div class="dform"><h2>Escolher receita</h2>
-      <input type="search" id="prq" placeholder="Buscar pelo nome" aria-label="Buscar receita">
-      <div class="pmlist" id="prlist">${list.map(r => `<button type="button" class="pmit" data-id="${r.id}" ${r.id === p.recipeId ? 'aria-pressed="true"' : ''}>${r.thumb ? `<img src="${imgUrl(r, 'thumb')}" alt="">` : '<span></span>'}<span><b translate="no">${esc(r.title || 'Sem título')}</b><small>${r.written ? 'Escrita' : 'PDF'}${r.author ? ` · <span translate="no">${esc(r.author)}</span>` : ''}${r.category ? ` · ${esc(r.category)}` : ''}</small></span></button>`).join('')}</div>
-      <div class="actions end"><button type="button" class="btn ghost" data-close>Cancelar</button></div></div>`);
-    $('#prq').oninput = e => { const q = e.target.value.trim().toLowerCase(); for (const b of $$('#prlist .pmit')) b.hidden = !!q && !b.textContent.toLowerCase().includes(q); };
-    for (const b of $$('#prlist .pmit')) b.onclick = async () => {
-      const r = recipe(b.dataset.id), pt = p.pattern || {};
+    const p = proj(el.dataset.id);
+    pickRecipe(p.recipeId, async r => {
+      const pt = p.pattern || {};
       await save('projects', { ...p, recipeId: r.id, pattern: { ...pt, title: pt.title || r.title || '', author: pt.author || r.author || '', source: pt.source || r.source || '', link: pt.link || r.link || '' } });
-      dlg.close(); toast('Receita ligada ao projeto'); render();
-    };
+      toast('Receita ligada ao projeto'); render();
+    });
   },
+  // no formulário do projeto: lista com busca no lugar do menu
+  frecpick: () => pickRecipe($('#f-recipe').value, r => {
+    $('#f-recipe').value = r.id;
+    $('#f-recbtn').innerHTML = `📖 <span translate="no">${esc(r.title || 'Sem título')}</span>`;
+    const pf = $('#pform'); for (const [k, val] of [['ptitle', r.title], ['author', r.author], ['link', r.link]]) { const i = pf?.querySelector(`[name=${k}]`); if (i && !i.value && val) i.value = val; }
+  }),
+  frecdrop: el => { $('#f-recipe').value = ''; $('#f-recbtn').innerHTML = '📖 <span>Escolher das minhas receitas</span>'; el.remove(); },
   precdrop: async el => { const p = proj(el.dataset.id); await save('projects', { ...p, recipeId: '' }); toast('Receita desligada do projeto'); render(); },
+  retro: async () => (await import('./retro.js')).open({ S, esc, openDlg, toast, prefs, $, $$, tr, LOCALE }),
   psel: () => { PSEL = PSEL ? null : new Set(); render(); },
   ppick: el => { if (!PSEL) return; const id = el.dataset.id; PSEL.has(id) ? PSEL.delete(id) : PSEL.add(id); el.setAttribute('aria-pressed', PSEL.has(id)); $('#pselbar').outerHTML = pselBar(); },
   pjoin: () => {

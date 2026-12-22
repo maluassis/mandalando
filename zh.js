@@ -663,6 +663,20 @@ const textos = {
   'Receita escrita': '手写图解',
   'Esse arquivo veio no formato HTML, por isso sem legendas e sem datas. Para trazer nomes e datas, peça o arquivo de novo ao Instagram escolhendo o formato JSON.': '此文件为 HTML 格式，因此没有文案和日期。如需名称和日期，请重新向 Instagram 申请并选择 JSON 格式。',
   'Projeto: no cartão Receita, “📖 Escolher das minhas receitas” liga uma receita salva ao projeto (com busca). Bolinhas de escolha no tamanho certo.': '作品：在“图解”卡片中，“📖 从我的图解中选择”可把已保存的图解关联到作品（可搜索）。选择圆点大小已修正。',
+  'Meu ano no crochê': '我的钩针年度回顾',
+  'Retrospectiva': '年度回顾',
+  'Finalize um projeto para ver a retrospectiva': '完成一个作品后即可查看年度回顾',
+  'projeto finalizado': '个已完成作品',
+  'projetos finalizados': '个已完成作品',
+  'de crochê': '钩针时间',
+  'fotos': '张照片',
+  'Mês mais produtivo:': '最高产的月份：',
+  'MEU ANO NO CROCHÊ': '我的钩针年度',
+  'projeto': '个作品',
+  'projetos': '个作品',
+  'Nenhum projeto finalizado neste ano': '今年还没有完成的作品',
+  'Retrospectiva: em Projetos, “✨ Retrospectiva” mostra o seu ano no crochê (projetos finalizados, horas, fotos, mês mais produtivo) e monta uma imagem com o mosaico dos projetos, pronta para postar.': '年度回顾：在“作品”里点“✨ 年度回顾”，查看你的钩针一年（完成作品、小时数、照片、最高产月份），并生成作品拼贴图片，可直接发布。',
+  'Formulário do projeto: “Receita salva” agora abre a lista das suas receitas com busca, em vez do menu comprido.': '作品表单：“已保存的图解”现在会打开可搜索的图解列表，不再是长长的菜单。',
 };
 
 const padroes = [
