@@ -1,0 +1,166 @@
+// Importar fotos de projetos a partir do arquivo de dados do Instagram ("Baixar suas informações", formato JSON).
+// Tudo acontece no aparelho: o ZIP é lido aos pedaços (pode ter centenas de MB) e só as fotos escolhidas são extraídas.
+
+/* ---------- leitor de ZIP (central directory + deflate-raw) ---------- */
+const u16 = (v, o) => v.getUint16(o, true), u32 = (v, o) => v.getUint32(o, true);
+const u64 = (v, o) => u32(v, o) + u32(v, o + 4) * 2 ** 32;
+const bytes = async (file, a, b) => new DataView(await file.slice(a, b).arrayBuffer());
+const MIME = { jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', webp: 'image/webp', gif: 'image/gif', heic: 'image/heic', mp4: 'video/mp4', json: 'application/json' };
+
+async function readZip(file) {
+  const tailLen = Math.min(file.size, 65557), tailAt = file.size - tailLen, tail = await bytes(file, tailAt, file.size);
+  let e = -1;
+  for (let i = tailLen - 22; i >= 0; i--) if (u32(tail, i) === 0x06054b50) { e = i; break; }
+  if (e < 0) throw new Error('nozip');
+  let count = u16(tail, e + 10), cdSize = u32(tail, e + 12), cdAt = u32(tail, e + 16);
+  if (cdAt === 0xffffffff || count === 0xffff) { // zip64
+    const loc = e - 20;
+    if (loc >= 0 && u32(tail, loc) === 0x07064b50) {
+      const z = await bytes(file, u64(tail, loc + 8), u64(tail, loc + 8) + 56);
+      count = u64(z, 32); cdSize = u64(z, 40); cdAt = u64(z, 48);
+    }
+  }
+  const cd = await bytes(file, cdAt, cdAt + cdSize), dec = new TextDecoder(), out = new Map();
+  for (let p = 0, n = 0; n < count && p + 46 <= cd.byteLength; n++) {
+    if (u32(cd, p) !== 0x02014b50) break;
+    const method = u16(cd, p + 10), nl = u16(cd, p + 28), xl = u16(cd, p + 30), cl = u16(cd, p + 32);
+    let comp = u32(cd, p + 20), size = u32(cd, p + 24), off = u32(cd, p + 42);
+    const name = dec.decode(new Uint8Array(cd.buffer, cd.byteOffset + p + 46, nl));
+    for (let x = p + 46 + nl; x < p + 46 + nl + xl;) { // campo extra zip64
+      const id = u16(cd, x), len = u16(cd, x + 2); let q = x + 4;
+      if (id === 1) { if (size === 0xffffffff) { size = u64(cd, q); q += 8; } if (comp === 0xffffffff) { comp = u64(cd, q); q += 8; } if (off === 0xffffffff) off = u64(cd, q); }
+      x += 4 + len;
+    }
+    if (!name.endsWith('/')) out.set(name, { name, method, comp, size, off, file });
+    p += 46 + nl + xl + cl;
+  }
+  return out;
+}
+async function entryBlob(en) {
+  const h = await bytes(en.file, en.off, en.off + 30);
+  const start = en.off + 30 + u16(h, 26) + u16(h, 28), raw = en.file.slice(start, start + en.comp);
+  const type = MIME[(en.name.split('.').pop() || '').toLowerCase()] || '';
+  if (en.method === 0) return new Blob([raw], { type });
+  if (en.method !== 8) throw new Error('method');
+  const b = await new Response(raw.stream().pipeThrough(new DecompressionStream('deflate-raw'))).blob();
+  return new Blob([b], { type });
+}
+
+/* ---------- posts do Instagram ---------- */
+// o Instagram grava os textos como bytes UTF-8 escapados um por um ("croch\u00c3\u00aa")
+const fixText = s => { if (!s || /[^\x00-\xff]/.test(s)) return s || ''; try { return new TextDecoder('utf-8', { fatal: true }).decode(Uint8Array.from(s, c => c.charCodeAt(0))); } catch { return s; } };
+const isImgName = n => /\.(jpe?g|png|webp|gif|heic)$/i.test(n);
+const dstr = ts => { const d = new Date(ts * 1000); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+
+function collectPosts(entries) {
+  const byName = new Map(), bySuffix = new Map();
+  for (const [n, en] of entries) { byName.set(n, en); const i = n.indexOf('media/'); if (i >= 0) bySuffix.set(n.slice(i), en); }
+  const find = uri => byName.get(uri) || bySuffix.get(uri.slice(Math.max(0, uri.indexOf('media/')))) || null;
+  return { find, byName, bySuffix };
+}
+async function parsePosts(files) {
+  const entries = new Map();
+  for (const f of files) for (const [n, en] of await readZip(f)) entries.set(n, en);
+  const { find } = collectPosts(entries);
+  const jsons = [...entries.keys()].filter(n => /(^|\/)(posts(_\d+)?|archived_posts)\.json$/.test(n));
+  const posts = [], used = new Set();
+  for (const jn of jsons) {
+    let data; try { data = JSON.parse(await (await entryBlob(entries.get(jn))).text()); } catch { continue; }
+    const list = Array.isArray(data) ? data : Object.values(data).find(Array.isArray) || [];
+    for (const it of list) {
+      const media = (it.media || []).filter(m => m.uri);
+      const imgs = media.filter(m => isImgName(m.uri)).map(m => find(m.uri)).filter(Boolean);
+      if (!imgs.length) continue;
+      imgs.forEach(en => used.add(en.name));
+      const ts = it.creation_timestamp || media[0].creation_timestamp || 0;
+      posts.push({ key: media[0].uri, date: ts ? dstr(ts) : '', ts, caption: fixText(it.title || media[0].title || ''), imgs, archived: /archived/.test(jn) });
+    }
+  }
+  // sem JSON (ou formato HTML): cada foto em media/posts vira um post, com o mês da pasta
+  for (const [n, en] of entries) {
+    if (used.has(n) || !isImgName(n) || !/media\/(posts|archived_posts)\//.test(n)) continue;
+    const m = n.match(/\/(\d{4})(\d{2})\//);
+    posts.push({ key: n.slice(n.indexOf('media/')), date: m ? `${m[1]}-${m[2]}-01` : '', ts: m ? Date.UTC(+m[1], +m[2] - 1) / 1000 : 0, caption: '', imgs: [en], archived: false });
+  }
+  return posts.sort((a, b) => b.ts - a.ts);
+}
+const nameFrom = (cap, date) => {
+  const first = (cap.split('\n').find(l => l.replace(/[#@]\S+/g, '').trim()) || '').replace(/[#@]\S+/g, '').replace(/\s+/g, ' ').trim();
+  if (first) return first.length > 48 ? first.slice(0, 46).replace(/\s+\S*$/, '') + '…' : first;
+  return date ? `Projeto de ${date.split('-').reverse().join('/')}` : 'Projeto do Instagram';
+};
+
+/* ---------- tela ---------- */
+export function open(api) {
+  const { S, save, uid, toast, openDlg, esc, toImage, render, $ } = api;
+  const dlg = document.getElementById('dlg');
+  openDlg(`<div class="dform igimp"><h2>Importar do Instagram</h2>
+    <p>Traga as fotos dos seus projetos já postados: cada post escolhido vira um <b>projeto finalizado</b>, com as fotos, a data do post e a legenda nas anotações.</p>
+    <details class="ighelp"><summary>Como baixar seus dados do Instagram</summary><ol>
+      <li>No Instagram, abra seu perfil → ☰ → <b>Central de Contas</b>.</li>
+      <li><b>Suas informações e permissões</b> → <b>Baixar suas informações</b>.</li>
+      <li>Escolha <b>Algumas das suas informações</b> → marque <b>Conteúdo</b> (publicações).</li>
+      <li><b>Baixar no dispositivo</b>, formato <b>JSON</b>, qualidade da mídia <b>Alta</b>.</li>
+      <li>O Instagram avisa por e-mail ou notificação quando o arquivo ZIP estiver pronto (pode levar horas). Baixe e escolha aqui.</li></ol>
+      <p class="hint">Os nomes no Instagram mudam de vez em quando; se não achar, procure por “Baixar suas informações”.</p></details>
+    <label class="btn primary upl">Escolher o arquivo ZIP<input type="file" accept="*/*" multiple id="igzip"></label>
+    <p class="hint">Se o Instagram dividiu em vários ZIPs, escolha todos de uma vez. Dá para pegar do OneDrive ou do Google Drive.</p>
+    <div class="actions end"><button type="button" class="btn ghost" data-close>Fechar</button></div></div>`);
+  $('#igzip').onchange = async e => {
+    const files = [...e.target.files]; if (!files.length) return;
+    if (!('DecompressionStream' in window)) return toast('Este navegador não abre arquivos ZIP. Atualize o Chrome e tente de novo.');
+    toast('Lendo o arquivo…');
+    let posts;
+    try { posts = await parsePosts(files); } catch (err) { console.error(err); return toast(err.message === 'nozip' ? 'Esse arquivo não é um ZIP do Instagram' : 'Não consegui ler esse arquivo'); }
+    if (!posts.length) return toast('Nenhuma foto de publicação encontrada nesse arquivo');
+    pick(posts);
+  };
+
+  function pick(posts) {
+    const done = new Set(S.projects.filter(p => p.ig).map(p => p.ig));
+    const sel = new Set(), urls = [];
+    openDlg(`<div class="dform igimp igpick"><h2>Escolha os projetos</h2>
+      <p class="hint">${posts.length} publicações. Toque nas que são projetos de crochê; o nome pode ser ajustado.</p>
+      <div class="crow"><input id="igq" type="search" placeholder="Filtrar pela legenda (ex.: crochê, mandala)" style="flex:1 1 160px"><button type="button" class="btn small" id="igall">Marcar todas</button><button type="button" class="btn small ghost" id="ignone">Desmarcar</button></div>
+      <div class="iggrid">${posts.map((p, i) => `<div class="igit${done.has(p.key) ? ' done' : ''}" data-i="${i}">
+        <button type="button" class="igph" data-i="${i}" aria-pressed="false" ${done.has(p.key) ? 'disabled' : ''}><span class="igimg"></span>${p.imgs.length > 1 ? `<span class="ign">${p.imgs.length}</span>` : ''}<span class="igck">✓</span></button>
+        <small>${p.date ? p.date.split('-').reverse().join('/') : ''}${done.has(p.key) ? ' · <b>já importado</b>' : ''}</small>
+        <input class="igname" data-i="${i}" value="${esc(nameFrom(p.caption, p.date))}" aria-label="Nome do projeto" translate="no" ${done.has(p.key) ? 'disabled' : ''}>
+        ${p.caption ? `<p class="igcap" translate="no">${esc(p.caption.slice(0, 120))}</p>` : ''}</div>`).join('')}</div>
+      <div class="actions end igbar"><button type="button" class="btn ghost" data-close>Cancelar</button><button type="button" class="btn primary" id="iggo" disabled>Importar</button></div></div>`);
+    const grid = $('.iggrid'), go = $('#iggo');
+    const upd = () => { go.disabled = !sel.size; go.textContent = sel.size ? `Importar (${sel.size})` : 'Importar'; };
+    const toggle = (i, on) => { const b = grid.querySelector(`.igph[data-i="${i}"]`); if (!b || b.disabled) return; on ? sel.add(i) : sel.delete(i); b.setAttribute('aria-pressed', on); b.closest('.igit').classList.toggle('on', on); };
+    grid.onclick = ev => { const b = ev.target.closest('.igph'); if (!b) return; const i = +b.dataset.i; toggle(i, !sel.has(i)); upd(); };
+    const visible = () => [...grid.children].filter(el => !el.hidden).map(el => +el.dataset.i);
+    $('#igall').onclick = () => { visible().forEach(i => toggle(i, true)); upd(); };
+    $('#ignone').onclick = () => { [...sel].forEach(i => toggle(i, false)); upd(); };
+    $('#igq').oninput = ev => { const q = ev.target.value.trim().toLowerCase(); for (const el of grid.children) el.hidden = !!q && !posts[+el.dataset.i].caption.toLowerCase().includes(q); };
+    // miniaturas só quando aparecem na tela
+    const io = new IntersectionObserver(async es => { for (const en of es) if (en.isIntersecting) {
+      io.unobserve(en.target); const p = posts[+en.target.dataset.i];
+      try { const u = URL.createObjectURL(await entryBlob(p.imgs[0])); urls.push(u); en.target.querySelector('.igimg').style.backgroundImage = `url("${u}")`; } catch { }
+    } }, { root: grid, rootMargin: '300px' });
+    for (const el of grid.children) io.observe(el);
+    const cleanup = () => { io.disconnect(); urls.forEach(u => URL.revokeObjectURL(u)); dlg.removeEventListener('close', cleanup); };
+    // o 'close' da tela anterior chega atrasado: só liga depois dele
+    setTimeout(() => dlg.addEventListener('close', cleanup), 0);
+    go.onclick = async () => {
+      const list = [...sel].sort((a, b) => a - b); go.disabled = true;
+      let n = 0, imp = 0, ph = 0, bad = 0;
+      for (const i of list) {
+        const p = posts[i], name = grid.querySelector(`.igname[data-i="${i}"]`).value.trim() || nameFrom(p.caption, p.date);
+        go.textContent = `Importando ${++n}/${list.length}…`;
+        const id = uid(), photos = [];
+        for (const en of p.imgs) { try { const b = await toImage(await entryBlob(en)); b ? photos.push(b) : bad++; } catch { bad++; } }
+        if (!photos.length) continue;
+        imp++;
+        await save('projects', { id, createdAt: Date.now(), name, status: 'finalizado', startDate: p.date, endDate: p.date, pattern: { source: '', title: '', author: '', link: '' }, yarns: [], hooks: '', notes: p.caption, counters: { rows: 0, stitches: 0, rowGoal: 0, stitchGoal: 0, autoReset: false }, ig: p.key });
+        for (const [k, blob] of photos.entries()) { await save('photos', { id: uid(), projectId: id, blob, date: p.date, caption: '', final: k === 0, createdAt: Date.now() + k }); ph++; }
+      }
+      dlg.close();
+      toast(`${imp} projeto(s) importado(s) · ${ph} foto(s)` + (bad ? ` · ${bad} sem abrir` : ''));
+      location.hash = '#projetos'; render();
+    };
+  }
+}

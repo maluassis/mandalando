@@ -8,7 +8,7 @@ import { LANG, LANGS, LOCALE, setLang, langChosen, suggestLang, startTranslating
 import { createStock, ICON_SCAN } from './stock.js';
 import { createCatalog } from './catalog.js';
 import { createWriter } from './writer.js';
-const APP_VERSION = '0.29.3';
+const APP_VERSION = '0.30.0';
 
 /* ---------- utilidades ---------- */
 const $ = (s, r = document) => r.querySelector(s);
@@ -262,6 +262,7 @@ const SET_PAGES = {
       <div class="actions" style="margin-top:0"><button class="btn primary" data-act="export">Salvar backup</button>
       <label class="btn upl">Restaurar backup<input type="file" accept="application/json,.json" id="importIn"></label></div>
       <p class="hint" id="usage" style="margin-top:12px">${S.projects.length} projetos · ${S.photos.length} fotos · ${S.insp.length} inspirações · ${S.recipes.length} receitas</p></div>
+    <div class="card"><h2>Importar do Instagram</h2><p>Traga as fotos dos projetos que você já postou: cada post vira um projeto finalizado, com fotos, data e legenda.</p><button class="btn" data-act="igimp">📷 Importar do Instagram</button></div>
     <div class="card"><h2>Apagar tudo</h2><p>Remove todos os projetos, fotos e inspirações deste aparelho.</p><button class="btn danger" data-act="wipe">Apagar todos os dados</button></div>`,
   negocios: () => {
     const c = bizPrefs();
@@ -2325,6 +2326,7 @@ const ACT = {
   },
   install: async () => { if (!installEvt) return; installEvt.prompt(); await installEvt.userChoice; installEvt = null; render(); },
   export: exportBackup,
+  igimp: async () => (await import('./igimport.js')).open({ S, save, uid, toast, openDlg, esc, toImage, render, $ }),
   wipe: async () => {
     if (!await ask('Apagar TODOS os projetos, fotos e inspirações deste aparelho?', 'Apagar tudo')) return;
     for (const s of Object.values(STORES)) await db.clear(s).catch(() => {});
