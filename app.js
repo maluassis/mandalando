@@ -5,7 +5,7 @@ import { recipeParts, pdfKey } from './md.js';
 import { illusSvg, ILLUS_KEYS } from './illus.js';
 import { NEWS, newer } from './news.js';
 import { LANG, LANGS, LOCALE, setLang, langChosen, suggestLang, startTranslating } from './i18n.js';
-const APP_VERSION = '0.19.0';
+const APP_VERSION = '0.20.0';
 
 /* ---------- utilidades ---------- */
 const $ = (s, r = document) => r.querySelector(s);
@@ -18,7 +18,8 @@ const today = () => ymd(new Date());
 const daysAgo = n => { const d = new Date(); d.setDate(d.getDate() - n); return ymd(d); };
 const parseYmd = s => { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d); };
 const fmtDate = s => s ? parseYmd(s).toLocaleDateString(LOCALE, { day: 'numeric', month: 'short', year: 'numeric' }) : '—';
-const fmtMin = m => { m = Math.round(m || 0); const h = Math.floor(m / 60), r = m % 60; return h ? `${h}h${r ? pad(r) : ''}` : `${r} min`; };
+const DUR = { ru: [' ч', ' мин', ' '], zh: ['小时', '分钟', ''], ja: ['時間', '分', ''] }[LANG];
+const fmtMin = m => { m = Math.round(m || 0); const h = Math.floor(m / 60), r = m % 60; if (DUR) return h ? `${h}${DUR[0]}${r ? DUR[2] + r + DUR[1] : ''}` : `${r}${DUR[1]}`; return h ? `${h}h${r ? pad(r) : ''}` : `${r} min`; };
 const clock = ms => { const s = Math.max(0, Math.floor(ms / 1000)); return `${pad(Math.floor(s / 3600))}:${pad(Math.floor(s / 60) % 60)}:${pad(s % 60)}`; };
 const safeUrl = u => /^https?:\/\//i.test(u || '') ? u : '';
 
@@ -211,7 +212,7 @@ function vBiz(sub) {
 const SET_PAGES = {
   voce: () => `<form class="card" id="nameform"><h2>Seu nome</h2><p>Aparece na saudação da página inicial.</p>
       <div class="crow"><input id="u-name" name="name" value="${esc(S.meta.user?.name)}" placeholder="Seu nome" aria-label="Seu nome" style="flex:1 1 180px"><button class="btn primary">Salvar</button></div></form>
-    <div class="card"><h2>Idioma</h2>${langChips()}<p class="hint" translate="no">${{ pt: 'Mandarim, russo e japonês virão nas próximas versões. As notas do Obsidian continuam em português.', en: 'Mandarin, Russian and Japanese are coming in future versions. Obsidian notes stay in Portuguese.', es: 'Mandarín, ruso y japonés llegarán en próximas versiones. Las notas de Obsidian siguen en portugués.' }[LANG]}</p></div>`,
+    <div class="card"><h2>Idioma</h2>${langChips()}<p class="hint" translate="no">${{ pt: 'As notas do Obsidian continuam em português.', en: 'Obsidian notes stay in Portuguese.', es: 'Las notas de Obsidian siguen en portugués.', zh: 'Obsidian 笔记仍为葡萄牙语。', ru: 'Заметки Obsidian остаются на португальском.', ja: 'Obsidian のノートはポルトガル語のままです。' }[LANG]}</p></div>`,
   aparencia: () => `<div class="card"><h2>Tema</h2><p>Automático segue a configuração do celular.</p>
       <div class="chips wrap">${[['auto', 'Automático'], ['light', 'Claro'], ['dark', 'Escuro']].map(([v, n]) => `<button class="chip" data-act="theme" data-v="${v}" aria-pressed="${themeId === v}">${n}</button>`).join('')}</div></div>
     <div class="card"><h2>Tamanho das letras</h2><p class="fsdemo">Assim fica o texto do app: “Carreira 12 de 40”.</p>

@@ -1,5 +1,8 @@
 // Novidades de cada versão, da mais nova para a mais antiga. Ao lançar uma versão, acrescente uma entrada no topo.
 export const NEWS = [
+  { v: '0.20.0', d: '2026-12-23', items: [
+    'Mandarim, russo e japonês: escolha o idioma em Ajustes → Você.',
+  ] },
   { v: '0.19.0', d: '2026-12-23', items: [
     'Espanhol: escolha o idioma em Ajustes → Você.',
     'O app começa sem categorias: crie as suas como quiser. Quem já usava o app continua com as categorias que tinha.',

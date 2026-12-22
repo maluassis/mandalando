@@ -546,4 +546,4 @@ a.chip{display:inline-flex;align-items:center;text-decoration:none;color:var(--i
 .sortbar{margin-top:12px;align-items:center}.sortbar .muted{flex:none;font-weight:700;margin-right:2px}
 
 /* idioma */
-.langs{margin-bottom:10px}
+.langs{margin-bottom:10px;flex-wrap:wrap;overflow:visible}

@@ -4,10 +4,13 @@
 // O que vai para o Obsidian (notas, propriedades) continua sempre em português.
 import EN from './en.js';
 import ES from './es.js';
+import ZH from './zh.js';
+import RU from './ru.js';
+import JA from './ja.js';
 
-export const LANGS = [['pt', 'Português'], ['en', 'English'], ['es', 'Español']];
-const LOCALES = { pt: 'pt-BR', en: 'en-US', es: 'es-ES' };
-const PACKS = { en: EN, es: ES };
+export const LANGS = [['pt', 'Português'], ['en', 'English'], ['es', 'Español'], ['zh', '中文'], ['ru', 'Русский'], ['ja', '日本語']];
+const LOCALES = { pt: 'pt-BR', en: 'en-US', es: 'es-ES', zh: 'zh-CN', ru: 'ru-RU', ja: 'ja-JP' };
+const PACKS = { en: EN, es: ES, zh: ZH, ru: RU, ja: JA };
 
 const saved = (() => { try { return localStorage.getItem('lang'); } catch { return null; } })();
 export let LANG = LOCALES[saved] && (saved === 'pt' || PACKS[saved]) ? saved : 'pt';

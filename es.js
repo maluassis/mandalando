@@ -173,6 +173,7 @@ const textos = {
   'pontos': 'puntos', 'carreira': 'vuelta',
 
   /* novidades */
+  'Mandarim, russo e japonês: escolha o idioma em Ajustes → Você.': 'Mandarín, ruso y japonés: elige el idioma en Ajustes → Tú.',
   'Espanhol: escolha o idioma em Ajustes → Você.': 'Español: elige el idioma en Ajustes → Tú.',
   'O app começa sem categorias: crie as suas como quiser. Quem já usava o app continua com as categorias que tinha.': 'La app empieza sin categorías: crea las tuyas como quieras. Quien ya usaba la app conserva sus categorías.',
   'O app agora em inglês: escolha o idioma em Ajustes → Você. As notas do Obsidian continuam em português.': 'La app ahora en inglés: elige el idioma en Ajustes → Tú. Las notas de Obsidian siguen en portugués.',
