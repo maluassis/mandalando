@@ -1,5 +1,11 @@
 // Novidades de cada versão, da mais nova para a mais antiga. Ao lançar uma versão, acrescente uma entrada no topo.
 export const NEWS = [
+  { v: '0.25.0', d: '2026-12-22', items: [
+    'Barra de pontos: { } para comentários e dicas, que aparecem em itálico na receita.',
+    'Receitas escritas: “Seguir a receita” mostra a carreira atual em destaque, ligada ao contador do projeto (+ desce para a próxima); toque numa carreira para pular até ela, A−/A+ muda a letra e a tela fica ligada. 📷 tira a foto da etapa.',
+    'Vídeo dentro do app: com link do YouTube, “▶ Vídeo” abre o vídeo no editor e no modo seguir; “⏱ Anotar aqui” escreve o minuto em que o vídeo está, e tocar num minuto leva o vídeo até ele.',
+    'Diário de testes nas suas criações: o que mudou, como ficou e fotos de cada teste. No editor, a barra de pontos fica sempre à vista com o teclado aberto.',
+  ] },
   { v: '0.24.0', d: '2026-12-22', items: [
     'Receitas: “Escrever receita” no botão +, para anotar a receita de um vídeo ou aula (com crédito e link) ou uma criação sua. Barra de pontos (US, UK ou português), carreiras numeradas sozinhas, partes e minutos do vídeo que abrem no ponto certo.',
     'Início: o cartão “Vamos começar?” pode sair pelo ×.',

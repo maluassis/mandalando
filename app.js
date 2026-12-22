@@ -8,7 +8,7 @@ import { LANG, LANGS, LOCALE, setLang, langChosen, suggestLang, startTranslating
 import { createStock, ICON_SCAN } from './stock.js';
 import { createCatalog } from './catalog.js';
 import { createWriter } from './writer.js';
-const APP_VERSION = '0.24.0';
+const APP_VERSION = '0.25.0';
 
 /* ---------- utilidades ---------- */
 const $ = (s, r = document) => r.querySelector(s);
@@ -442,7 +442,7 @@ function render() {
   if (RD && (!rm || rm[1] !== RD.rid || (rm[2] || '') !== RD.pidArg)) closeReader();
   if (rm && RD && $('#rcount')) { lastHash = h; $('#rcount').innerHTML = readerBar(recipe(rm[1]), readerProject(rm[1], rm[2])); return; }
   const changed = h !== lastHash; lastHash = h;
-  if (changed) writer.flush();
+  if (changed) writer.leave();
   if (changed && REORD && h !== 'rec-' + REORD.rid) REORD = null;
   let sec = 'inicio', html;
   let m;
@@ -465,6 +465,7 @@ function render() {
   else if ((m = h.match(/^rec-([a-z0-9]+)$/))) { sec = 'receitas'; html = vRecipe(m[1]); }
   else if ((m = h.match(/^ler-([a-z0-9]+)(?:-([a-z0-9]+))?$/))) { sec = 'receitas'; html = vReader(m[1], m[2]); }
   else if ((m = h.match(/^escrever-([a-z0-9]+)$/))) { sec = 'receitas'; html = writer.view(m[1]); }
+  else if ((m = h.match(/^seguir-([a-z0-9]+)(?:-([a-z0-9]+))?$/))) { sec = 'receitas'; html = writer.followView(m[1], m[2]); }
   else if (h === 'etiquetas') { sec = tagFrom === 'recipes' ? 'receitas' : 'inspiracoes'; html = vTags(); }
   else if (h === 'categorias') { sec = catFrom === 'recipes' ? 'receitas' : 'inspiracoes'; html = vCats(); }
   else if ((m = h.match(/^ajustes(?:-([a-z]+))?$/))) { sec = 'ajustes'; html = vSettings(m[1]); }
@@ -473,10 +474,11 @@ function render() {
   const last = S.meta.last?.projectId;
   const ct = counterTarget();
   navSec = sec; buildNav(); closeMenu(); $('#homeBtn').hidden = sec === 'inicio';
-  document.body.classList.toggle('wmode', h.startsWith('escrever-'));
+  document.body.classList.toggle('wmode', /^(escrever|seguir)-/.test(h));
   if (changed) window.scrollTo(0, 0);
   if (rm) mountReader(rm[1], rm[2]);
   if (m && h.startsWith('escrever-')) writer.mount(m[1]);
+  if (m && h.startsWith('seguir-')) writer.followMount(m[1], m[2]);
   afterRender();
 }
 addEventListener('hashchange', render);
@@ -770,7 +772,7 @@ function tCounter(p) {
       <div class="cbtns"><button class="minus" data-act="cnt" data-k="${k}" data-d="-1" aria-label="Diminuir ${label.toLowerCase()}">−</button><button class="plus" data-act="cnt" data-k="${k}" data-d="1" aria-label="Aumentar ${label.toLowerCase()}">+</button></div></div>`;
   };
   return `<section class="band counter">
-    ${rec ? rec.written && !recipeParts(rec).length ? `<a class="btn primary readbtn" href="#rec-${rec.id}">Abrir a receita</a>` : `<a class="btn primary readbtn" href="#ler-${rec.id}-${p.id}">Abrir a receita com o contador</a>` : ''}
+    ${rec ? rec.written && !recipeParts(rec).length ? `<a class="btn primary readbtn" href="#seguir-${rec.id}-${p.id}">Seguir a receita com o contador</a>` : `<a class="btn primary readbtn" href="#ler-${rec.id}-${p.id}">Abrir a receita com o contador</a>` : ''}
     ${box('rows', 'Carreira', 'rowGoal', 'main')}
     ${box('stitches', 'Pontos', 'stitchGoal', 'sub')}
     <div class="crow">
@@ -1446,7 +1448,7 @@ const linkLabel = u => { try { return new URL(u).hostname.replace(/^www\./, '');
 const recipe = id => id ? S.recipes.find(r => r.id === id) : null;
 const pdfTitle = n => (n || 'Receita').replace(/\.pdf$/i, '').replace(/[_]+/g, ' ').replace(/\s+/g, ' ').trim() || 'Receita';
 const fmtSize = b => b > 1e6 ? `${(b / 1e6).toFixed(1).replace('.', ',')} MB` : `${Math.max(1, Math.round(b / 1e3))} KB`;
-const recipeChip = (r, p) => `<a class="rchip" href="${r.written && !recipeParts(r).length ? `#rec-${r.id}` : `#ler-${r.id}${p ? '-' + p.id : ''}`}">${r.thumb ? `<img src="${imgUrl(r, 'thumb')}" alt="">` : '<span class="rph"></span>'}<span><b>${esc(r.title || 'Receita')}</b><small>${p ? 'Ler com o contador' : 'Ler receita'}</small></span></a>`;
+const recipeChip = (r, p) => `<a class="rchip" href="${r.written && !recipeParts(r).length ? `#seguir-${r.id}${p ? '-' + p.id : ''}` : `#ler-${r.id}${p ? '-' + p.id : ''}`}">${r.thumb ? `<img src="${imgUrl(r, 'thumb')}" alt="">` : '<span class="rph"></span>'}<span><b>${esc(r.title || 'Receita')}</b><small>${p ? 'Ler com o contador' : 'Ler receita'}</small></span></a>`;
 // nomes de arquivo que não dizem nada (aí vale mais o título gravado dentro do PDF)
 const genericName = n => /^(document|documento|download|arquivo|file|scan|scanned|digitaliza\S*|untitled|sem t[ií]tulo|img|image|screenshot|captura\S*|pdf|receita|pattern|samsung notes?|notes?|nota)?[\s_\-.()\d]*$/i.test(n) || /^[a-f0-9\-]{12,}$/i.test(n);
 // o que o PDF traz e ainda não está na receita
@@ -1662,10 +1664,11 @@ function vRecipe(id) {
         ${link ? `<p><a class="extlink" href="${esc(link)}" target="_blank" rel="noopener" title="${esc(link)}">${esc(linkLabel(link))} ↗</a></p>` : ''}
         ${parts.some(pt => !pt.pdf) ? `<p class="hint">${np > 1 ? 'Algumas partes estão' : 'O PDF está'} no OneDrive. ${np > 1 ? 'Cada parte é baixada' : 'Ele é baixado'} quando você abrir.</p>` : ''}
       </div></div>
-    <div class="actions">${W ? `<a class="btn primary" href="#escrever-${id}">${icon('escrever')}<span>${writer.hasText(r) ? 'Escrever' : 'Começar a escrever'}</span></a>` : `<a class="btn primary" href="#ler-${id}">Ler receita</a>`}<button class="btn" data-act="rproj" data-id="${id}">Começar projeto com esta receita</button></div>
+    <div class="actions">${W ? `${writer.hasText(r) ? `<a class="btn primary" href="#seguir-${id}">Seguir a receita</a>` : ''}<a class="btn${writer.hasText(r) ? '' : ' primary'}" href="#escrever-${id}">${icon('escrever')}<span>${writer.hasText(r) ? 'Escrever' : 'Começar a escrever'}</span></a>` : `<a class="btn primary" href="#ler-${id}">Ler receita</a>`}<button class="btn" data-act="rproj" data-id="${id}">Começar projeto com esta receita</button></div>
     ${np > 1 ? partsCard(r) : ''}
-    ${projs.length ? `<div class="card"><h2>Projetos com esta receita</h2>${projs.map(p => `<div class="rprow"><a href="#p-${p.id}">${esc(p.name)}</a><span class="pill ${p.status}">${STATUS[p.status] || ''}</span>${W ? '' : `<a class="btn small" href="#ler-${id}-${p.id}">Ler com o contador</a>`}</div>`).join('')}</div>` : ''}
+    ${projs.length ? `<div class="card"><h2>Projetos com esta receita</h2>${projs.map(p => `<div class="rprow"><a href="#p-${p.id}">${esc(p.name)}</a><span class="pill ${p.status}">${STATUS[p.status] || ''}</span>${W ? `<a class="btn small" href="#seguir-${id}-${p.id}">Seguir com o contador</a>` : `<a class="btn small" href="#ler-${id}-${p.id}">Ler com o contador</a>`}</div>`).join('')}</div>` : ''}
     ${W && writer.hasText(r) ? `<div class="card wcard"><h2>Receita</h2>${writer.textHtml(r)}</div>` : ''}
+    ${W ? writer.testsCard(r) : ''}
     ${r.note ? `<div class="card"><h2>Notas</h2><p class="notes">${esc(r.note)}</p></div>` : ''}
     ${marksCard(r)}
     <div class="actions"><button class="btn small" data-act="redit" data-id="${id}">Editar</button>${W ? '' : `<button class="btn small" data-act="raddpart" data-id="${id}">+ Adicionar parte</button>`}<button class="btn small danger" data-act="rdel" data-id="${id}">Excluir</button></div>
@@ -1790,7 +1793,7 @@ function rdState(rid, p) {
 }
 function vReader(rid, pid) {
   const r = recipe(rid);
-  if (r && r.written && !recipeParts(r).length) { setTimeout(() => location.replace(`#rec-${rid}`)); return ''; }
+  if (r && r.written && !recipeParts(r).length) { setTimeout(() => location.replace(`#seguir-${rid}${pid ? '-' + pid : ''}`)); return ''; }
   if (!r) return `<section class="band empty"><h2>Receita não encontrada</h2><a class="btn" href="#receitas">Voltar</a></section>`;
   const p = readerProject(rid, pid), parts = recipeParts(r), st = rdState(rid, p);
   const cur = parts.find(pt => pt.id === (RD_PART || st.part)) || parts[0];
@@ -1844,12 +1847,15 @@ function markDialog(rid, partId, id) {
     toastUndo('Marcação apagada', async () => { await saveMarks(rid, partId, before); RD?.inst && RD.part === partId && RD.inst.setMarks(before); });
   };
 }
+function timerBtn(p) {
+  const t = S.meta.timer;
+  return t && t.projectId === p.id ? `<button class="btn small plum" data-act="tstop" aria-label="Encerrar a sessão">■ <span class="tclock">${clock(Date.now() - t.startedAt)}</span></button>`
+    : t ? '' : `<button class="btn small" data-act="tstart" data-pid="${p.id}">▶ Sessão</button>`;
+}
 function readerBar(r, p) {
   const steps = `<button class="icon-btn" data-act="rstep" data-d="-1" aria-label="Régua uma linha para cima">▲</button><button class="icon-btn" data-act="rstep" data-d="1" aria-label="Régua uma linha para baixo">▼</button>`;
   if (!p) return `<div class="rcb"><span class="muted">Nenhum projeto com esta receita.</span><span class="sp"></span>${steps}<button class="btn small" data-act="rproj" data-id="${r.id}">Começar projeto</button></div>`;
-  const c = counters(p), t = S.meta.timer;
-  const timer = t && t.projectId === p.id ? `<button class="btn small plum" data-act="tstop" aria-label="Encerrar a sessão">■ <span class="tclock">${clock(Date.now() - t.startedAt)}</span></button>`
-    : t ? '' : `<button class="btn small" data-act="tstart" data-pid="${p.id}">▶ Sessão</button>`;
+  const c = counters(p), timer = timerBtn(p);
   const others = S.projects.filter(x => x.recipeId === r.id && (x.status !== 'finalizado' || x.id === p.id));
   const name = others.length > 1 ? `<select class="rcsel" id="rdproj" data-rid="${r.id}" aria-label="Projeto">${others.map(x => `<option value="${x.id}" ${x.id === p.id ? 'selected' : ''}>${esc(x.name)}</option>`).join('')}</select>` : `<small>${esc(p.name)}</small>`;
   return `<div class="rcb"><div class="rcn">${name}<span>Carreira <b id="v-rows">${c.rows}</b>${c.rowGoal ? ` de ${c.rowGoal}` : ''}</span></div>${timer}<span class="sp"></span>
@@ -1999,7 +2005,7 @@ async function exportBackup() {
   toast('Preparando backup…');
   const photos = await Promise.all(S.photos.map(async f => ({ ...f, blob: f.blob ? await blobToDataUrl(f.blob) : null })));
   const insp = await Promise.all(S.insp.map(async i => ({ ...i, image: i.image ? await blobToDataUrl(i.image) : null })));
-  const recipes = await Promise.all(S.recipes.map(async r => { const n = withParts(r, await Promise.all(recipeParts(r).map(async pt => ({ ...pt, pdf: pt.pdf ? await blobToDataUrl(pt.pdf) : null })))); return { ...n, thumb: r.thumb ? await blobToDataUrl(r.thumb) : null }; }));
+  const recipes = await Promise.all(S.recipes.map(async r => { const n = withParts(r, await Promise.all(recipeParts(r).map(async pt => ({ ...pt, pdf: pt.pdf ? await blobToDataUrl(pt.pdf) : null })))); return { ...n, thumb: r.thumb ? await blobToDataUrl(r.thumb) : null, ...(r.tests?.length ? { tests: await Promise.all(r.tests.map(async t => ({ ...t, photo: t.photo ? await blobToDataUrl(t.photo) : null }))) } : {}) }; }));
   const biz = Object.values(S.meta).filter(m => /^biz/.test(m?.id || ''));
   const stockItems = await Promise.all(S.stock.map(async i => ({ ...i, photo: i.photo ? await blobToDataUrl(i.photo) : null })));
   const data = { app: 'diario-croche', version: 2, exportedAt: new Date().toISOString(), projects: S.projects, sessions: S.sessions, photos, insp, recipes, biz, stock: stockItems };
@@ -2021,7 +2027,7 @@ async function importBackup(file) {
     for (const s of d.sessions) await save('sessions', s);
     for (const f of d.photos) await save('photos', { ...f, blob: f.blob ? dataUrlToBlob(f.blob) : null });
     for (const i of d.insp) await save('insp', { ...i, image: i.image ? dataUrlToBlob(i.image) : null });
-    for (const r of d.recipes || []) await save('recipes', { ...withParts(r, recipeParts(r).map(pt => ({ ...pt, pdf: typeof pt.pdf === 'string' ? dataUrlToBlob(pt.pdf) : null }))), thumb: r.thumb ? dataUrlToBlob(r.thumb) : null });
+    for (const r of d.recipes || []) await save('recipes', { ...withParts(r, recipeParts(r).map(pt => ({ ...pt, pdf: typeof pt.pdf === 'string' ? dataUrlToBlob(pt.pdf) : null }))), thumb: r.thumb ? dataUrlToBlob(r.thumb) : null, ...(r.tests ? { tests: r.tests.map(t => ({ ...t, photo: typeof t.photo === 'string' ? dataUrlToBlob(t.photo) : null })) } : {}) });
     for (const m of d.marks || []) if (m?.id?.startsWith?.('mk:')) await setMeta(m.id, { parts: m.parts || {} }); // backup da 0.14
     await migrateMarks();
     for (const i of d.stock || []) await save('stock', { ...i, photo: typeof i.photo === 'string' ? dataUrlToBlob(i.photo) : null }, { remote: true, keepTime: true });
@@ -2322,6 +2328,7 @@ document.addEventListener('change', async e => {
   } else if (t.id === 'importIn' && t.files[0]) importBackup(t.files[0]);
   else if (t.id === 'rdpart' && RD) openPart(RD, t.value);
   else if (t.id === 'rdproj') go(`#ler-${t.dataset.rid}-${t.value}`);
+  else if (t.id === 'wfproj') go(`#seguir-${t.dataset.rid}-${t.value}`);
   else if (t.dataset.addpart && t.files.length) { const files = [...t.files]; t.value = ''; await addParts(t.dataset.addpart, files); }
   else if (t.id === 'imgsIn' && t.files.length) { const files = [...t.files]; t.value = ''; addImages(files); }
   else if (t.id === 'pdfIn' && t.files.length) { const files = [...t.files]; t.value = ''; afterAdd(await addPdfs(files), { ask: true }); }
@@ -2354,7 +2361,7 @@ let refreshPending = false;
 function refresh() {
   fixDupParts().catch(() => {});
   // não redesenha no meio de um formulário ou diálogo aberto; espera fechar
-  if (dlg.open || /^(novo|editar-|escrever-)/.test(lastHash || '') || VS.insp.sel || VS.recipes.sel || REORD) { refreshPending = true; return; }
+  if (dlg.open || /^(novo|editar-|escrever-|seguir-)/.test(lastHash || '') || VS.insp.sel || VS.recipes.sel || REORD) { refreshPending = true; return; }
   refreshPending = false; render();
 }
 dlg.addEventListener('close', () => { if (refreshPending) setTimeout(refresh, 50); });
@@ -2366,7 +2373,9 @@ Object.assign(ACT, stock.acts);
 const catalog = createCatalog({ S, save, setMeta, esc, toast, openDlg, ask, render, uid, imgUrl, $, $$, dlg, fmtMin, minutesOf, photosOf, coverOf, fmtDate, shrink, blobToDataUrl, LOCALE,
   priceOf: p => bizPrefs().on ? bizCall('priceText', p) : '', mandala: mandalaSvg, statusName: s => STATUS[s] || '' });
 Object.assign(ACT, catalog.acts);
-const writer = createWriter({ S, save, esc, toast, openDlg, go, render, uid, $, prefs, setPref, safeUrl, recipe,
+const writer = createWriter({ S, save, esc, toast, openDlg, go, render, uid, $, $$, prefs, setPref, setMeta, safeUrl, recipe, ask, shrink, today, proj, counters, readerProject, fmtDate,
+  timerBtn, wake: { on: () => !!wakeLock, set: on => setWake(on, true) },
+  setRows: async (p, v) => { const c = counters(p); if (v > c.rows && c.autoReset) c.stitches = 0; c.rows = v; if (p.status !== 'andamento' || !p.startDate) await touchProject(p); else await save('projects', p); },
   curCategory: () => { const c = VS.recipes.cat; return c && c !== '*' ? c : ''; } });
 Object.assign(ACT, writer.acts);
 
