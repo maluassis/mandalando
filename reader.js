@@ -61,7 +61,8 @@ const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
  * state: { page, frac, zoom, ruler: { on, page, y, h } }   (page começa em 0; y e h em fração da altura da página)
  * onState(state): chamado (com intervalo) quando a posição, o zoom ou a régua mudam.
  */
-export async function openReader(root, blob, state = {}, onState = () => {}) {
+/* opts: { marks: [{id, page, x, y, w, h, color, note}], onMarks(list), onMarkTap(id) }  (x, y, w, h em fração da página) */
+export async function openReader(root, blob, state = {}, onState = () => {}, opts = {}) {
   const doc = await loadDoc(blob);
   const n = doc.numPages;
   const st = { page: 0, frac: 0, zoom: 1, ...state, ruler: { on: false, page: 0, y: 0.1, h: 0.04, ...(state.ruler || {}) } };
@@ -230,17 +231,70 @@ export async function openReader(root, blob, state = {}, onState = () => {}) {
     placeRuler(); emit();
   }
 
+  /* ---------- marca-texto ---------- */
+  let marks = (opts.marks || []).map(m => ({ ...m })), markMode = false, markColor = 'amarelo', drawing = null;
+  function renderMarks() {
+    for (const el of inner.querySelectorAll('.rd-mark')) el.remove();
+    for (const m of marks) {
+      const p = pages[m.page]; if (!p) continue;
+      const el = document.createElement('div');
+      el.className = `rd-mark mk-${m.color || 'amarelo'}${m.note ? ' hasnote' : ''}`; el.dataset.id = m.id;
+      el.style.cssText = `left:${m.x * 100}%;top:${m.y * 100}%;width:${m.w * 100}%;height:${m.h * 100}%`;
+      if (m.note) el.title = m.note;
+      p.el.append(el);
+    }
+  }
+  const pageAt = e => { const el = e.target.closest?.('.rd-page'); return el ? pages[+el.dataset.i] : null; };
+  const fracIn = (p, e) => { const r = p.el.getBoundingClientRect(); return { x: clamp((e.clientX - r.left) / r.width, 0, 1), y: clamp((e.clientY - r.top) / r.height, 0, 1) }; };
+  inner.addEventListener('pointerdown', e => {
+    if (!markMode || e.button > 0 || e.target.closest('.rd-ruler,.rd-mark')) return;
+    const p = pageAt(e); if (!p) return;
+    e.preventDefault(); inner.setPointerCapture?.(e.pointerId);
+    const a = fracIn(p, e), el = document.createElement('div'); el.className = `rd-mark drawing mk-${markColor}`; p.el.append(el);
+    drawing = { p, a, b: a, el, id: e.pointerId };
+  });
+  inner.addEventListener('pointermove', e => {
+    if (!drawing || e.pointerId !== drawing.id) return;
+    if (pts.size > 1) { drawing.el.remove(); drawing = null; return; } // dois dedos: é zoom
+    drawing.b = fracIn(drawing.p, e); const r = markRect(drawing);
+    drawing.el.style.cssText = `left:${r.x * 100}%;top:${r.y * 100}%;width:${r.w * 100}%;height:${r.h * 100}%`;
+  });
+  const markRect = d => {
+    const x = Math.min(d.a.x, d.b.x), w = Math.abs(d.a.x - d.b.x);
+    let y = Math.min(d.a.y, d.b.y), h = Math.abs(d.a.y - d.b.y);
+    const lineH = 0.024 * (d.p.w / d.p.h) / 0.77; // passar o dedo na linha: altura de uma linha de texto
+    if (h < lineH) { const mid = (d.a.y + d.b.y) / 2; h = lineH; y = clamp(mid - h / 2, 0, 1 - h); }
+    return { x, y, w, h };
+  };
+  const endDraw = e => {
+    if (!drawing || e.pointerId !== drawing.id) return;
+    const d = drawing; drawing = null; d.el.remove();
+    const r = markRect(d);
+    if (r.w < 0.03) return; // toque sem arrastar
+    marks.push({ id: Math.random().toString(36).slice(2, 10), page: pages.indexOf(d.p), ...r, color: markColor, note: '' });
+    renderMarks(); opts.onMarks?.(marks.map(m => ({ ...m })));
+  };
+  inner.addEventListener('pointerup', endDraw); inner.addEventListener('pointercancel', e => { if (drawing && e.pointerId === drawing.id) { drawing.el.remove(); drawing = null; } });
+  inner.addEventListener('click', e => { const m = e.target.closest('.rd-mark'); if (m && !m.classList.contains('drawing')) opts.onMarkTap?.(m.dataset.id); });
+  function setMarkMode(on, color) {
+    markMode = on; if (color) markColor = color;
+    root.classList.toggle('marking', on);
+  }
+  function setMarks(list) { marks = list.map(m => ({ ...m })); renderMarks(); }
+  function goTo(page, y) { scrollToPos(page, clamp(y - 0.08, 0, 1)); }
+
   const ro = new ResizeObserver(() => { const pos = posFromScroll(); const w = Math.max(200, root.clientWidth - 16); if (Math.abs(w - baseW) < 2) return; for (const p of pages) p.drawn = p.drawn && -1; layout(); scrollToPos(pos.page, pos.frac); drawVisible(); });
   layout();
   scrollToPos(st.page, st.frac);
   drawVisible();
+  renderMarks();
   ro.observe(root);
 
   return {
     pages: n,
     get state() { return JSON.parse(JSON.stringify(st)); },
     zoomBy: f => setZoom(st.zoom * f),
-    rulerStep, setRuler,
+    rulerStep, setRuler, setMarkMode, setMarks, goTo,
     destroy() { ro.disconnect(); clearTimeout(saveT); onState(JSON.parse(JSON.stringify(st))); for (const p of pages) p.task?.cancel(); doc.destroy(); root.replaceChildren(); },
   };
 }

@@ -3,7 +3,7 @@ import { createSync } from './sync.js';
 import { pdfInfo, openReader } from './reader.js';
 import { recipeParts, pdfKey } from './md.js';
 import { illusSvg, ILLUS_KEYS } from './illus.js';
-const APP_VERSION = '0.13.5';
+const APP_VERSION = '0.14.0';
 
 /* ---------- utilidades ---------- */
 const $ = (s, r = document) => r.querySelector(s);
@@ -1393,6 +1393,7 @@ function vRecipe(id) {
     ${np > 1 ? partsCard(r) : ''}
     ${projs.length ? `<div class="card"><h2>Projetos com esta receita</h2>${projs.map(p => `<div class="rprow"><a href="#p-${p.id}">${esc(p.name)}</a><span class="pill ${p.status}">${STATUS[p.status] || ''}</span><a class="btn small" href="#ler-${id}-${p.id}">Ler com o contador</a></div>`).join('')}</div>` : ''}
     ${r.note ? `<div class="card"><h2>Notas</h2><p class="notes">${esc(r.note)}</p></div>` : ''}
+    ${marksCard(r)}
     <div class="actions"><button class="btn small" data-act="redit" data-id="${id}">Editar</button><button class="btn small" data-act="raddpart" data-id="${id}">+ Adicionar parte</button><button class="btn small danger" data-act="rdel" data-id="${id}">Excluir</button></div>
   </section>`;
 }
@@ -1453,6 +1454,14 @@ function recipeForm(r, fresh = false) {
 /* ---------- leitor ---------- */
 let RD = null; // leitor aberto: { rid, pid, key, part, inst, wakeBefore }
 let RD_PART = null; // parte pedida na página da receita ("Ler")
+let RD_GOTO = null; // abrir numa marcação: { part, page, y }
+let MARKING = false, MK_COLOR = 'amarelo';
+const MK_COLORS = [['amarelo', 'Amarelo'], ['verde', 'Verde'], ['rosa', 'Rosa'], ['azul', 'Azul'], ['laranja', 'Laranja']];
+// marcações e anotações ficam guardadas por receita (e por parte), iguais para todos os projetos
+const mkKey = rid => 'mk:' + rid;
+const marksOf = (rid, partId) => S.meta[mkKey(rid)]?.parts?.[partId] || [];
+async function saveMarks(rid, partId, list) { const cur = S.meta[mkKey(rid)]?.parts || {}; await setMeta(mkKey(rid), { parts: { ...cur, [partId]: list } }); }
+const mkBar = () => `<div class="mkbar" id="mkbar"><small>Passe o dedo sobre a linha para marcar. Toque numa marcação para escrever uma anotação.</small>${MK_COLORS.map(([v, n]) => `<button class="sw mk-${v}" data-act="mkcolor" data-v="${v}" aria-pressed="${MK_COLOR === v}" aria-label="${n}"></button>`).join('')}</div>`;
 // a posição, o zoom e a régua ficam guardados por projeto (e por parte): dois projetos com a mesma receita não se misturam
 const readerProject = (rid, pid) => proj(pid) || S.projects.filter(p => p.recipeId === rid && p.status !== 'finalizado').sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0))[0] || null;
 const rdKey = (rid, p) => p ? `rd:${rid}:${p.id}` : `rd:${rid}`;
@@ -1471,11 +1480,42 @@ function vReader(rid, pid) {
     <div class="rbar"><a class="icon-btn" href="${p && pid ? `#p-${p.id}-contador` : `#rec-${rid}`}" aria-label="Fechar a receita">‹</a><b class="rtitle">${esc(r.title || 'Receita')}</b>
       <button class="icon-btn" data-act="rzoom" data-f="0.8" aria-label="Diminuir">−</button><button class="icon-btn" data-act="rzoom" data-f="1.25" aria-label="Aumentar">+</button>
       <button class="icon-btn" data-act="rdark" aria-pressed="${!!prefs().rdDark}" aria-label="Leitura no escuro">◐</button>
+      <button class="icon-btn" data-act="rmark" aria-pressed="${MARKING}" aria-label="Marca-texto"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 11-6 6v3h9l3-3"/><path d="m22 12-4.6 4.6a2 2 0 0 1-2.8 0l-5.2-5.2a2 2 0 0 1 0-2.8L14 4"/></svg></button>
       <button class="btn small rtog" data-act="rruler" aria-pressed="${!!st.pos?.[cur?.id]?.ruler?.on}">Régua</button></div>
+    ${MARKING ? mkBar() : ''}
     ${parts.length > 1 ? `<div class="rpbar"><select id="rdpart" aria-label="Parte da receita">${parts.map((pt, k) => `<option value="${pt.id}" ${pt === cur ? 'selected' : ''}>Parte ${k + 1} de ${parts.length} · ${esc(partLabel(pt, k))}</option>`).join('')}</select></div>` : ''}
     <div class="rdroot" id="rdroot"><p class="rdmsg">${cur?.pdf ? 'Abrindo a receita…' : 'Baixando a receita do OneDrive…'}</p></div>
     <button class="btn primary rdnext hidden" id="rdnext" data-act="rnext">Próxima parte ›</button>
     <div class="rcount" id="rcount">${readerBar(r, p)}</div></div>`;
+}
+function marksCard(r) {
+  const parts = recipeParts(r), all = [];
+  parts.forEach((pt, k) => { for (const m of marksOf(r.id, pt.id)) all.push({ ...m, part: pt.id, k }); });
+  if (!all.length) return '';
+  all.sort((a, b) => a.k - b.k || a.page - b.page || a.y - b.y);
+  const notes = all.filter(m => m.note);
+  const where = m => `${parts.length > 1 ? `Parte ${m.k + 1}, ` : ''}página ${m.page + 1}`;
+  return `<div class="card"><h2>Marcações e anotações</h2>
+    <p class="muted">${all.length} ${all.length === 1 ? 'trecho marcado' : 'trechos marcados'}${notes.length ? `, ${notes.length} com anotação` : ''}.</p>
+    ${notes.length ? `<ul class="mklist">${notes.map(m => `<li><span class="dot mk-${m.color || 'amarelo'}"></span><span class="tx">${esc(m.note)}<small>${where(m)}</small></span><button class="btn small" data-act="mkgo" data-id="${r.id}" data-part="${m.part}" data-page="${m.page}" data-y="${m.y}">Ver</button></li>`).join('')}</ul>` : '<p class="hint">Toque num trecho marcado, dentro do leitor, para escrever uma anotação.</p>'}</div>`;
+}
+function markDialog(rid, partId, id) {
+  const list = marksOf(rid, partId), m = list.find(x => x.id === id); if (!m) return;
+  let color = m.color || 'amarelo';
+  openDlg(`<form class="dform"><h2>Marcação</h2><p class="muted">Página ${m.page + 1}</p>
+    <label class="f">Anotação<textarea name="note" rows="4" placeholder="Ex.: aqui troquei para a agulha 4 mm">${esc(m.note || '')}</textarea></label>
+    <div class="mkcols">${MK_COLORS.map(([v, n]) => `<button type="button" class="sw mk-${v}" data-c="${v}" aria-pressed="${color === v}" aria-label="${n}"></button>`).join('')}</div>
+    <div class="actions"><button type="button" class="btn ghost danger" id="mkdel">Apagar marcação</button><span class="sp"></span><button type="button" class="btn ghost" data-close>Cancelar</button><button class="btn primary">Salvar</button></div></form>`,
+    async fd => {
+      const next = marksOf(rid, partId).map(x => x.id === id ? { ...x, note: String(fd.get('note') || '').trim(), color } : x);
+      await saveMarks(rid, partId, next); RD?.inst && RD.part === partId && RD.inst.setMarks(next);
+    });
+  for (const b of $$('.mkcols .sw', dlg)) b.onclick = () => { color = b.dataset.c; for (const x of $$('.mkcols .sw', dlg)) x.setAttribute('aria-pressed', x === b); };
+  $('#mkdel', dlg).onclick = async () => {
+    const before = marksOf(rid, partId), next = before.filter(x => x.id !== id);
+    dlg.close(); await saveMarks(rid, partId, next); RD?.inst && RD.part === partId && RD.inst.setMarks(next);
+    toastUndo('Marcação apagada', async () => { await saveMarks(rid, partId, before); RD?.inst && RD.part === partId && RD.inst.setMarks(before); });
+  };
 }
 function readerBar(r, p) {
   const steps = `<button class="icon-btn" data-act="rstep" data-d="-1" aria-label="Régua uma linha para cima">▲</button><button class="icon-btn" data-act="rstep" data-d="1" aria-label="Régua uma linha para baixo">▼</button>`;
@@ -1518,10 +1558,20 @@ async function openPart(me, partId) {
   const save1 = s => { const cur = rdState(me.rid, me.p); setMeta(me.key, { st: { ...cur, part: partId, pos: { ...cur.pos, [partId]: s } } }); };
   const nextBtn = s => { const b = $('#rdnext'); if (b && me.inst) b.classList.toggle('hidden', !(k < parts.length - 1 && s.page >= me.inst.pages - 1 && (me.inst.pages === 1 || s.frac > 0.2))); };
   let inst;
-  try { inst = await openReader($('#rdroot'), blob, { ...(rdState(me.rid, me.p).pos?.[partId] || {}), defH: rulerH()[2] }, s => { save1(s); nextBtn(s); }); }
+  const go = RD_GOTO && RD_GOTO.part === partId ? RD_GOTO : null; RD_GOTO = null;
+  const pos0 = { ...(rdState(me.rid, me.p).pos?.[partId] || {}), defH: rulerH()[2] };
+  if (go) { pos0.page = go.page; pos0.frac = Math.max(0, go.y - 0.08); }
+  try {
+    inst = await openReader($('#rdroot'), blob, pos0, s => { save1(s); nextBtn(s); }, {
+      marks: marksOf(me.rid, partId),
+      onMarks: list => saveMarks(me.rid, partId, list),
+      onMarkTap: id => markDialog(me.rid, partId, id),
+    });
+  }
   catch (e) { return readerMsg(me, 'Não consegui abrir este PDF: ' + esc(e.message)); }
   if (RD !== me || me.part !== partId) { inst.destroy(); return; }
   me.inst = inst;
+  if (MARKING) inst.setMarkMode(true, MK_COLOR);
   setMeta(me.key, { st: { ...rdState(me.rid, me.p), part: partId } });
   $('[data-act=rruler]')?.setAttribute('aria-pressed', inst.state.ruler.on);
   nextBtn(inst.state);
@@ -1620,7 +1670,8 @@ async function exportBackup() {
   const photos = await Promise.all(S.photos.map(async f => ({ ...f, blob: f.blob ? await blobToDataUrl(f.blob) : null })));
   const insp = await Promise.all(S.insp.map(async i => ({ ...i, image: i.image ? await blobToDataUrl(i.image) : null })));
   const recipes = await Promise.all(S.recipes.map(async r => { const n = withParts(r, await Promise.all(recipeParts(r).map(async pt => ({ ...pt, pdf: pt.pdf ? await blobToDataUrl(pt.pdf) : null })))); return { ...n, thumb: r.thumb ? await blobToDataUrl(r.thumb) : null }; }));
-  const data = { app: 'diario-croche', version: 2, exportedAt: new Date().toISOString(), projects: S.projects, sessions: S.sessions, photos, insp, recipes };
+  const marks = Object.values(S.meta).filter(m => m?.id?.startsWith?.('mk:'));
+  const data = { app: 'diario-croche', version: 2, exportedAt: new Date().toISOString(), projects: S.projects, sessions: S.sessions, photos, insp, recipes, marks };
   const name = `mandalando-backup-${today()}.json`;
   const file = new File([JSON.stringify(data)], name, { type: 'application/json' });
   try {
@@ -1640,6 +1691,7 @@ async function importBackup(file) {
     for (const f of d.photos) await save('photos', { ...f, blob: f.blob ? dataUrlToBlob(f.blob) : null });
     for (const i of d.insp) await save('insp', { ...i, image: i.image ? dataUrlToBlob(i.image) : null });
     for (const r of d.recipes || []) await save('recipes', { ...withParts(r, recipeParts(r).map(pt => ({ ...pt, pdf: typeof pt.pdf === 'string' ? dataUrlToBlob(pt.pdf) : null }))), thumb: r.thumb ? dataUrlToBlob(r.thumb) : null });
+    for (const m of d.marks || []) if (m?.id?.startsWith?.('mk:')) await setMeta(m.id, { parts: m.parts || {} });
     toast('Backup restaurado'); render();
   } catch (e) { toast('Não deu para restaurar: ' + e.message); }
 }
@@ -1799,7 +1851,7 @@ const ACT = {
   rdel: async el => {
     const r = recipe(el.dataset.id); if (!r) return;
     if (!await ask(`Excluir a receita “${r.title}”?${sync.connected() ? ' A nota e o PDF continuam no cofre do Obsidian, marcados como arquivados.' : ''}`)) return;
-    sync.onDelete('recipes', r); await removeRec('recipes', r.id, { remote: true }); delMeta('rd:' + r.id); toast('Receita excluída'); go('#receitas');
+    sync.onDelete('recipes', r); await removeRec('recipes', r.id, { remote: true }); delMeta('rd:' + r.id); delMeta(mkKey(r.id)); toast('Receita excluída'); go('#receitas');
   },
   rproj: async el => {
     const r = recipe(el.dataset.id); if (!r) return;
@@ -1809,6 +1861,14 @@ const ACT = {
     await save('projects', p); toast('Projeto criado com a receita'); go(`#editar-${id}`);
   },
   rzoom: el => RD?.inst?.zoomBy(+el.dataset.f),
+  rmark: el => {
+    MARKING = !MARKING; el.setAttribute('aria-pressed', MARKING);
+    $('#mkbar')?.remove(); if (MARKING) el.closest('.rbar').insertAdjacentHTML('afterend', mkBar());
+    RD?.inst?.setMarkMode(MARKING, MK_COLOR);
+    if (MARKING) toast('Marca-texto ligado. Para rolar a página, toque no marca-texto de novo.');
+  },
+  mkcolor: el => { MK_COLOR = el.dataset.v; for (const b of $$('#mkbar .sw')) b.setAttribute('aria-pressed', b === el); RD?.inst?.setMarkMode(MARKING, MK_COLOR); },
+  mkgo: el => { RD_GOTO = { part: el.dataset.part, page: +el.dataset.page, y: +el.dataset.y }; RD_PART = el.dataset.part; go(`#ler-${el.dataset.id}`); },
   rpart: el => { RD_PART = el.dataset.part; go(`#ler-${el.dataset.id}`); },
   rnext: () => { if (!RD) return; const ps = recipeParts(recipe(RD.rid)), k = ps.findIndex(pt => pt.id === RD.part); if (ps[k + 1]) openPart(RD, ps[k + 1].id); },
   rpmove: async el => { const r = recipe(el.dataset.id); if (!r) return; const ps = [...recipeParts(r)], k = +el.dataset.k, j = k + +el.dataset.d; if (!ps[j]) return; [ps[k], ps[j]] = [ps[j], ps[k]]; await save('recipes', withParts(r, ps)); render(); },
