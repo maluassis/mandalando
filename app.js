@@ -3,7 +3,7 @@ import { createSync } from './sync.js';
 import { pdfInfo, openReader } from './reader.js';
 import { recipeParts, pdfKey } from './md.js';
 import { illusSvg, ILLUS_KEYS } from './illus.js';
-const APP_VERSION = '0.13.1';
+const APP_VERSION = '0.13.2';
 
 /* ---------- utilidades ---------- */
 const $ = (s, r = document) => r.querySelector(s);
@@ -32,6 +32,14 @@ const palColor = id => `var(--p${1 + hashOf(id) % 4})`;
 const prefs = () => S.meta.prefs || {};
 const setPref = (k, v) => setMeta('prefs', { ...prefs(), [k]: v });
 let themeId = 'auto';
+const FS = [['0.9', 'Pequena'], ['1', 'Normal'], ['1.15', 'Grande'], ['1.3', 'Maior']];
+let fsId = '1';
+function applyFontSize(v) {
+  fsId = FS.some(x => x[0] === v) ? v : '1';
+  if (fsId === '1') document.documentElement.style.removeProperty('--fs'); else document.documentElement.style.setProperty('--fs', fsId);
+  try { localStorage.setItem('fontsize', fsId); } catch {}
+}
+try { applyFontSize(localStorage.getItem('fontsize') || '1'); } catch {}
 function applyTheme(t) {
   themeId = ['light', 'dark'].includes(t) ? t : 'auto';
   if (themeId === 'auto') delete document.documentElement.dataset.theme; else document.documentElement.dataset.theme = themeId;
@@ -135,7 +143,7 @@ function paletteEditor(existing) {
 /* ---------- tela: ajustes (por categorias) ---------- */
 const SET_CATS = [
   ['voce', 'Você', () => S.meta.user?.name || 'Seu nome'],
-  ['aparencia', 'Aparência', () => `${(PALETTES.find(x => x.id === palId) || myPals().find(x => x.id === palId))?.n || ''} · ${({ auto: 'tema automático', light: 'tema claro', dark: 'tema escuro' })[themeId]}`],
+  ['aparencia', 'Aparência', () => `${(PALETTES.find(x => x.id === palId) || myPals().find(x => x.id === palId))?.n || ''} · ${({ auto: 'tema automático', light: 'tema claro', dark: 'tema escuro' })[themeId]}${fsId !== '1' ? ' · letra ' + FS.find(x => x[0] === fsId)[1].toLowerCase() : ''}`],
   ['contador', 'Contador e leitor', () => [prefs().vibrate ? 'vibra ao contar' : 'sem vibração', prefs().rdDark ? 'leitor no escuro' : 'leitor claro'].join(' · ')],
   ['nuvem', 'Nuvem e sincronização', () => sync.connected() ? 'OneDrive conectado' : 'Não conectado'],
   ['dados', 'Backup e dados', () => `${S.projects.length} projetos · ${S.insp.length} ideias · ${S.recipes.length} receitas`],
@@ -155,6 +163,8 @@ const SET_PAGES = {
     <div class="card"><h2>Idioma</h2><p>Português. Inglês, espanhol, mandarim, russo e japonês virão numa próxima versão.</p></div>`,
   aparencia: () => `<div class="card"><h2>Tema</h2><p>Automático segue a configuração do celular.</p>
       <div class="chips wrap">${[['auto', 'Automático'], ['light', 'Claro'], ['dark', 'Escuro']].map(([v, n]) => `<button class="chip" data-act="theme" data-v="${v}" aria-pressed="${themeId === v}">${n}</button>`).join('')}</div></div>
+    <div class="card"><h2>Tamanho das letras</h2><p class="fsdemo">Assim fica o texto do app: “Carreira 12 de 40”.</p>
+      <div class="chips wrap">${FS.map(([v, n]) => `<button class="chip" data-act="fontsize" data-v="${v}" aria-pressed="${fsId === v}">${n}</button>`).join('')}</div></div>
     <div class="card"><h2>Cores do app</h2>
       <div class="pals">${PALETTES.map(x => `<button class="palopt" data-act="pal" data-id="${x.id}" aria-pressed="${x.id === palId}"><span class="dots">${x.c.map(c => `<i style="background:${c}"></i>`).join('')}</span><span>${x.n}<small>${x.d}</small></span></button>`).join('')}
       ${myPals().map(x => `<div class="palmine"><button class="palopt" data-act="pal" data-id="${x.id}" aria-pressed="${x.id === palId}"><span class="dots">${x.c.map(c => `<i style="background:${c}"></i>`).join('')}</span><span>${esc(x.n)}<small>Criada por você</small></span></button><button class="icon-btn" data-act="paledit" data-id="${x.id}" aria-label="Editar ${esc(x.n)}">✎</button></div>`).join('')}</div>
@@ -1650,6 +1660,7 @@ function photoView(id) {
 const ACT = {
   filter: el => { homeFilter = el.dataset.f; render(); },
   theme: el => { applyTheme(el.dataset.v); render(); },
+  fontsize: el => { applyFontSize(el.dataset.v); render(); },
   palnew: () => paletteEditor(null),
   paledit: el => paletteEditor(myPals().find(x => x.id === el.dataset.id)),
   rdark: el => { const on = !$('.reader')?.classList.contains('rddark'); $('.reader')?.classList.toggle('rddark', on); el.setAttribute('aria-pressed', on); setPref('rdDark', on); },
