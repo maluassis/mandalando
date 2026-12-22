@@ -8,7 +8,7 @@ import { LANG, LANGS, LOCALE, setLang, langChosen, suggestLang, startTranslating
 import { createStock, ICON_SCAN } from './stock.js';
 import { createCatalog } from './catalog.js';
 import { createWriter } from './writer.js';
-const APP_VERSION = '0.27.0';
+const APP_VERSION = '0.28.0';
 
 /* ---------- utilidades ---------- */
 const $ = (s, r = document) => r.querySelector(s);

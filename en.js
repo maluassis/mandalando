@@ -564,6 +564,13 @@ const textos = {
   'parte da peça; “(x2)” mostra “fazer 2”, e o modo seguir passa pela parte 2 vezes (1/2, 2/2)': 'part of the piece; “(x2)” shows “make 2”, and follow mode goes through the part twice (1/2, 2/2)',
   'Tabela de cores: as linhas 🎨 viram um quadro no começo da receita (ex.: R1–5 Bege, R6 Marrom), separado por parte. Também sai no PDF.': 'Colour table: the 🎨 lines become a chart at the start of the recipe (e.g. R1–5 Beige, R6 Brown), split by part. It goes into the PDF too.',
   'Amigurumi: botão 🧶 cria a lista de materiais no começo (Enter continua a lista). Partes com “(x2)” são percorridas 2 vezes no modo seguir, com “Braço 1/2” e “2/2”.': 'Amigurumi: the 🧶 button creates a materials list at the start (Enter continues the list). Parts with “(x2)” are followed twice in follow mode, showing “Arm 1/2” and “2/2”.',
+  'Passo de montagem': 'Assembly step',
+  '🪡 Hora de montar': '🪡 Time to assemble',
+  'Depois é só continuar com o +.': 'Then just carry on with +.',
+  'Ver na receita': 'See in the recipe',
+  'passo de montagem depois da carreira (ex.: costurar os braços); no modo seguir, aparece um lembrete na hora. Uma parte “### Montagem” no fim também vale': 'assembly step after the round (e.g. sew on the arms); in follow mode a reminder pops up at the right time. A “### Assembly” part at the end works too',
+  'Passo de montagem: botão 🪡 no editor (ex.: “🪡 Costurar os braços entre R12 e R13”). No modo seguir, ao terminar a carreira de antes, aparece “Hora de montar” e o passo fica em destaque; numa parte “(x2)”, lembra nas duas vezes. Uma parte “### Montagem” no fim é lembrada quando tudo estiver feito.': 'Assembly step: 🪡 button in the editor (e.g. “🪡 Sew the arms between R12 and R13”). In follow mode, when you finish the round before it, “Time to assemble” pops up and the step is highlighted; in a “(x2)” part it reminds you both times. An “### Assembly” part at the end is shown when everything is done.',
+  'Modo seguir: a barra de baixo mostra a carreira em destaque e a parte repetida (Braço 2/2) numa linha menor. Linhas “R4:” vazias que sobram da numeração não contam mais como carreira.': 'Follow mode: the bottom bar shows the round in large type and the repeated part (Arm 2/2) on a smaller line. Empty “R4:” lines left over from numbering no longer count as rounds.',
 };
 
 const padroes = [

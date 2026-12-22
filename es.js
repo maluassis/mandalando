@@ -563,6 +563,13 @@ const textos = {
   'parte da peça; “(x2)” mostra “fazer 2”, e o modo seguir passa pela parte 2 vezes (1/2, 2/2)': 'parte de la pieza; “(x2)” muestra “hacer 2” y el modo seguir pasa por la parte 2 veces (1/2, 2/2)',
   'Tabela de cores: as linhas 🎨 viram um quadro no começo da receita (ex.: R1–5 Bege, R6 Marrom), separado por parte. Também sai no PDF.': 'Tabla de colores: las líneas 🎨 forman un cuadro al principio de la receta (ej.: R1–5 Beige, R6 Marrón), separado por parte. También sale en el PDF.',
   'Amigurumi: botão 🧶 cria a lista de materiais no começo (Enter continua a lista). Partes com “(x2)” são percorridas 2 vezes no modo seguir, com “Braço 1/2” e “2/2”.': 'Amigurumi: el botón 🧶 crea la lista de materiales al principio (Enter continúa la lista). Las partes con “(x2)” se recorren 2 veces en el modo seguir, con “Brazo 1/2” y “2/2”.',
+  'Passo de montagem': 'Paso de montaje',
+  '🪡 Hora de montar': '🪡 Hora de montar',
+  'Depois é só continuar com o +.': 'Después sigue con el +.',
+  'Ver na receita': 'Ver en la receta',
+  'passo de montagem depois da carreira (ex.: costurar os braços); no modo seguir, aparece um lembrete na hora. Uma parte “### Montagem” no fim também vale': 'paso de montaje después de la vuelta (ej.: coser los brazos); en el modo seguir aparece un recordatorio en el momento. Una parte “### Montaje” al final también sirve',
+  'Passo de montagem: botão 🪡 no editor (ex.: “🪡 Costurar os braços entre R12 e R13”). No modo seguir, ao terminar a carreira de antes, aparece “Hora de montar” e o passo fica em destaque; numa parte “(x2)”, lembra nas duas vezes. Uma parte “### Montagem” no fim é lembrada quando tudo estiver feito.': 'Paso de montaje: botón 🪡 en el editor (ej.: “🪡 Coser los brazos entre R12 y R13”). En el modo seguir, al terminar la vuelta anterior aparece “Hora de montar” y el paso se destaca; en una parte “(x2)” avisa las dos veces. Una parte “### Montaje” al final se recuerda cuando todo esté hecho.',
+  'Modo seguir: a barra de baixo mostra a carreira em destaque e a parte repetida (Braço 2/2) numa linha menor. Linhas “R4:” vazias que sobram da numeração não contam mais como carreira.': 'Modo seguir: la barra de abajo muestra la vuelta destacada y la parte repetida (Brazo 2/2) en una línea más pequeña. Las líneas “R4:” vacías que sobran de la numeración ya no cuentan como vuelta.',
 };
 
 const padroes = [

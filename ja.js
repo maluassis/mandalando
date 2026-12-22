@@ -562,6 +562,13 @@ const textos = {
   'parte da peça; “(x2)” mostra “fazer 2”, e o modo seguir passa pela parte 2 vezes (1/2, 2/2)': 'パーツ。「(x2)」で「2つ作る」と表示し、追いかけモードではそのパーツを2回たどります（1/2、2/2）',
   'Tabela de cores: as linhas 🎨 viram um quadro no começo da receita (ex.: R1–5 Bege, R6 Marrom), separado por parte. Também sai no PDF.': '配色表：🎨 の行がレシピの最初に表としてまとまります（例：R1–5 ベージュ、R6 茶色）。パーツごとに分かれ、PDFにも入ります。',
   'Amigurumi: botão 🧶 cria a lista de materiais no começo (Enter continua a lista). Partes com “(x2)” são percorridas 2 vezes no modo seguir, com “Braço 1/2” e “2/2”.': 'あみぐるみ：🧶 ボタンで最初に材料リストを作成（Enterでリストが続きます）。「(x2)」のパーツは追いかけモードで2回たどり、「腕 1/2」「2/2」と表示します。',
+  'Passo de montagem': '組み立ての手順',
+  '🪡 Hora de montar': '🪡 組み立ての時間です',
+  'Depois é só continuar com o +.': 'そのあとは + で続けてください。',
+  'Ver na receita': 'レシピで見る',
+  'passo de montagem depois da carreira (ex.: costurar os braços); no modo seguir, aparece um lembrete na hora. Uma parte “### Montagem” no fim também vale': '段のあとの組み立て手順（例：腕を縫い付ける）。追いかけモードでその時にお知らせします。最後に「### 組み立て」パーツを書いても使えます',
+  'Passo de montagem: botão 🪡 no editor (ex.: “🪡 Costurar os braços entre R12 e R13”). No modo seguir, ao terminar a carreira de antes, aparece “Hora de montar” e o passo fica em destaque; numa parte “(x2)”, lembra nas duas vezes. Uma parte “### Montagem” no fim é lembrada quando tudo estiver feito.': '組み立ての手順：エディターの 🪡 ボタン（例：「🪡 R12とR13の間に腕を縫い付ける」）。追いかけモードで前の段が終わると「組み立ての時間です」と表示され、手順が強調されます。「(x2)」のパーツでは2回とも知らせます。最後の「### 組み立て」パーツは全部終わったときに知らせます。',
+  'Modo seguir: a barra de baixo mostra a carreira em destaque e a parte repetida (Braço 2/2) numa linha menor. Linhas “R4:” vazias que sobram da numeração não contam mais como carreira.': '追いかけモード：下のバーに段を大きく、繰り返しパーツ（腕 2/2）を小さく表示。番号付けで残った空の「R4:」行は段として数えません。',
 };
 
 const padroes = [

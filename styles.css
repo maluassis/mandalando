@@ -750,8 +750,10 @@ body.wmode #menuBtn,body.wmode #homeBtn{display:none}
 .wfbar{position:fixed;left:0;right:0;bottom:0;z-index:20;display:flex;align-items:center;gap:8px;padding:10px 14px calc(10px + env(safe-area-inset-bottom));background:var(--card);box-shadow:0 -4px 18px rgb(0 0 0/.12)}
 .wfbar .rcn{display:flex;flex-direction:column;min-width:0}
 .wfbar .rcn small,.wfbar .rcn select{max-width:9em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px}
-.wfbar #wfnow{font-size:15px;line-height:1.15;overflow-wrap:anywhere}
-.wfbar .rcn{flex:1 1 0}
+.wfbar #wfnow{font-size:15px;line-height:1.15}
+.wfbar #wfnow b{white-space:nowrap}
+.wfbar .rcn{flex:1 1 auto;min-width:6.5em}
+.wfbar .btn{white-space:nowrap}
 .wfbar .cam{display:grid;place-items:center;cursor:pointer;font-size:20px}
 #ytbox{margin:8px 0}
 .ytin{position:relative;aspect-ratio:16/9;border-radius:14px;overflow:hidden;background:#000}
@@ -808,3 +810,7 @@ body.wedmode{overflow:hidden}
 .rcard .ph.wcov{display:grid;place-items:center;padding:0;background:color-mix(in srgb,var(--c) 30%,var(--card));color:var(--ink)}
 .rcard .ph.wcov .ico{width:44px;height:44px;opacity:.7}
 .minil .rcard .ph.wcov .ico{width:22px;height:22px}
+.wfbar #wfnow{display:flex;flex-wrap:wrap;align-items:baseline;column-gap:6px}
+.wfbar #wfnow small{font-size:12px;color:var(--muted);white-space:nowrap}
+.wfbar #wfnow .wfpart{flex-basis:100%;order:2}
+.wfbar #wfnow .wfpos{order:1}

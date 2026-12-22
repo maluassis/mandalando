@@ -1,5 +1,9 @@
 // Novidades de cada versão, da mais nova para a mais antiga. Ao lançar uma versão, acrescente uma entrada no topo.
 export const NEWS = [
+  { v: '0.28.0', d: '2026-12-22', items: [
+    'Passo de montagem: botão 🪡 no editor (ex.: “🪡 Costurar os braços entre R12 e R13”). No modo seguir, ao terminar a carreira de antes, aparece “Hora de montar” e o passo fica em destaque; numa parte “(x2)”, lembra nas duas vezes. Uma parte “### Montagem” no fim é lembrada quando tudo estiver feito.',
+    'Modo seguir: a barra de baixo mostra a carreira em destaque e a parte repetida (Braço 2/2) numa linha menor. Linhas “R4:” vazias que sobram da numeração não contam mais como carreira.',
+  ] },
   { v: '0.27.0', d: '2026-12-22', items: [
     'Tabela de cores: as linhas 🎨 viram um quadro no começo da receita (ex.: R1–5 Bege, R6 Marrom), separado por parte. Também sai no PDF.',
     'Amigurumi: botão 🧶 cria a lista de materiais no começo (Enter continua a lista). Partes com “(x2)” são percorridas 2 vezes no modo seguir, com “Braço 1/2” e “2/2”.',

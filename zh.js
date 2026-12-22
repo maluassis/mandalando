@@ -562,6 +562,13 @@ const textos = {
   'parte da peça; “(x2)” mostra “fazer 2”, e o modo seguir passa pela parte 2 vezes (1/2, 2/2)': '作品的一个部分；“(x2)”显示“做 2 个”，跟织模式会把这部分走两遍（1/2、2/2）',
   'Tabela de cores: as linhas 🎨 viram um quadro no começo da receita (ex.: R1–5 Bege, R6 Marrom), separado por parte. Também sai no PDF.': '配色表：🎨 行会在图解开头汇成一张表（例如 R1–5 米色、R6 棕色），按部分分开，也会导出到 PDF。',
   'Amigurumi: botão 🧶 cria a lista de materiais no começo (Enter continua a lista). Partes com “(x2)” são percorridas 2 vezes no modo seguir, com “Braço 1/2” e “2/2”.': '玩偶：🧶 按钮会在开头建立材料清单（按回车继续列表）。带“(x2)”的部分在跟织模式中走两遍，显示“手臂 1/2”和“2/2”。',
+  'Passo de montagem': '组装步骤',
+  '🪡 Hora de montar': '🪡 该组装了',
+  'Depois é só continuar com o +.': '然后用 + 继续。',
+  'Ver na receita': '在图解中查看',
+  'passo de montagem depois da carreira (ex.: costurar os braços); no modo seguir, aparece um lembrete na hora. Uma parte “### Montagem” no fim também vale': '某圈之后的组装步骤（例如缝上手臂）；跟织模式会在当时提醒。结尾写“### 组装”部分也可以',
+  'Passo de montagem: botão 🪡 no editor (ex.: “🪡 Costurar os braços entre R12 e R13”). No modo seguir, ao terminar a carreira de antes, aparece “Hora de montar” e o passo fica em destaque; numa parte “(x2)”, lembra nas duas vezes. Uma parte “### Montagem” no fim é lembrada quando tudo estiver feito.': '组装步骤：编辑器里的 🪡 按钮（例如“🪡 在 R12 和 R13 之间缝上手臂”）。在跟织模式中织完前一圈时会弹出“该组装了”并突出显示；在“(x2)”部分里两次都会提醒。结尾的“### 组装”部分会在全部完成时提醒。',
+  'Modo seguir: a barra de baixo mostra a carreira em destaque e a parte repetida (Braço 2/2) numa linha menor. Linhas “R4:” vazias que sobram da numeração não contam mais como carreira.': '跟织模式：底栏突出显示当前圈，重复部分（手臂 2/2）显示在下方小字。自动编号留下的空“R4:”行不再算作一圈。',
 };
 
 const padroes = [

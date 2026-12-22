@@ -100,7 +100,10 @@ export function parse(text) {
     if (c && l.trim().startsWith('🎨')) { color = { name: c[1].trim(), hex: c[2] || guessHex(c[1]) }; cur = null; items.push({ t: 'color', ...color }); continue; }
     const p = l.match(PART);
     if (p) { const mult = p[1].match(/\((?:×|x)\s*(\d+)\)\s*$/i); part = p[1].replace(/\s*\((?:×|x)\s*\d+\)\s*$/i, ''); cur = null; items.push({ t: 'part', title: part, mult: mult ? +mult[1] : 0 }); continue; }
+    const asm = l.match(/^\s*🪡\s*(.*)$/u);
+    if (asm || ASM.test(norm(part)) && !LABEL.test(l)) { cur = null; items.push({ t: 'asm', text: (asm ? asm[1] : l.replace(/^\s*[-•*]\s+/, '')).trim(), part }); continue; }
     const m = l.match(LABEL);
+    if (m && !l.slice(m[0].length).trim() && !m[4]) { cur = null; continue; } // "R4:" vazio que sobrou da numeração automática
     if (m) {
       const a = +m[3], b = m[4] ? Math.max(a, +m[4]) : a;
       cur = { t: 'round', word: m[2], a, b, n: b - a + 1, lines: [l.slice(m[0].length)], part, color, i0: idx };
@@ -128,12 +131,13 @@ export function parse(text) {
   const close = () => { if (P) { P.L = rel; pos = P.ps + rel * P.m; P = null; } };
   for (const it of items) {
     if (it.t === 'part') { close(); P = it; it.ps = pos; it.m = Math.max(1, it.mult || 1); rel = 0; continue; }
+    if (it.t === 'asm') { if (P) { it.P = P; it.ps = P.ps; it.rel = rel; it.m = P.m; } else { it.ps = pos; it.rel = 0; it.m = 1; it.L = 0; } continue; }
     if (it.t !== 'round') continue;
     if (P) { it.P = P; it.ps = P.ps; it.rel = rel; it.m = P.m; rel += it.n; }
     else { it.ps = pos; it.rel = 0; it.m = 1; it.L = it.n; pos += it.n; }
   }
   close();
-  for (const it of items) if (it.P) { it.L = it.P.L; it.i0 = it.ps + it.rel; delete it.P; } else if (it.t === 'round') it.i0 = it.ps;
+  for (const it of items) if (it.P) { it.L = it.P.L; it.i0 = it.ps + it.rel; delete it.P; } else if (it.t === 'round' || it.t === 'asm') it.i0 = it.ps;
   return items;
 }
 // onde a carreira está em relação à posição atual: feita, atual ou por fazer (na volta atual da parte)
@@ -147,6 +151,17 @@ export function rstate(cur, d) {
   if (r >= d.rel) return { s: 'cur', c, prog: d.n > 1 ? `${r - d.rel + 1}/${d.n}` : '' };
   return { s: '', c };
 }
+// passo de montagem: fica "na vez" quando a carreira de antes acabou (em cada volta de uma parte repetida)
+export function astate(cur, d) {
+  if (cur == null) return '';
+  const at = []; for (let c = 0; c < d.m; c++) at.push(d.ps + d.rel + c * (d.L || 0));
+  if (at.includes(cur)) return 'due';
+  if (cur > at[at.length - 1]) return 'done';
+  if (cur < at[0] || !d.L) return '';
+  const c = Math.min(d.m - 1, Math.floor((cur - d.ps) / d.L));
+  return cur - d.ps - c * d.L > d.rel ? 'done' : '';
+}
+export const asmAt = (d, v) => { for (let c = 0; c < d.m; c++) if (d.ps + d.rel + c * (d.L || 0) === v) return true; return false; };
 // tabela de cores: carreiras seguidas da mesma cor viram uma linha (R1–R3 · Amarelo)
 export function colorTable(items) {
   const rows = [];
@@ -196,6 +211,7 @@ export async function fontCss(f) {
   } catch { return ''; }
 }
 
+const ASM = /^(montagem|montaje|assembly|assemblage|сборка|組み立て|组装)/;
 const MAT = /^(materiais|material|materials|materiales|materiaux|材料|материалы|材料・道具)\b/;
 export const photoKey = (part, a) => `${norm(part)}|${a}`;
 
@@ -223,6 +239,10 @@ export function render(r, o) {
       const st = cur != null && it.m > 1 ? rstate(cur, { ps: it.ps, L: it.L, m: it.m, rel: 0, n: it.L }) : null;
       const copy = st && cur >= it.ps && cur < it.ps + it.L * it.m ? st.c + 1 : 0;
       out.push(`${closeMat()}<h3 class="wpart"${cur != null && it.m > 1 ? ` data-ps="${it.ps}" data-l="${it.L}" data-m="${it.m}"` : ''}>${inline(it.title)}${it.mult > 1 ? ` <span class="wmult">${esc(tr('fazer'))} ${it.mult}</span>` : ''}${cur != null && it.m > 1 ? `<span class="fcopy">${copy ? `${copy}/${it.m}` : ''}</span>` : ''}</h3>`); continue;
+    }
+    if (it.t === 'asm') {
+      const st = astate(cur, it);
+      out.push(`${closeMat()}<div class="wasm${st ? ' ' + st : ''}"${cur != null ? ` data-ps="${it.ps}" data-l="${it.L}" data-m="${it.m}" data-rel="${it.rel}"` : ''}><span class="wasmi">🪡</span><p>${inline(it.text)}</p></div>`); continue;
     }
     if (it.t === 'text') {
       const li = it.line.match(/^\s*[-•*]\s+(.*)$/);
@@ -329,6 +349,12 @@ export const CSS = `
 .wr .wli::before{content:"•";position:absolute;left:4px;color:var(--wh)}
 .wr .fcopy{margin-left:auto;font-size:.8em;font-weight:800;padding:1px 9px;border-radius:999px;background:var(--wf);color:var(--wh);text-transform:none;letter-spacing:0}
 .wr .fcopy:empty{display:none}
+.wr .wasm{display:flex;gap:8px;align-items:flex-start;margin:4px 0 10px;padding:8px 12px;border-radius:14px;border:2px dashed var(--wh);background:color-mix(in srgb,var(--wh) 7%,var(--wcard))}
+.wr .wasm p{margin:0;font-weight:700}
+.wr .wasmi{font-size:1.1em;line-height:1.4}
+.wr .wasm.done{opacity:.45;border-style:solid;border-color:var(--wline)}
+.wr .wasm.due{border-style:solid;box-shadow:0 0 0 3px color-mix(in srgb,var(--wh) 30%,transparent);animation:wasmp 1.6s ease-in-out 3}
+@keyframes wasmp{50%{box-shadow:0 0 0 7px color-mix(in srgb,var(--wh) 15%,transparent)}}
 .wr .fprog{font-size:.8em;font-weight:800;color:var(--wh)}
 /* blocos */
 .wr.s-blocos .rd{display:grid;grid-template-columns:36px 1fr;gap:2px 10px;background:var(--wcard);border-radius:14px;padding:10px 12px 10px 8px;margin-bottom:8px;border-left:6px solid var(--y,var(--wline))}

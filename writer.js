@@ -80,6 +80,7 @@ export function createWriter(api) {
         <button type="button" class="wb lab" data-wact="count" title="Contar os pontos desta carreira" aria-label="Contar os pontos desta carreira">Σ</button>
         <button type="button" class="wb lab" data-wact="color" title="Cor do fio" aria-label="Cor do fio">🎨</button>
         <button type="button" class="wb lab" data-wact="mat" title="Materiais" aria-label="Materiais">🧶</button>
+        <button type="button" class="wb lab" data-wact="asm" title="Passo de montagem" aria-label="Passo de montagem">🪡</button>
         <button type="button" class="wb lab" data-wact="help" title="Como escrever" aria-label="Como escrever">?</button>
       </div>
       <div class="wrowb wst">${N.st.map(s => b(s)).join('')}${custom().map(s => b(s, 'mine')).join('')}
@@ -239,6 +240,10 @@ export function createWriter(api) {
       else if (act === 'count') return countLine(ta);
       else if (act === 'color') return colorDlg(ta);
       else if (act === 'mat') return addMaterials(ta);
+      else if (act === 'asm') { const v = ta.value, a = ta.selectionStart, ls = v.lastIndexOf('\n', a - 1) + 1, le = v.indexOf('\n', a), end = le < 0 ? v.length : le;
+        // o passo vai numa linha própria, logo depois da carreira onde está o cursor
+        if (v.slice(ls, end).trim()) { ta.setSelectionRange(end, end); insert(ta, '\n🪡 '); } else insert(ta, '🪡 ');
+        ta.focus(); return; }
       else if (act === 'help') return help();
       ta.focus();
     });
@@ -364,6 +369,7 @@ export function createWriter(api) {
       <tr><td translate="no"><b>🎨</b></td><td>cor do fio a partir daqui; as cores viram uma tabela no começo da receita</td></tr>
       <tr><td translate="no"><b>🧶</b></td><td>lista de materiais no começo (fio, agulha, olhinhos, enchimento)</td></tr>
       <tr><td translate="no"><b>- …</b></td><td>item de lista</td></tr>
+      <tr><td translate="no"><b>🪡</b></td><td>passo de montagem depois da carreira (ex.: costurar os braços); no modo seguir, aparece um lembrete na hora. Uma parte “### Montagem” no fim também vale</td></tr>
       <tr><td translate="no"><b>[03:25]</b></td><td>minuto do vídeo</td></tr>
       <tr><td translate="no"><b>📷</b></td><td>foto da carreira onde está o cursor, guardada na receita</td></tr></table>
       <p class="hint">Sem contagem escrita, o app mostra a dele com “≈” quando a carreira é simples (confira em receitas mais elaboradas).</p>
@@ -596,6 +602,8 @@ ${o.forPdf ? '' : `<button class="pdf" onclick="print()">${esc(T('Salvar como PD
   /* ---------- seguindo a receita ---------- */
   // carreira atual: com projeto, é a do contador; sem projeto, fica guardada no aparelho
   let lastId = '', follow = null;
+  // barra do modo seguir: carreira em destaque; parte repetida e posição na linha de baixo
+  const nowHtml = (label, i, n) => { const [a, ...rest] = String(label).split(' · '); return `<b translate="no">${esc(a)}</b>${rest.length ? ` <small class="wfpart" translate="no">${esc(rest.join(' · '))}</small>` : ''} <small class="wfpos">${i + 1}/${n}</small>`; };
   const stepsOf = r => WR.steps(r.text);
   const rowsOf = r => stepsOf(r).map(x => x.label);
   const posOf = (r, p) => p ? counters(p).rows : (S.meta.wfollow?.[r.id] || 0);
@@ -617,7 +625,7 @@ ${o.forPdf ? '' : `<button class="pdf" onclick="print()">${esc(T('Salvar como PD
       <p class="hint">Toque numa carreira para dizer que você está nela.</p>
       ${textHtml(r, cur)}
       <div class="wfbar" id="wfbar">
-        <div class="rcn">${who}<span id="wfnow">${n ? cur >= n ? '✓ Tudo feito' : `<b translate="no">${esc(rows[cur])}</b> · ${cur + 1}/${n}` : ''}</span></div>
+        <div class="rcn">${who}<span id="wfnow">${n ? cur >= n ? '✓ Tudo feito' : nowHtml(rows[cur], cur, n) : ''}</span></div>
         ${p ? timerBtn(p) : `<button class="btn small" data-act="rproj" data-id="${rid}">Começar projeto</button>`}
         <span class="sp"></span>
         <label class="rcbtn cam" aria-label="Foto desta etapa" title="Foto desta etapa">📷<input type="file" accept="image/*" capture="environment" id="wfphoto" hidden></label>
@@ -641,7 +649,7 @@ ${o.forPdf ? '' : `<button class="pdf" onclick="print()">${esc(T('Salvar como PD
   }
   async function setPos(v) {
     const r = recipe(follow?.rid); if (!r) return;
-    const p = readerProject(r.id, follow.pid), rows = rowsOf(r), n = rows.length;
+    const p = readerProject(r.id, follow.pid), rows = rowsOf(r), n = rows.length, old = curPos();
     v = Math.max(0, Math.min(n, v));
     if (p) await setRows(p, v);
     else { const m = { ...(S.meta.wfollow || {}), [r.id]: v }; delete m.id; await setMeta('wfollow', m); }
@@ -658,9 +666,21 @@ ${o.forPdf ? '' : `<button class="pdf" onclick="print()">${esc(T('Salvar como PD
       const ps = +h.dataset.ps, L = +h.dataset.l, m = +h.dataset.m, f = h.querySelector('.fcopy');
       if (f) f.textContent = v >= ps && v < ps + L * m ? `${Math.floor((v - ps) / L) + 1}/${m}` : '';
     }
-    const now = $('#wfnow'); if (now) now.innerHTML = n ? v >= n ? esc(tr('✓ Tudo feito')) : `<b translate="no">${esc(rows[v])}</b> · ${v + 1}/${n}` : '';
+    const now = $('#wfnow'); if (now) now.innerHTML = n ? v >= n ? esc(tr('✓ Tudo feito')) : nowHtml(rows[v], v, n) : '';
     $('.frow.cur')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    // montagem: ao avançar até um passo de montagem, lembra
+    const A = el => ({ ps: +el.dataset.ps, L: +el.dataset.l || 0, m: +el.dataset.m || 1, rel: +el.dataset.rel || 0 });
+    const due = [];
+    for (const el of $$('.wfollow .wasm[data-ps]')) { const st = WR.astate(v, A(el)); el.classList.toggle('due', st === 'due'); el.classList.toggle('done', st === 'done'); if (v > old && WR.asmAt(A(el), v)) due.push(el); }
+    if (due.length) return asmReminder(due);
     if (v >= n && n) toast('Última carreira feita!');
+  }
+  function asmReminder(els) {
+    if (prefs().vibrate !== false) navigator.vibrate?.([30, 60, 30]);
+    openDlg(`<div class="dform wasmdlg"><h2>🪡 Hora de montar</h2>${els.map(el => `<p class="wasmtx" translate="no">${el.querySelector('p').innerHTML}</p>`).join('')}
+      <p class="hint">Depois é só continuar com o +.</p>
+      <div class="actions end"><button type="button" class="btn ghost" data-close id="asmsee">Ver na receita</button><button type="button" class="btn primary" data-close>Entendi</button></div></div>`);
+    $('#asmsee').addEventListener('click', () => setTimeout(() => els[0].scrollIntoView({ behavior: 'smooth', block: 'center' }), 50));
   }
   const curPos = () => { const r = recipe(follow?.rid); return r ? posOf(r, readerProject(r.id, follow.pid)) : 0; };
   async function stepPhoto(file) {

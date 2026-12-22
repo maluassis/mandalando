@@ -571,6 +571,13 @@ const textos = {
   'parte da peça; “(x2)” mostra “fazer 2”, e o modo seguir passa pela parte 2 vezes (1/2, 2/2)': 'часть изделия; «(x2)» показывает «сделать 2», и режим «следовать» проходит часть дважды (1/2, 2/2)',
   'Tabela de cores: as linhas 🎨 viram um quadro no começo da receita (ex.: R1–5 Bege, R6 Marrom), separado por parte. Também sai no PDF.': 'Таблица цветов: строки 🎨 собираются в таблицу в начале схемы (напр. R1–5 Бежевый, R6 Коричневый), по частям. Попадает и в PDF.',
   'Amigurumi: botão 🧶 cria a lista de materiais no começo (Enter continua a lista). Partes com “(x2)” são percorridas 2 vezes no modo seguir, com “Braço 1/2” e “2/2”.': 'Амигуруми: кнопка 🧶 создаёт список материалов в начале (Enter продолжает список). Части с «(x2)» в режиме «следовать» проходятся дважды, с «Рука 1/2» и «2/2».',
+  'Passo de montagem': 'Шаг сборки',
+  '🪡 Hora de montar': '🪡 Пора собирать',
+  'Depois é só continuar com o +.': 'Потом просто продолжайте кнопкой +.',
+  'Ver na receita': 'Показать в схеме',
+  'passo de montagem depois da carreira (ex.: costurar os braços); no modo seguir, aparece um lembrete na hora. Uma parte “### Montagem” no fim também vale': 'шаг сборки после ряда (напр. пришить руки); в режиме «следовать» в нужный момент появится напоминание. Часть «### Сборка» в конце тоже подходит',
+  'Passo de montagem: botão 🪡 no editor (ex.: “🪡 Costurar os braços entre R12 e R13”). No modo seguir, ao terminar a carreira de antes, aparece “Hora de montar” e o passo fica em destaque; numa parte “(x2)”, lembra nas duas vezes. Uma parte “### Montagem” no fim é lembrada quando tudo estiver feito.': 'Шаг сборки: кнопка 🪡 в редакторе (напр. «🪡 Пришить руки между R12 и R13»). В режиме «следовать», когда закончен предыдущий ряд, появляется «Пора собирать», а шаг выделяется; в части «(x2)» напоминание будет оба раза. Часть «### Сборка» в конце напомнит, когда всё готово.',
+  'Modo seguir: a barra de baixo mostra a carreira em destaque e a parte repetida (Braço 2/2) numa linha menor. Linhas “R4:” vazias que sobram da numeração não contam mais como carreira.': 'Режим «следовать»: нижняя панель показывает ряд крупно, а повторяемую часть (Рука 2/2) — строкой ниже. Пустые строки «R4:», оставшиеся от нумерации, больше не считаются рядом.',
 };
 
 const padroes = [
