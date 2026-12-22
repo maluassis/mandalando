@@ -687,6 +687,11 @@ const textos = {
   'Selecionar todos': 'Seleccionar todos',
   'Os do Instagram': 'Los de Instagram',
   'Projetos: em “Selecionar”, agora dá para marcar todos (ou só os importados do Instagram) e excluir os selecionados de uma vez.': 'Proyectos: en “Seleccionar” ahora puedes marcar todos (o solo los importados de Instagram) y eliminar los seleccionados de una vez.',
+  'Materiais no estoque': 'Materiales en stock',
+  'Não achei no estoque': 'No está en el stock',
+  'Confere a seção Materiais com o seu estoque pela marca, linha, cor e tamanho da agulha.': 'Compara la sección Materiales con tu stock por marca, línea, color y tamaño de aguja.',
+  '= pouco ou acabou.': '= poco o agotado.',
+  'Receitas escritas: o cartão “Materiais no estoque” confere a lista de Materiais com o seu estoque (fio por marca, linha e cor; agulha pelo tamanho) e avisa quando falta ou tem pouco, inclusive em gramas. Aparece na receita e no projeto em andamento.': 'Recetas escritas: la tarjeta “Materiales en stock” compara la lista de Materiales con tu stock (hilo por marca, línea y color; aguja por tamaño) y avisa cuando falta o hay poco, incluso en gramos. Aparece en la receta y en el proyecto en curso.',
 };
 
 const padroes = [

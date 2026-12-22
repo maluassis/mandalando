@@ -686,6 +686,11 @@ const textos = {
   'Selecionar todos': 'すべて選択',
   'Os do Instagram': 'Instagramから',
   'Projetos: em “Selecionar”, agora dá para marcar todos (ou só os importados do Instagram) e excluir os selecionados de uma vez.': '作品：「選択」で、すべて（またはInstagramから取り込んだものだけ）を選び、まとめて削除できます。',
+  'Materiais no estoque': '在庫の材料',
+  'Não achei no estoque': '在庫に見つかりません',
+  'Confere a seção Materiais com o seu estoque pela marca, linha, cor e tamanho da agulha.': '材料の項目を、ブランド・糸名・色・かぎ針のサイズで在庫と照らし合わせます。',
+  '= pouco ou acabou.': '= 少ない・なし。',
+  'Receitas escritas: o cartão “Materiais no estoque” confere a lista de Materiais com o seu estoque (fio por marca, linha e cor; agulha pelo tamanho) e avisa quando falta ou tem pouco, inclusive em gramas. Aparece na receita e no projeto em andamento.': '書いたレシピ：「在庫の材料」カードで材料リストを在庫と照合（糸はブランド・糸名・色、かぎ針はサイズ）し、足りない・少ないときはグラム数も含めて知らせます。レシピと進行中の作品に表示されます。',
 };
 
 const padroes = [

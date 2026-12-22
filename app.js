@@ -8,7 +8,7 @@ import { LANG, LANGS, LOCALE, setLang, langChosen, suggestLang, startTranslating
 import { createStock, ICON_SCAN } from './stock.js';
 import { createCatalog } from './catalog.js';
 import { createWriter } from './writer.js';
-const APP_VERSION = '0.32.5';
+const APP_VERSION = '0.33.0';
 
 /* ---------- utilidades ---------- */
 const $ = (s, r = document) => r.querySelector(s);
@@ -884,7 +884,7 @@ function tSummary(p) {
       <dt>Terminou</dt><dd>${fmtDate(p.endDate)}</dd>
       <dt>Tempo</dt><dd>${fmtMin(minutesOf(p.id))} em ${ss.length} ${ss.length === 1 ? 'sessão' : 'sessões'}</dd>
     </dl></div>
-    ${recipe(p.recipeId) ? `<div class="card rlink"><h2>${recipe(p.recipeId).written ? 'Receita escrita' : 'Receita em PDF'}</h2>${recipeChip(recipe(p.recipeId), p)}</div>` : ''}
+    ${recipe(p.recipeId) ? `<div class="card rlink"><h2>${recipe(p.recipeId).written ? 'Receita escrita' : 'Receita em PDF'}</h2>${recipeChip(recipe(p.recipeId), p)}</div>${recipe(p.recipeId).written && p.status !== 'finalizado' ? stock.recipeCard(recipe(p.recipeId)) : ''}` : ''}
     ${p.notes ? `<div class="card"><h2>Notas</h2><p class="notes">${esc(p.notes)}</p></div>` : ''}
     <div class="actions">
       <a class="btn primary" href="#editar-${p.id}">Editar</a>
@@ -1722,6 +1722,7 @@ function vRecipe(id) {
     <div class="actions ractions">${W ? `<a class="btn${writer.hasText(r) ? '' : ' primary'}" href="#escrever-${id}">${icon('escrever')}<span>${writer.hasText(r) ? 'Editar o texto' : 'Começar a escrever'}</span></a>` : `<a class="btn primary" href="#ler-${id}">Ler receita</a>`}<button class="btn${W && writer.hasText(r) ? ' primary' : ''}" data-act="rproj" data-id="${id}">Começar projeto com esta receita</button></div>
     ${W && writer.hasText(r) ? '<p class="hint">Para seguir a receita carreira por carreira, com o contador, comece um projeto com ela.</p>' : ''}
     ${np > 1 ? partsCard(r) : ''}
+    ${W ? stock.recipeCard(r) : ''}
     ${projs.length ? `<div class="card"><h2>Projetos com esta receita</h2>${projs.map(p => `<div class="rprow"><a href="#p-${p.id}">${esc(p.name)}</a><span class="pill ${p.status}">${STATUS[p.status] || ''}</span>${W ? `<a class="btn small" href="#seguir-${id}-${p.id}">Seguir no projeto</a>` : `<a class="btn small" href="#ler-${id}-${p.id}">Ler com o contador</a>`}</div>`).join('')}</div>` : ''}
     ${W && writer.hasText(r) ? `<div class="card wcard" data-id="${id}"><div class="sechead"><h2>Visualização</h2><span class="wctools"><button class="chip small" data-act="wlook">Aparência</button><button class="chip small" data-act="wexport" data-id="${id}">Exportar</button><a class="chip small" href="#escrever-${id}">✎ Editar</a></span></div>${writer.textHtml(r)}<p class="hint wtap">Toque no texto para editar.</p></div>` : ''}
     ${W ? writer.photosCard(r) : ''}

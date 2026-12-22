@@ -686,6 +686,11 @@ const textos = {
   'Selecionar todos': '全选',
   'Os do Instagram': '来自 Instagram 的',
   'Projetos: em “Selecionar”, agora dá para marcar todos (ou só os importados do Instagram) e excluir os selecionados de uma vez.': '作品：“选择”中现在可以全选（或只选从 Instagram 导入的），并一次删除所选作品。',
+  'Materiais no estoque': '库存中的材料',
+  'Não achei no estoque': '库存中没有找到',
+  'Confere a seção Materiais com o seu estoque pela marca, linha, cor e tamanho da agulha.': '按品牌、线名、颜色和钩针尺寸，将“材料”部分与库存对照。',
+  '= pouco ou acabou.': '= 不足或用完。',
+  'Receitas escritas: o cartão “Materiais no estoque” confere a lista de Materiais com o seu estoque (fio por marca, linha e cor; agulha pelo tamanho) e avisa quando falta ou tem pouco, inclusive em gramas. Aparece na receita e no projeto em andamento.': '文字图解：“库存中的材料”卡片会将材料清单与库存对照（线按品牌、线名和颜色，钩针按尺寸），缺少或不足时提醒，包括克数。显示在图解和进行中的作品里。',
 };
 
 const padroes = [

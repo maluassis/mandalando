@@ -688,6 +688,11 @@ const textos = {
   'Selecionar todos': 'Select all',
   'Os do Instagram': 'From Instagram',
   'Projetos: em “Selecionar”, agora dá para marcar todos (ou só os importados do Instagram) e excluir os selecionados de uma vez.': 'Projects: in “Select” you can now mark all (or only those imported from Instagram) and delete the selected ones at once.',
+  'Materiais no estoque': 'Materials in stock',
+  'Não achei no estoque': 'Not found in stock',
+  'Confere a seção Materiais com o seu estoque pela marca, linha, cor e tamanho da agulha.': 'Checks the Materials section against your stock by brand, yarn line, colour and hook size.',
+  '= pouco ou acabou.': '= low or out.',
+  'Receitas escritas: o cartão “Materiais no estoque” confere a lista de Materiais com o seu estoque (fio por marca, linha e cor; agulha pelo tamanho) e avisa quando falta ou tem pouco, inclusive em gramas. Aparece na receita e no projeto em andamento.': 'Written recipes: the “Materials in stock” card checks the Materials list against your stock (yarn by brand, line and colour; hook by size) and warns when something is missing or low, including in grams. Shown on the recipe and on projects in progress.',
 };
 
 const padroes = [

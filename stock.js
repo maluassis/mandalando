@@ -11,6 +11,8 @@ const UNITS = { fio: ['novelo', 'g', 'm'], agulha: ['un'], aviamento: ['un', 'pa
 const UNIT_N = { novelo: ['novelo', 'novelos'], g: ['g', 'g'], m: ['m', 'm'], un: ['un', 'un'], par: ['par', 'pares'], pacote: ['pacote', 'pacotes'] };
 const CODE_FORMATS = ['ean_13', 'ean_8', 'upc_a', 'upc_e', 'code_128', 'code_39', 'itf'];
 
+import { materials } from './wrender.js';
+
 export function createStock(api) {
   const { S, save, removeRec, esc, toast, toastUndo, openDlg, ask, go, render, uid, shrink, imgUrl, colorOf, $, $$ } = api;
   const items = () => S.stock;
@@ -230,7 +232,65 @@ export function createStock(api) {
     toastUndo('Item excluído', async () => { await save('stock', i, { remote: true, keepTime: true }); go(`#estoque-${i.id}`); });
   }
 
+  /* ---------- materiais da receita × estoque ---------- */
+  const nrm = s => String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+  const words = s => nrm(s).split(/[^a-z0-9]+/).filter(w => w.length >= 3 && !/^(com|para|the|and|los|las|des|por|uma|cor|fio|fios|linha|yarn)$/.test(w));
+  const HOOK = /agulha|hook|ganchillo|crochet\s*needle|крюч|かぎ針|钩针/;
+  const YARN = /\bfios?\b|linha|yarn|hilo|\bla\b|lana|wool|algodao|cotton|barbante|пряжа|毛糸|糸|线/;
+  const mmOf = s => [...nrm(s).matchAll(/(\d+(?:[.,]\d+)?)\s*mm/g)].map(m => +m[1].replace(',', '.'));
+  const gramsOf = s => { const m = nrm(s).match(/(\d+(?:[.,]\d+)?)\s*(g|gramas?|grams?)\b/); return m ? +m[1].replace(',', '.') : 0; };
+  const metersOf = s => { const m = nrm(s).match(/(\d+(?:[.,]\d+)?)\s*(m|metros?|meters?|metres?|yd|yards?)\b/); return m ? +m[1].replace(',', '.') * (/^y/.test(m[2]) ? 0.9144 : 1) : 0; };
+  // quanto tem de um fio, em gramas ou metros (quando dá para saber)
+  const haveG = i => i.unit === 'g' ? num(i.qty) : i.unit === 'novelo' && num(i.grams) ? num(i.qty) * num(i.grams) : 0;
+  const haveM = i => i.unit === 'm' ? num(i.qty) : i.unit === 'novelo' && num(i.meters) ? num(i.qty) * num(i.meters) : 0;
+  function matchLine(line) {
+    const L = nrm(line), lw = new Set(words(line));
+    // agulha: diz "agulha" (ou é só um tamanho, como "3,5 mm")
+    const hookish = (HOOK.test(L) || /^\s*\d+(?:[.,]\d+)?\s*mm\s*$/.test(L)) && !YARN.test(L) && !gramsOf(line);
+    if (hookish) {
+      const mm = mmOf(line);
+      const hit = items().filter(i => i.kind === 'agulha' && mm.length && mm.includes(num(String(i.size).replace(/mm/i, ''))));
+      return { kind: 'agulha', hit };
+    }
+    // fios e aviamentos: marca, nome e cor que aparecem na linha
+    const score = i => {
+      const b = words(i.brand), n = words(i.name), c = words(i.color);
+      const has = ws => ws.length && ws.every(w => lw.has(w));
+      let s = 0; if (has(b)) s += 2; if (has(n)) s += 2; if (has(c)) s += 1; if (i.code && L.includes(nrm(i.code))) s += 1;
+      return s;
+    };
+    const kinds = YARN.test(L) || gramsOf(line) || metersOf(line) ? ['fio', 'aviamento'] : ['aviamento', 'fio'];
+    const cand = items().filter(i => kinds.includes(i.kind)).map(i => [i, score(i)]).filter(([i, s]) => s >= (i.kind === 'fio' ? 2 : 2)).sort((a, b) => b[1] - a[1]);
+    const top = cand.length ? cand[0][1] : 0;
+    return { kind: cand[0]?.[0].kind || (kinds[0]), hit: cand.filter(([, s]) => s === top).map(([i]) => i), g: gramsOf(line), m: metersOf(line) };
+  }
+  function recipeCard(r) {
+    const lines = materials(r?.text);
+    if (!lines.length || !items().length) return '';
+    const rows = lines.map(l => {
+      const m = matchLine(l);
+      let st = '', cls = 'mno';
+      if (m.hit.length) {
+        const avail = m.hit.filter(i => i.kind === 'agulha' || num(i.qty) > 0);
+        const i = avail[0] || m.hit[0];
+        cls = avail.length ? 'mok' : 'mlow';
+        let need = '';
+        if (i.kind === 'fio' && (m.g || m.m)) {
+          const hg = m.hit.reduce((t, x) => t + haveG(x), 0), hm = m.hit.reduce((t, x) => t + haveM(x), 0);
+          if (m.g && hg) { need = ` · tem ${Math.round(hg)} g, pede ${Math.round(m.g)} g`; if (hg < m.g) cls = 'mlow'; }
+          else if (m.m && hm) { need = ` · tem ${Math.round(hm)} m, pede ${Math.round(m.m)} m`; if (hm < m.m) cls = 'mlow'; }
+        }
+        st = `<a href="#estoque-${i.id}">${esc(title(i))}</a> <small>${esc(qtyLabel(i))}${need}${m.hit.length > 1 ? ` · +${m.hit.length - 1}` : ''}</small>`;
+      } else st = '<small>Não achei no estoque</small>';
+      return `<li class="mst ${cls}"><span class="mic" aria-hidden="true">${cls === 'mok' ? '✓' : cls === 'mlow' ? '!' : '·'}</span><span><span translate="no">${esc(l)}</span><br>${st}</span></li>`;
+    });
+    const ok = rows.filter(x => x.includes('mst mok')).length;
+    return `<div class="card mstock"><div class="sechead"><h2>Materiais no estoque</h2><span class="hint">${ok} de ${lines.length}</span></div><ul class="mstl">${rows.join('')}</ul>
+      <p class="hint">Confere a seção Materiais com o seu estoque pela marca, linha, cor e tamanho da agulha. <b>!</b> = pouco ou acabou.</p></div>`;
+  }
+
   return {
+    recipeCard, matchLine,
     view: sub => sub ? vItem(sub) : vList(),
     homeBlock, projectFieldset, projectSummary, readUse, applyUse, mergeYarns, scan,
     onSearch: v => { query = v; },

@@ -255,6 +255,17 @@ export function specs(text) {
   return ['hook', 'yarn', 'size', 'level'].map(id => out[id]).filter(Boolean);
 }
 
+// todas as linhas "- " da seção Materiais, inteiras (para conferir com o estoque)
+export function materials(text) {
+  const out = []; let inMat = false;
+  for (const raw of String(text || '').split('\n')) {
+    const l = raw.trim();
+    if (l.startsWith('###')) { inMat = MAT.test(l.replace(/^#+\s*/, '').toLowerCase()); continue; }
+    if (inMat && /^[-•]\s+/.test(l)) { const t = l.replace(/^[-•]\s+/, '').replace(/[.;]$/, '').trim(); if (t) out.push(t); }
+  }
+  return out;
+}
+
 const ASM = /^(montagem|montaje|assembly|assemblage|сборка|組み立て|组装)/;
 const MAT = /^(materiais|material|materials|materiales|materiaux|材料|материалы|材料・道具)\b/;
 export const photoKey = (part, a) => `${norm(part)}|${a}`;

@@ -695,6 +695,11 @@ const textos = {
   'Selecionar todos': 'Выбрать все',
   'Os do Instagram': 'Из Instagram',
   'Projetos: em “Selecionar”, agora dá para marcar todos (ou só os importados do Instagram) e excluir os selecionados de uma vez.': 'Проекты: в режиме «Выбрать» можно отметить все (или только импортированные из Instagram) и удалить выбранные разом.',
+  'Materiais no estoque': 'Материалы в запасе',
+  'Não achei no estoque': 'Нет в запасе',
+  'Confere a seção Materiais com o seu estoque pela marca, linha, cor e tamanho da agulha.': 'Сверяет раздел «Материалы» с вашим запасом по марке, пряже, цвету и размеру крючка.',
+  '= pouco ou acabou.': '= мало или закончилось.',
+  'Receitas escritas: o cartão “Materiais no estoque” confere a lista de Materiais com o seu estoque (fio por marca, linha e cor; agulha pelo tamanho) e avisa quando falta ou tem pouco, inclusive em gramas. Aparece na receita e no projeto em andamento.': 'Записанные схемы: карточка «Материалы в запасе» сверяет список материалов с вашим запасом (пряжа — по марке, названию и цвету; крючок — по размеру) и предупреждает, если чего-то нет или мало, в том числе в граммах. Видна в схеме и в текущем проекте.',
 };
 
 const padroes = [

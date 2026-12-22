@@ -893,3 +893,10 @@ input[type=radio],input[type=checkbox]{width:20px;height:20px;min-height:0;margi
 .phead .top .icon-btn svg{filter:drop-shadow(0 1px 1px rgba(0,0,0,.3))}
 .selbar{flex-wrap:wrap;row-gap:6px}
 .selbar b{flex:1 0 100%}
+
+.mstl{list-style:none;margin:6px 0 0;padding:0;display:grid;gap:8px}
+.mst{display:flex;gap:10px;align-items:flex-start;line-height:1.35}
+.mst .mic{flex:none;width:24px;height:24px;border-radius:50%;display:grid;place-items:center;font-weight:800;font-size:13px;background:var(--bg);color:var(--muted)}
+.mst.mok .mic{background:color-mix(in srgb,#2e7d32 16%,transparent);color:#2e7d32}
+.mst.mlow .mic{background:color-mix(in srgb,#e65100 16%,transparent);color:#e65100}
+.mst small{color:var(--muted)}
