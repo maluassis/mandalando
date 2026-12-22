@@ -248,9 +248,11 @@ const f4 = n => String(Math.round(n * 10000) / 10000);
 function marksToMd(r) {
   const parts = recipeParts(r), lines = [];
   parts.forEach((pt, k) => {
-    const list = [...(r.marks?.[pt.id] || [])].sort((a, b) => a.page - b.page || a.y - b.y);
+    const yOf = m => m.type === 'pen' ? (m.pts?.[0]?.[1] || 0) : m.y;
+    const list = [...(r.marks?.[pt.id] || [])].sort((a, b) => a.page - b.page || yOf(a) - yOf(b));
     for (const m of list) {
       const where = `${parts.length > 1 ? `Parte ${k + 1} · ` : ''}página ${m.page + 1}`;
+      if (m.type === 'pen') { lines.push(`- ${where} (desenho) %%pen:${m.id}:${m.color || 'preto'}:${(m.pts || []).map(([x, y]) => `${f4(x)},${f4(y)}`).join(';')}%%`); continue; }
       const note = (m.note || '').replace(/\s*\n\s*/g, ' ').replace(/%%/g, '%').trim();
       lines.push(`- ${where}${note ? `: ${note}` : ' (marcação)'} %%mk:${m.id}:${m.color || 'amarelo'}:${[m.x, m.y, m.w, m.h].map(f4).join(',')}%%`);
     }
@@ -261,6 +263,12 @@ function marksFromLines(lines) {
   const byPart = [], extra = [];
   for (const l of lines) {
     if (!l.trim()) continue;
+    const pen = l.match(/^\s*[-*]\s+(?:Parte\s+(\d+)\s*·\s*)?p[áa]gina\s+(\d+).*?%%pen:([\w-]+):(\w+):([\d.,;]+)%%\s*$/i);
+    if (pen) {
+      const k = Math.max(0, (+pen[1] || 1) - 1), pts = pen[5].split(';').map(s => s.split(',').map(Number)).filter(a => a.length === 2 && a.every(Number.isFinite));
+      if (pts.length) (byPart[k] ??= []).push({ id: pen[3], type: 'pen', page: Math.max(0, +pen[2] - 1), color: pen[4], pts });
+      continue;
+    }
     const m = l.match(/^\s*[-*]\s+(?:Parte\s+(\d+)\s*·\s*)?p[áa]gina\s+(\d+)\s*(?::\s*(.*?)|\(marca[çc][ãa]o\))?\s*%%mk:([\w-]+):(\w+):([\d.]+),([\d.]+),([\d.]+),([\d.]+)%%\s*$/i);
     if (!m) { extra.push(l); continue; }
     const k = Math.max(0, (+m[1] || 1) - 1);

@@ -4,7 +4,7 @@ import { pdfInfo, openReader } from './reader.js';
 import { recipeParts, pdfKey } from './md.js';
 import { illusSvg, ILLUS_KEYS } from './illus.js';
 import { NEWS, newer } from './news.js';
-const APP_VERSION = '0.16.1';
+const APP_VERSION = '0.17.0';
 
 /* ---------- utilidades ---------- */
 const $ = (s, r = document) => r.querySelector(s);
@@ -1551,8 +1551,14 @@ function recipeForm(r, fresh = false) {
 let RD = null; // leitor aberto: { rid, pid, key, part, inst, wakeBefore }
 let RD_PART = null; // parte pedida na página da receita ("Ler")
 let RD_GOTO = null; // abrir numa marcação: { part, page, y }
-let MARKING = false, MK_COLOR = 'amarelo';
+let TOOL = null, MK_COLOR = 'amarelo', PEN_COLOR = 'preto'; // ferramenta do leitor: null, 'mark', 'pen' ou 'erase'
 const MK_COLORS = [['amarelo', 'Amarelo'], ['verde', 'Verde'], ['rosa', 'Rosa'], ['azul', 'Azul'], ['laranja', 'Laranja']];
+const PEN_COLORS = [['preto', 'Preto', '#222'], ['azul', 'Azul', '#1f5fd0'], ['vermelho', 'Vermelho', '#d62828'], ['verde', 'Verde', '#1d8a3a'], ['rosa', 'Rosa', '#d6336c']];
+const ICO = {
+  mark: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 11-6 6v3h9l3-3"/><path d="m22 12-4.6 4.6a2 2 0 0 1-2.8 0l-5.2-5.2a2 2 0 0 1 0-2.8L14 4"/></svg>',
+  pen: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3a2.8 2.8 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></svg>',
+  erase: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m7 21-4.3-4.3a1 1 0 0 1 0-1.4l10-10a1 1 0 0 1 1.4 0l5.6 5.6a1 1 0 0 1 0 1.4L13 21"/><path d="M22 21H7"/><path d="m5 11 9 9"/></svg>',
+};
 // marcações e anotações ficam guardadas por receita (e por parte), iguais para todos os projetos
 // ficam dentro da receita (r.marks, por parte), então vão junto para o OneDrive/Obsidian e para o backup
 const mkKey = rid => 'mk:' + rid; // formato antigo (0.14), guardado à parte neste aparelho
@@ -1571,7 +1577,13 @@ async function migrateMarks() {
     await delMeta(m.id);
   }
 }
-const mkBar = () => `<div class="mkbar" id="mkbar"><small>Passe o dedo sobre a linha para marcar. Toque numa marcação para escrever uma anotação.</small>${MK_COLORS.map(([v, n]) => `<button class="sw mk-${v}" data-act="mkcolor" data-v="${v}" aria-pressed="${MK_COLOR === v}" aria-label="${n}"></button>`).join('')}</div>`;
+const mkBar = () => {
+  const tl = (t, n) => `<button class="tl" data-act="mktool" data-v="${t}" aria-pressed="${TOOL === t}">${ICO[t]}${n}</button>`;
+  const cols = TOOL === 'mark' ? MK_COLORS.map(([v, n]) => `<button class="sw mk-${v}" data-act="mkcolor" data-v="${v}" aria-pressed="${MK_COLOR === v}" aria-label="${n}"></button>`).join('')
+    : TOOL === 'pen' ? PEN_COLORS.map(([v, n, c]) => `<button class="sw pen-dot" style="--pc:${c}" data-act="mkcolor" data-v="${v}" aria-pressed="${PEN_COLOR === v}" aria-label="${n}"></button>`).join('') : '';
+  const hint = { mark: 'Passe o dedo sobre a linha para marcar. Toque numa marcação para escrever uma anotação.', pen: 'Escreva ou desenhe com o dedo. Dois dedos: zoom.', erase: 'Toque ou passe o dedo sobre uma marcação ou desenho para apagar.' }[TOOL] || '';
+  return `<div class="mkbar" id="mkbar"><span class="tools">${tl('mark', 'Marcar')}${tl('pen', 'Lápis')}${tl('erase', 'Borracha')}</span>${cols}<small class="bhint">${hint} Para rolar a página, feche no botão do topo.</small></div>`;
+};
 // a posição, o zoom e a régua ficam guardados por projeto (e por parte): dois projetos com a mesma receita não se misturam
 const readerProject = (rid, pid) => proj(pid) || S.projects.filter(p => p.recipeId === rid && p.status !== 'finalizado').sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0))[0] || null;
 const rdKey = (rid, p) => p ? `rd:${rid}:${p.id}` : `rd:${rid}`;
@@ -1590,23 +1602,31 @@ function vReader(rid, pid) {
     <div class="rbar"><a class="icon-btn" href="${p && pid ? `#p-${p.id}-contador` : `#rec-${rid}`}" aria-label="Fechar a receita">‹</a><b class="rtitle">${esc(r.title || 'Receita')}</b>
       <button class="icon-btn" data-act="rzoom" data-f="0.8" aria-label="Diminuir">−</button><button class="icon-btn" data-act="rzoom" data-f="1.25" aria-label="Aumentar">+</button>
       <button class="icon-btn" data-act="rdark" aria-pressed="${!!prefs().rdDark}" aria-label="Leitura no escuro">◐</button>
-      <button class="icon-btn" data-act="rmark" aria-pressed="${MARKING}" aria-label="Marca-texto"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 11-6 6v3h9l3-3"/><path d="m22 12-4.6 4.6a2 2 0 0 1-2.8 0l-5.2-5.2a2 2 0 0 1 0-2.8L14 4"/></svg></button>
+      <button class="icon-btn" data-act="rmark" aria-pressed="${!!TOOL}" aria-label="Marcar, lápis e borracha"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 11-6 6v3h9l3-3"/><path d="m22 12-4.6 4.6a2 2 0 0 1-2.8 0l-5.2-5.2a2 2 0 0 1 0-2.8L14 4"/></svg></button>
       <button class="btn small rtog" data-act="rruler" aria-pressed="${!!st.pos?.[cur?.id]?.ruler?.on}">Régua</button></div>
-    ${MARKING ? mkBar() : ''}
+    ${TOOL ? mkBar() : ''}
     ${parts.length > 1 ? `<div class="rpbar"><select id="rdpart" aria-label="Parte da receita">${parts.map((pt, k) => `<option value="${pt.id}" ${pt === cur ? 'selected' : ''}>Parte ${k + 1} de ${parts.length} · ${esc(partLabel(pt, k))}</option>`).join('')}</select></div>` : ''}
     <div class="rdroot" id="rdroot"><p class="rdmsg">${cur?.pdf ? 'Abrindo a receita…' : 'Baixando a receita do OneDrive…'}</p></div>
     <button class="btn primary rdnext hidden" id="rdnext" data-act="rnext">Próxima parte ›</button>
     <div class="rcount" id="rcount">${readerBar(r, p)}</div></div>`;
 }
+function setReaderTool(t) {
+  TOOL = t || null;
+  $('[data-act=rmark]')?.setAttribute('aria-pressed', !!TOOL);
+  const bar = $('#mkbar');
+  if (TOOL) { if (bar) bar.outerHTML = mkBar(); else $('.rbar')?.insertAdjacentHTML('afterend', mkBar()); } else bar?.remove();
+  RD?.inst?.setTool(TOOL, TOOL === 'pen' ? PEN_COLOR : MK_COLOR);
+}
 function marksCard(r) {
   const parts = recipeParts(r), all = [];
   parts.forEach((pt, k) => { for (const m of marksOf(r.id, pt.id)) all.push({ ...m, part: pt.id, k }); });
   if (!all.length) return '';
-  all.sort((a, b) => a.k - b.k || a.page - b.page || a.y - b.y);
+  const pens = all.filter(m => m.type === 'pen').length, hl = all.length - pens;
+  all.sort((a, b) => a.k - b.k || a.page - b.page || (a.y || 0) - (b.y || 0));
   const notes = all.filter(m => m.note);
   const where = m => `${parts.length > 1 ? `Parte ${m.k + 1}, ` : ''}página ${m.page + 1}`;
   return `<div class="card"><h2>Marcações e anotações</h2>
-    <p class="muted">${all.length} ${all.length === 1 ? 'trecho marcado' : 'trechos marcados'}${notes.length ? `, ${notes.length} com anotação` : ''}.</p>
+    <p class="muted">${[hl && `${hl} ${hl === 1 ? 'trecho marcado' : 'trechos marcados'}${notes.length ? ` (${notes.length} com anotação)` : ''}`, pens && `${pens} ${pens === 1 ? 'desenho' : 'desenhos'} a lápis`].filter(Boolean).join(' · ')}.</p>
     ${notes.length ? `<ul class="mklist">${notes.map(m => `<li><span class="dot mk-${m.color || 'amarelo'}"></span><span class="tx">${esc(m.note)}<small>${where(m)}</small></span><button class="btn small" data-act="mkgo" data-id="${r.id}" data-part="${m.part}" data-page="${m.page}" data-y="${m.y}">Ver</button></li>`).join('')}</ul>` : '<p class="hint">Toque num trecho marcado, dentro do leitor, para escrever uma anotação.</p>'}</div>`;
 }
 function markDialog(rid, partId, id) {
@@ -1674,14 +1694,17 @@ async function openPart(me, partId) {
   try {
     inst = await openReader($('#rdroot'), blob, pos0, s => { save1(s); nextBtn(s); }, {
       marks: marksOf(me.rid, partId),
-      onMarks: list => saveMarks(me.rid, partId, list),
+      onMarks: (list, info) => {
+        saveMarks(me.rid, partId, list);
+        if (info?.erased) toastUndo(info.erased === 1 ? 'Apagado' : `${info.erased} apagados`, async () => { await saveMarks(me.rid, partId, info.before); RD?.inst && RD.part === partId && RD.inst.setMarks(info.before); });
+      },
       onMarkTap: id => markDialog(me.rid, partId, id),
     });
   }
   catch (e) { return readerMsg(me, 'Não consegui abrir este PDF: ' + esc(e.message)); }
   if (RD !== me || me.part !== partId) { inst.destroy(); return; }
   me.inst = inst;
-  if (MARKING) inst.setMarkMode(true, MK_COLOR);
+  if (TOOL) inst.setTool(TOOL, TOOL === 'pen' ? PEN_COLOR : MK_COLOR);
   setMeta(me.key, { st: { ...rdState(me.rid, me.p), part: partId } });
   $('[data-act=rruler]')?.setAttribute('aria-pressed', inst.state.ruler.on);
   nextBtn(inst.state);
@@ -1973,13 +1996,13 @@ const ACT = {
     await save('projects', p); toast('Projeto criado com a receita'); go(`#editar-${id}`);
   },
   rzoom: el => RD?.inst?.zoomBy(+el.dataset.f),
-  rmark: el => {
-    MARKING = !MARKING; el.setAttribute('aria-pressed', MARKING);
-    $('#mkbar')?.remove(); if (MARKING) el.closest('.rbar').insertAdjacentHTML('afterend', mkBar());
-    RD?.inst?.setMarkMode(MARKING, MK_COLOR);
-    if (MARKING) toast('Marca-texto ligado. Para rolar a página, toque no marca-texto de novo.');
+  rmark: el => { setReaderTool(TOOL ? null : 'mark'); },
+  mktool: el => setReaderTool(el.dataset.v),
+  mkcolor: el => {
+    if (TOOL === 'pen') PEN_COLOR = el.dataset.v; else MK_COLOR = el.dataset.v;
+    for (const b of $$('#mkbar .sw')) b.setAttribute('aria-pressed', b === el);
+    RD?.inst?.setTool(TOOL, TOOL === 'pen' ? PEN_COLOR : MK_COLOR);
   },
-  mkcolor: el => { MK_COLOR = el.dataset.v; for (const b of $$('#mkbar .sw')) b.setAttribute('aria-pressed', b === el); RD?.inst?.setMarkMode(MARKING, MK_COLOR); },
   mkgo: el => { RD_GOTO = { part: el.dataset.part, page: +el.dataset.page, y: +el.dataset.y }; RD_PART = el.dataset.part; go(`#ler-${el.dataset.id}`); },
   rpart: el => { RD_PART = el.dataset.part; go(`#ler-${el.dataset.id}`); },
   rnext: () => { if (!RD) return; const ps = recipeParts(recipe(RD.rid)), k = ps.findIndex(pt => pt.id === RD.part); if (ps[k + 1]) openPart(RD, ps[k + 1].id); },

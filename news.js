@@ -1,5 +1,10 @@
 // Novidades de cada versão, da mais nova para a mais antiga. Ao lançar uma versão, acrescente uma entrada no topo.
 export const NEWS = [
+  { v: '0.17.0', d: '2026-12-22', items: [
+    'Lápis no leitor de receitas: escreva ou desenhe direto na página, em 5 cores.',
+    'Borracha: toque ou passe o dedo sobre uma marcação ou desenho para apagar (com Desfazer).',
+    'Os desenhos também vão para a seção Anotações da nota no Obsidian.',
+  ] },
   { v: '0.16.1', d: '2026-12-22', items: [
     'Receitas e ideias em ordem alfabética dentro das categorias.',
     'Escolha a ordem: A–Z, Z–A, mais novas, mais antigas ou Repetidas (mostra lado a lado as que parecem iguais, para excluir as que sobram).',

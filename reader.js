@@ -61,7 +61,8 @@ const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
  * state: { page, frac, zoom, ruler: { on, page, y, h } }   (page começa em 0; y e h em fração da altura da página)
  * onState(state): chamado (com intervalo) quando a posição, o zoom ou a régua mudam.
  */
-/* opts: { marks: [{id, page, x, y, w, h, color, note}], onMarks(list), onMarkTap(id) }  (x, y, w, h em fração da página) */
+/* opts: { marks, onMarks(list, info), onMarkTap(id) }
+   marcação: {id, page, x, y, w, h, color, note}   desenho do lápis: {id, type: 'pen', page, color, pts: [[x, y], …]}   (frações da página) */
 export async function openReader(root, blob, state = {}, onState = () => {}, opts = {}) {
   const doc = await loadDoc(blob);
   const n = doc.numPages;
@@ -232,11 +233,23 @@ export async function openReader(root, blob, state = {}, onState = () => {}, opt
   }
 
   /* ---------- marca-texto ---------- */
-  let marks = (opts.marks || []).map(m => ({ ...m })), markMode = false, markColor = 'amarelo', drawing = null;
+  let marks = (opts.marks || []).map(m => ({ ...m })), tool = null, markColor = 'amarelo', penColor = 'preto', drawing = null, erasing = null;
+  const SVGNS = 'http://www.w3.org/2000/svg';
+  const VW = 1000; // desenhos: largura da página = 1000 unidades (o traço engrossa junto com o zoom)
+  const vh = p => VW * p.h / p.w;
+  const pathD = (p, pts) => pts.map(([x, y], i) => `${i ? 'L' : 'M'}${(x * VW).toFixed(1)} ${(y * vh(p)).toFixed(1)}`).join('') + (pts.length === 1 ? 'l0.1 0' : '');
+  function inkLayer(p) {
+    let svg = p.el.querySelector(':scope > svg.rd-ink');
+    if (!svg) { svg = document.createElementNS(SVGNS, 'svg'); svg.setAttribute('class', 'rd-ink'); svg.setAttribute('viewBox', `0 0 ${VW} ${vh(p)}`); svg.setAttribute('preserveAspectRatio', 'none'); p.el.append(svg); }
+    return svg;
+  }
+  function penPath(p, m) { const el = document.createElementNS(SVGNS, 'path'); el.setAttribute('d', pathD(p, m.pts)); el.setAttribute('class', `pen-${m.color || 'preto'}`); el.dataset.id = m.id; return el; }
   function renderMarks() {
     for (const el of inner.querySelectorAll('.rd-mark')) el.remove();
+    for (const svg of inner.querySelectorAll('svg.rd-ink')) svg.replaceChildren();
     for (const m of marks) {
       const p = pages[m.page]; if (!p) continue;
+      if (m.type === 'pen') { inkLayer(p).append(penPath(p, m)); continue; }
       const el = document.createElement('div');
       el.className = `rd-mark mk-${m.color || 'amarelo'}${m.note ? ' hasnote' : ''}`; el.dataset.id = m.id;
       el.style.cssText = `left:${m.x * 100}%;top:${m.y * 100}%;width:${m.w * 100}%;height:${m.h * 100}%`;
@@ -246,16 +259,49 @@ export async function openReader(root, blob, state = {}, onState = () => {}, opt
   }
   const pageAt = e => { const el = e.target.closest?.('.rd-page'); return el ? pages[+el.dataset.i] : null; };
   const fracIn = (p, e) => { const r = p.el.getBoundingClientRect(); return { x: clamp((e.clientX - r.left) / r.width, 0, 1), y: clamp((e.clientY - r.top) / r.height, 0, 1) }; };
+  // borracha: o que está sob o dedo (marcação: dentro do retângulo; desenho: perto do traço)
+  function hitAt(p, f) {
+    const i = pages.indexOf(p), k = p.h / p.w, tol = 0.02;
+    return marks.filter(m => {
+      if (m.page !== i) return false;
+      if (m.type !== 'pen') return f.x >= m.x - tol / 2 && f.x <= m.x + m.w + tol / 2 && f.y >= m.y - tol / k && f.y <= m.y + m.h + tol / k;
+      for (let j = 0; j < m.pts.length; j++) {
+        const [x1, y1] = m.pts[j], [x2, y2] = m.pts[j + 1] || m.pts[j];
+        const ax = f.x - x1, ay = (f.y - y1) * k, bx = x2 - x1, by = (y2 - y1) * k, L = bx * bx + by * by;
+        const t = L ? Math.max(0, Math.min(1, (ax * bx + ay * by) / L)) : 0;
+        if (Math.hypot(ax - t * bx, ay - t * by) < tol) return true;
+      }
+      return false;
+    });
+  }
+  function eraseAt(e) {
+    const p = pageAt(e) || (document.elementFromPoint(e.clientX, e.clientY)?.closest('.rd-page') && pages[+document.elementFromPoint(e.clientX, e.clientY).closest('.rd-page').dataset.i]);
+    if (!p) return;
+    const hit = hitAt(p, fracIn(p, e)); if (!hit.length) return;
+    const ids = new Set(hit.map(m => m.id)); marks = marks.filter(m => !ids.has(m.id)); erasing.n += ids.size; renderMarks();
+  }
   inner.addEventListener('pointerdown', e => {
-    if (!markMode || e.button > 0 || e.target.closest('.rd-ruler,.rd-mark')) return;
+    if (!tool || e.button > 0 || e.target.closest('.rd-ruler')) return;
+    if (tool === 'mark' && e.target.closest('.rd-mark')) return; // tocar numa marcação abre a anotação
     const p = pageAt(e); if (!p) return;
     e.preventDefault(); inner.setPointerCapture?.(e.pointerId);
-    const a = fracIn(p, e), el = document.createElement('div'); el.className = `rd-mark drawing mk-${markColor}`; p.el.append(el);
+    if (tool === 'erase') { erasing = { id: e.pointerId, before: marks.map(m => ({ ...m })), n: 0 }; eraseAt(e); return; }
+    const a = fracIn(p, e);
+    if (tool === 'pen') { const el = penPath(p, { pts: [[a.x, a.y]], color: penColor }); el.classList.add('live'); inkLayer(p).append(el); drawing = { pen: true, p, pts: [[a.x, a.y]], el, id: e.pointerId }; return; }
+    const el = document.createElement('div'); el.className = `rd-mark drawing mk-${markColor}`; p.el.append(el);
     drawing = { p, a, b: a, el, id: e.pointerId };
   });
   inner.addEventListener('pointermove', e => {
+    if (erasing && e.pointerId === erasing.id) { if (pts.size > 1) return; for (const ev of e.getCoalescedEvents?.() || [e]) eraseAt(ev); return; }
     if (!drawing || e.pointerId !== drawing.id) return;
     if (pts.size > 1) { drawing.el.remove(); drawing = null; return; } // dois dedos: é zoom
+    if (drawing.pen) {
+      for (const ev of e.getCoalescedEvents?.() || [e]) {
+        const f = fracIn(drawing.p, ev), [lx, ly] = drawing.pts[drawing.pts.length - 1];
+        if (Math.hypot(f.x - lx, (f.y - ly) * drawing.p.h / drawing.p.w) > 0.0035) drawing.pts.push([f.x, f.y]);
+      }
+      drawing.el.setAttribute('d', pathD(drawing.p, drawing.pts)); return;
+    }
     drawing.b = fracIn(drawing.p, e); const r = markRect(drawing);
     drawing.el.style.cssText = `left:${r.x * 100}%;top:${r.y * 100}%;width:${r.w * 100}%;height:${r.h * 100}%`;
   });
@@ -266,20 +312,34 @@ export async function openReader(root, blob, state = {}, onState = () => {}, opt
     if (h < lineH) { const mid = (d.a.y + d.b.y) / 2; h = lineH; y = clamp(mid - h / 2, 0, 1 - h); }
     return { x, y, w, h };
   };
+  const r4 = v => Math.round(v * 1000) / 1000;
   const endDraw = e => {
+    if (erasing && e.pointerId === erasing.id) { const er = erasing; erasing = null; if (er.n) opts.onMarks?.(marks.map(m => ({ ...m })), { erased: er.n, before: er.before }); return; }
     if (!drawing || e.pointerId !== drawing.id) return;
     const d = drawing; drawing = null; d.el.remove();
+    if (d.pen) {
+      marks.push({ id: Math.random().toString(36).slice(2, 10), type: 'pen', page: pages.indexOf(d.p), color: penColor, pts: d.pts.map(([x, y]) => [r4(x), r4(y)]) });
+      renderMarks(); opts.onMarks?.(marks.map(m => ({ ...m }))); return;
+    }
     const r = markRect(d);
     if (r.w < 0.03) return; // toque sem arrastar
     marks.push({ id: Math.random().toString(36).slice(2, 10), page: pages.indexOf(d.p), ...r, color: markColor, note: '' });
     renderMarks(); opts.onMarks?.(marks.map(m => ({ ...m })));
   };
-  inner.addEventListener('pointerup', endDraw); inner.addEventListener('pointercancel', e => { if (drawing && e.pointerId === drawing.id) { drawing.el.remove(); drawing = null; } });
-  inner.addEventListener('click', e => { const m = e.target.closest('.rd-mark'); if (m && !m.classList.contains('drawing')) opts.onMarkTap?.(m.dataset.id); });
-  function setMarkMode(on, color) {
-    markMode = on; if (color) markColor = color;
-    root.classList.toggle('marking', on);
+  inner.addEventListener('pointerup', endDraw);
+  inner.addEventListener('pointercancel', e => {
+    if (drawing && e.pointerId === drawing.id) { drawing.el.remove(); drawing = null; }
+    if (erasing && e.pointerId === erasing.id) endDraw(e);
+  });
+  inner.addEventListener('click', e => { if (tool === 'pen' || tool === 'erase') return; const m = e.target.closest('.rd-mark'); if (m && !m.classList.contains('drawing')) opts.onMarkTap?.(m.dataset.id); });
+  // ferramenta: null (rolar), 'mark' (marca-texto), 'pen' (lápis) ou 'erase' (borracha)
+  function setTool(t, color) {
+    tool = t || null;
+    if (color && t === 'pen') penColor = color; else if (color && t === 'mark') markColor = color;
+    root.classList.toggle('marking', !!tool);
+    root.dataset.tool = tool || '';
   }
+  const setMarkMode = (on, color) => setTool(on ? 'mark' : null, color);
   function setMarks(list) { marks = list.map(m => ({ ...m })); renderMarks(); }
   function goTo(page, y) { scrollToPos(page, clamp(y - 0.08, 0, 1)); }
 
@@ -294,7 +354,7 @@ export async function openReader(root, blob, state = {}, onState = () => {}, opt
     pages: n,
     get state() { return JSON.parse(JSON.stringify(st)); },
     zoomBy: f => setZoom(st.zoom * f),
-    rulerStep, setRuler, setMarkMode, setMarks, goTo,
+    rulerStep, setRuler, setMarkMode, setTool, setMarks, goTo,
     destroy() { ro.disconnect(); clearTimeout(saveT); onState(JSON.parse(JSON.stringify(st))); for (const p of pages) p.task?.cancel(); doc.destroy(); root.replaceChildren(); },
   };
 }
