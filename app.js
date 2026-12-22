@@ -3,7 +3,7 @@ import { createSync } from './sync.js';
 import { pdfInfo, openReader } from './reader.js';
 import { recipeParts, pdfKey } from './md.js';
 import { illusSvg, ILLUS_KEYS } from './illus.js';
-const APP_VERSION = '0.13.4';
+const APP_VERSION = '0.13.5';
 
 /* ---------- utilidades ---------- */
 const $ = (s, r = document) => r.querySelector(s);
@@ -30,6 +30,12 @@ const hashOf = id => { let h = 0; for (const c of String(id)) h = (h * 31 + c.ch
 const palColor = id => `var(--p${1 + hashOf(id) % 4})`;
 /* ---------- preferências, tema e paletas criadas ---------- */
 const prefs = () => S.meta.prefs || {};
+const RULER_COLORS = [['app', 'Cor do app', 'var(--acc)'], ['amarelo', 'Amarelo', '#f2c200'], ['verde', 'Verde', '#2e9e4f'], ['azul', 'Azul', '#2f7fe0'], ['rosa', 'Rosa', '#e0507f'], ['laranja', 'Laranja', '#f07a1a'], ['roxo', 'Roxo', '#8a55d6']];
+const RULER_H = [['fina', 'Fina', 0.025], ['media', 'Média', 0.04], ['grossa', 'Grossa', 0.06], ['bem', 'Bem grossa', 0.09]];
+const rulerColor = () => (RULER_COLORS.find(x => x[0] === prefs().rulerColor) || RULER_COLORS[0]);
+const rulerH = () => (RULER_H.find(x => x[0] === prefs().rulerH) || RULER_H[1]);
+const rulerDim = () => prefs().rulerDim !== false;
+const readerStyle = () => `--rule:${rulerColor()[2]}`;
 const setPref = (k, v) => setMeta('prefs', { ...prefs(), [k]: v });
 let themeId = 'auto';
 const FS = [['0.9', 'Pequena'], ['1', 'Normal'], ['1.15', 'Grande'], ['1.3', 'Maior']];
@@ -174,7 +180,16 @@ const SET_PAGES = {
       <p class="hint" style="margin-top:8px">“Manter tela ligada” e “zerar pontos ao passar de carreira” ficam no próprio contador, em cada projeto.</p></div>
     <div class="card"><h2>Leitor de receitas</h2>
       <label class="switch"><input type="checkbox" data-pref="rdDark" ${prefs().rdDark ? 'checked' : ''}> Abrir as receitas no modo escuro</label>
-      <p class="hint" style="margin-top:8px">Dentro do leitor, o botão ◐ troca na hora.</p></div>`,
+      <p class="hint" style="margin-top:8px">Dentro do leitor, o botão ◐ troca na hora.</p></div>
+    <div class="card"><h2>Régua de leitura</h2>
+      <div class="rprev${rulerDim() ? '' : ' nodim'}" style="${readerStyle()}" aria-hidden="true"><p>Carreira 11: 1 corr, *3 pa no próximo ponto*</p><p>Carreira 12: 3 corr, 2 pa em cada ponto até o fim</p><p>Carreira 13: 1 corr, pb em todos os pontos</p><p>Carreira 14: arremate e esconda o fio</p>
+        ${(() => { const lh = 23.8, h = Math.max(6, rulerH()[2] / 0.04 * lh); return `<div class="rd-ruler" style="top:${10 + lh + (lh - h) / 2}px;height:${h}px"></div>`; })()}</div>
+      <h3 style="margin:14px 0 6px">Cor</h3>
+      <div class="chips wrap">${RULER_COLORS.map(([v, n, c]) => `<button class="chip rcol" data-act="rpref" data-k="rulerColor" data-v="${v}" aria-pressed="${rulerColor()[0] === v}" style="--c:${c}"><i></i>${n}</button>`).join('')}</div>
+      <h3 style="margin:14px 0 6px">Altura</h3>
+      <div class="chips wrap">${RULER_H.map(([v, n]) => `<button class="chip" data-act="rpref" data-k="rulerH" data-v="${v}" aria-pressed="${rulerH()[0] === v}">${n}</button>`).join('')}</div>
+      <label class="switch" style="margin-top:12px"><input type="checkbox" data-pref="rulerDim" ${rulerDim() ? 'checked' : ''}> Escurecer o resto da página</label>
+      <p class="hint" style="margin-top:8px">A altura vale para todas as receitas. Se você puxar a alça da régua dentro de uma receita, aquela receita guarda a altura dela.</p></div>`,
   nuvem: () => sync.settingsCard(esc),
   dados: () => `<div class="card"><h2>Backup</h2>
       <p>${sync.connected() ? 'Um arquivo com tudo, para guardar à parte. Seus dados também estão no OneDrive.' : 'Seus dados ficam só neste aparelho. Faça um backup de vez em quando e guarde no Google Drive.'}</p>
@@ -189,7 +204,7 @@ const SET_PAGES = {
       <div class="card"><h2>Mandalando: Crochê Track</h2><p>Versão ${APP_VERSION}</p></div>`;
   },
 };
-document.addEventListener('change', e => { const k = e.target.dataset?.pref; if (k) { setPref(k, e.target.checked); toast('Salvo'); } });
+document.addEventListener('change', e => { const k = e.target.dataset?.pref; if (k) { setPref(k, e.target.checked).then(() => { if (k === 'rulerDim') render(); }); toast('Salvo'); } });
 
 const PALETTES = [
   { id: 'mandala', n: 'Mandala', d: 'Turquesa clarinho com rosa e amarelo', c: ['#d4f0f4', '#f2709c', '#f7c531', '#2bb3c8'], top: ['#d4f0f4', '#163a42'] },
@@ -1452,7 +1467,7 @@ function vReader(rid, pid) {
   if (!r) return `<section class="band empty"><h2>Receita não encontrada</h2><a class="btn" href="#receitas">Voltar</a></section>`;
   const p = readerProject(rid, pid), parts = recipeParts(r), st = rdState(rid, p);
   const cur = parts.find(pt => pt.id === (RD_PART || st.part)) || parts[0];
-  return `<div class="reader${prefs().rdDark ? ' rddark' : ''}">
+  return `<div class="reader${prefs().rdDark ? ' rddark' : ''}${rulerDim() ? '' : ' nodim'}" style="${readerStyle()}">
     <div class="rbar"><a class="icon-btn" href="${p && pid ? `#p-${p.id}-contador` : `#rec-${rid}`}" aria-label="Fechar a receita">‹</a><b class="rtitle">${esc(r.title || 'Receita')}</b>
       <button class="icon-btn" data-act="rzoom" data-f="0.8" aria-label="Diminuir">−</button><button class="icon-btn" data-act="rzoom" data-f="1.25" aria-label="Aumentar">+</button>
       <button class="icon-btn" data-act="rdark" aria-pressed="${!!prefs().rdDark}" aria-label="Leitura no escuro">◐</button>
@@ -1503,7 +1518,7 @@ async function openPart(me, partId) {
   const save1 = s => { const cur = rdState(me.rid, me.p); setMeta(me.key, { st: { ...cur, part: partId, pos: { ...cur.pos, [partId]: s } } }); };
   const nextBtn = s => { const b = $('#rdnext'); if (b && me.inst) b.classList.toggle('hidden', !(k < parts.length - 1 && s.page >= me.inst.pages - 1 && (me.inst.pages === 1 || s.frac > 0.2))); };
   let inst;
-  try { inst = await openReader($('#rdroot'), blob, rdState(me.rid, me.p).pos?.[partId] || {}, s => { save1(s); nextBtn(s); }); }
+  try { inst = await openReader($('#rdroot'), blob, { ...(rdState(me.rid, me.p).pos?.[partId] || {}), defH: rulerH()[2] }, s => { save1(s); nextBtn(s); }); }
   catch (e) { return readerMsg(me, 'Não consegui abrir este PDF: ' + esc(e.message)); }
   if (RD !== me || me.part !== partId) { inst.destroy(); return; }
   me.inst = inst;
@@ -1689,6 +1704,7 @@ const ACT = {
   filter: el => { homeFilter = el.dataset.f; render(); },
   theme: el => { applyTheme(el.dataset.v); render(); },
   fontsize: el => { applyFontSize(el.dataset.v); render(); },
+  rpref: async el => { await setPref(el.dataset.k, el.dataset.v); render(); },
   palnew: () => paletteEditor(null),
   paledit: el => paletteEditor(myPals().find(x => x.id === el.dataset.id)),
   rdark: el => { const on = !$('.reader')?.classList.contains('rddark'); $('.reader')?.classList.toggle('rddark', on); el.setAttribute('aria-pressed', on); setPref('rdDark', on); },

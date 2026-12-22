@@ -65,6 +65,9 @@ export async function openReader(root, blob, state = {}, onState = () => {}) {
   const doc = await loadDoc(blob);
   const n = doc.numPages;
   const st = { page: 0, frac: 0, zoom: 1, ...state, ruler: { on: false, page: 0, y: 0.1, h: 0.04, ...(state.ruler || {}) } };
+  // altura padrão dos Ajustes, a menos que a pessoa tenha mudado a altura nesta receita (alça)
+  if (state.defH && !st.ruler.custom) st.ruler.h = state.defH;
+  delete st.defH;
   st.zoom = clamp(+st.zoom || 1, 1, 5);
   const GAP = 10;
   const inner = document.createElement('div'); inner.className = 'rd-pages';
@@ -193,7 +196,7 @@ export async function openReader(root, blob, state = {}, onState = () => {}) {
     if (!drag) return; e.preventDefault();
     const dy = e.clientY - drag.y0;
     const R = st.ruler;
-    if (drag.resize) { R.h = clamp((drag.h0 + dy) / heights[R.page], 0.008, 0.5); }
+    if (drag.resize) { R.h = clamp((drag.h0 + dy) / heights[R.page], 0.008, 0.5); R.custom = true; }
     else {
       const y = drag.top0 + dy;
       let i = 0; while (i < n - 1 && tops[i + 1] <= y + 1) i++;

@@ -394,10 +394,18 @@ body.reading #nav,body.reading .fab{display:none}
 .rd-pages{position:relative;margin:0 auto;transform-origin:0 0}
 .rd-page{position:absolute;left:8px;background:#fff;box-shadow:0 1px 6px rgba(0,0,0,.18)}
 .rd-page canvas{display:block;width:100%;height:100%}
-.rd-ruler{position:absolute;left:8px;z-index:2;background:color-mix(in srgb,var(--acc) 16%,transparent);border-top:2px solid var(--acc);border-bottom:2px solid var(--acc);touch-action:none;cursor:grab;box-shadow:0 0 0 100vmax rgba(0,0,0,.12)}
+.rd-ruler{position:absolute;left:8px;z-index:2;background:color-mix(in srgb,var(--rule,var(--acc)) 18%,transparent);border-top:2px solid var(--rule,var(--acc));border-bottom:2px solid var(--rule,var(--acc));touch-action:none;cursor:grab;box-shadow:0 0 0 100vmax rgba(0,0,0,.14)}
+.reader.nodim .rd-ruler{box-shadow:none}
 .rd-ruler[hidden]{display:none}
-.rd-grip{position:absolute;right:10px;bottom:-14px;width:44px;height:24px;border-radius:12px;background:var(--acc);box-shadow:0 1px 4px rgba(0,0,0,.3);cursor:ns-resize}
-.rd-grip::before{content:"";position:absolute;left:14px;right:14px;top:8px;height:8px;border-top:2px solid var(--acc-ink);border-bottom:2px solid var(--acc-ink);opacity:.6}
+.rd-grip{position:absolute;right:10px;bottom:-14px;width:44px;height:24px;border-radius:12px;background:var(--rule,var(--acc));box-shadow:0 1px 4px rgba(0,0,0,.3);cursor:ns-resize}
+.rd-grip::before{content:"";position:absolute;left:14px;right:14px;top:8px;height:8px;border-top:2px solid #fff;border-bottom:2px solid #fff;opacity:.8}
+/* prévia da régua nos Ajustes */
+.rprev{position:relative;margin:12px 0 4px;padding:10px 14px;background:#fff;color:#333;border:1px solid var(--line);border-radius:12px;overflow:hidden;font:calc(14px*var(--fs,1))/1.7 Nunito,system-ui,sans-serif}
+.rprev p{margin:0;white-space:nowrap}
+.rprev .rd-ruler{left:0;right:0;width:auto;cursor:default}
+.rprev.nodim .rd-ruler{box-shadow:none}
+.chip.rcol{display:inline-flex;align-items:center;gap:6px}
+.chip.rcol i{width:14px;height:14px;border-radius:50%;background:var(--c);flex:none;border:1px solid rgba(0,0,0,.15)}
 .rcount{background:var(--card);border-top:1px solid var(--line);padding:8px 10px calc(8px + env(safe-area-inset-bottom,0px))}
 .rcb{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .rcn{display:grid;line-height:1.15;min-width:0}.rcn small{color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:40vw}
