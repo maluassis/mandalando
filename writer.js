@@ -2,6 +2,7 @@
    Editor com barra de pontos (notação americana, britânica ou brasileira), carreiras numeradas sozinhas,
    marcas de tempo do vídeo que viram links e partes da peça. */
 import { tr } from './i18n.js';
+import * as WR from './wrender.js';
 const NOTATIONS = {
   us: { name: 'US (sc, hdc, dc)', label: 'Rnd', st: ['ch', 'sl st', 'sc', 'hdc', 'dc', 'tr', 'MR', 'inc', 'dec', 'sc2tog', 'dc2tog', 'FLO', 'BLO', 'popcorn', 'puff', 'bobble', 'st', 'sts', 'sk', 'rep', 'turn'] },
   uk: { name: 'UK (dc, htr, tr)', label: 'Rnd', st: ['ch', 'ss', 'dc', 'htr', 'tr', 'dtr', 'MR', 'inc', 'dec', 'dc2tog', 'tr2tog', 'FLO', 'BLO', 'popcorn', 'puff', 'bobble', 'st', 'sts', 'sk', 'rep', 'turn'] },
@@ -9,7 +10,7 @@ const NOTATIONS = {
 };
 const SITU = [['rascunho', 'Rascunho'], ['testando', 'Testando'], ['pronta', 'Pronta']];
 // "Rnd 3:", "Row 12.", "R5:", "C4:", "Carreira 2 -", "Volta 7:" no começo da linha
-const LABEL = /^(\s*)(rnds?|rounds?|rows?|r|c|carreira|volta|v)\s*(\d+)(\s*[-–:.)]\s*)/i;
+const LABEL = WR.LABEL; // m[2] palavra, m[3] número, m[4] fim da faixa (Rnd 7-12)
 // id do vídeo: youtu.be/ID, watch?v=ID, /shorts/ID, /embed/ID, /live/ID
 const ytId = u => { try { const x = new URL(u); if (!/(^|\.)(youtube\.com|youtu\.be)$/i.test(x.hostname)) return ''; const id = /youtu\.be$/i.test(x.hostname) ? x.pathname.slice(1) : x.searchParams.get('v') || x.pathname.match(/^\/(?:shorts|embed|live)\/([\w-]+)/)?.[1] || ''; return /^[\w-]{6,20}$/.test(id) ? id : ''; } catch { return ''; } };
 const fmtT = n => { n = Math.max(0, Math.floor(n)); const h = Math.floor(n / 3600), m = Math.floor(n % 3600 / 60), ss = String(n % 60).padStart(2, '0'); return h ? `${h}:${String(m).padStart(2, '0')}:${ss}` : `${String(m).padStart(2, '0')}:${ss}`; };
@@ -29,26 +30,17 @@ export function createWriter(api) {
   }
 
   // texto escrito → HTML: partes (#), carreiras com o número em destaque, marcas de tempo clicáveis
-  // cur: carreira atual no modo "seguindo a receita" (as de antes ficam marcadas como feitas)
-  function textHtml(r, cur = null) {
+  // aparência escolhida (vale para todas as receitas escritas e para a página exportada)
+  const look = () => ({ style: WR.STYLES.some(x => x[0] === prefs().wstyle) ? prefs().wstyle : 'blocos', scheme: prefs().wscheme === 'vitral' ? 'vitral' : 'app', font: WR.FONTS.some(x => x[0] === prefs().wfont) ? prefs().wfont : 'app' });
+  if (!document.getElementById('wrcss')) { const st = document.createElement('style'); st.id = 'wrcss'; st.textContent = WR.CSS; document.head.append(st); }
+  WR.loadFont(look().font);
+  // fotos guardadas na própria receita, por carreira
+  const purl = new Map();
+  const photoUrl = ph => { let u = purl.get(ph.id); if (!u || u.b !== ph.blob) { u = { b: ph.blob, u: URL.createObjectURL(ph.blob) }; purl.set(ph.id, u); } return u.u; };
+  const photoMap = (r, urlOf = photoUrl) => { const m = {}; for (const ph of r.photos || []) if (ph.blob) (m[ph.key] ??= []).push(urlOf(ph)); return m; };
+  function textHtml(r, cur = null, extra = {}) {
     const link = safeUrl(r.link) || '';
-    const inline = s => esc(s).replace(/(^|[\s[(])(\d{1,2}:\d{2}(?::\d{2})?)(?=$|[\s\]),.;])/g, (m, pre, t) => {
-      const h = timeHref(link, t);
-      return h ? `${pre}<a class="wtime" href="${esc(h)}" data-t="${secs(t)}" target="_blank" rel="noopener">▶ ${t}</a>` : `${pre}<span class="wtime">${t}</span>`;
-    });
-    const inl = s => inline(s).replace(/\{([^{}]*)\}/g, '<em class="wnote">$1</em>');
-    const out = [];
-    let i = 0;
-    for (const l of (r.text || '').split('\n')) {
-      if (!l.trim()) { out.push('<div class="wgap"></div>'); continue; }
-      const h = l.match(/^\s*#{1,3}\s*(.+)$/);
-      if (h) { out.push(`<h3 class="wpart">${inline(h[1])}</h3>`); continue; }
-      const m = l.match(LABEL);
-      if (m && cur != null) { const k = i++; out.push(`<p class="wrow frow${k < cur ? ' done' : k === cur ? ' cur' : ''}" data-act="wgo" data-i="${k}"><b>${k < cur ? '✓ ' : ''}${esc(m[2])} ${m[3]}</b><span>${inl(l.slice(m[0].length))}</span></p>`); }
-      else if (m) out.push(`<p class="wrow"><b>${esc(m[2])} ${m[3]}</b><span>${inl(l.slice(m[0].length))}</span></p>`);
-      else out.push(`<p class="wline">${inl(l)}</p>`);
-    }
-    return `<div class="wtext" translate="no">${out.join('')}</div>`;
+    return WR.render(r, { esc, ...look(), cur, nota: notation(), photos: photoMap(r), timeHref: t => timeHref(link, t), ...extra });
   }
 
   /* ---------- nova receita escrita ---------- */
@@ -65,7 +57,7 @@ export function createWriter(api) {
       <div class="actions end"><button type="button" class="btn ghost" data-close>Cancelar</button><button class="btn primary">Começar a escrever</button></div></form>`,
       async fd => {
         const mine = fd.get('kind') === 'mine', link = mine ? '' : fd.get('link').trim();
-        const r = { id: uid(), title: fd.get('title').trim(), written: true, mine, text: '', category: curCategory(), tags: [],
+        const r = { id: uid(), title: fd.get('title').trim(), written: true, mine, text: '', category: mine ? api.MINE_CAT : curCategory(), tags: [],
           author: mine ? (S.meta.user?.name || '') : fd.get('author').trim(), link, source: mine ? 'Autoral' : isYT(link) ? 'YouTube' : '',
           wstatus: mine ? fd.get('wstatus') : '', note: '', thumb: null, createdAt: Date.now() };
         await save('recipes', r);
@@ -84,7 +76,11 @@ export function createWriter(api) {
         <button type="button" class="wb lab" data-wact="rnd" translate="no">+ ${N.label}</button>
         <button type="button" class="wb lab" data-wact="part">+ Parte</button>
         <button type="button" class="wb lab" data-wact="time" id="wtimeb">${YT.player ? '⏱ Anotar aqui' : '⏱'}</button>
-        ${b('[ ]', 'sym')}${b('( )', 'sym')}${b('{ }', 'sym')}${b('×', 'sym')}${b(',', 'sym')}
+        ${b('[ ]', 'sym')}${b('( )', 'sym')}${b('{ }', 'sym')}${b('* *', 'sym')}${b('×', 'sym')}${b(',', 'sym')}${b('! !', 'sym')}
+        <button type="button" class="wb lab" data-wact="count" title="Contar os pontos desta carreira" aria-label="Contar os pontos desta carreira">Σ</button>
+        <button type="button" class="wb lab" data-wact="color" title="Cor do fio" aria-label="Cor do fio">🎨</button>
+        <label class="wb lab" title="Foto desta carreira" aria-label="Foto desta carreira">📷<input type="file" accept="image/*" id="weditphoto" hidden></label>
+        <button type="button" class="wb lab" data-wact="help" title="Como escrever" aria-label="Como escrever">?</button>
       </div>
       <div class="wrowb wst">${N.st.map(s => b(s)).join('')}${custom().map(s => b(s, 'mine')).join('')}
         <button type="button" class="wb add" data-wact="mystitch" aria-label="Meus pontos" title="Meus pontos">＋</button></div>
@@ -95,13 +91,13 @@ export function createWriter(api) {
     if (!r) return `<section class="band empty"><h2>Receita não encontrada</h2><a class="btn" href="#receitas">Voltar</a></section>`;
     const credit = r.mine ? ['Criação sua', situName(r.wstatus)].filter(Boolean).join(' · ') : [r.author && `por ${r.author}`, r.source].filter(Boolean).join(' · ');
     return `<section class="band wedit">
-      <div class="whead"><a class="chip small" href="#rec-${id}">‹ Pronto</a><div><b translate="no">${esc(r.title || 'Sem título')}</b>${credit ? `<small>${esc(credit)}</small>` : ''}</div>
+      <div class="whead"><div><b translate="no">${esc(r.title || 'Sem título')}</b>${credit ? `<small>${esc(credit)}</small>` : ''}</div>
         ${ytId(r.link) ? `<button type="button" class="chip small" data-act="wvideo" aria-pressed="false">▶ Vídeo</button>` : ''}
         <select id="wnot" aria-label="Notação dos pontos">${Object.entries(NOTATIONS).map(([k, v]) => `<option value="${k}" ${k === notation() ? 'selected' : ''}>${v.name}</option>`).join('')}</select></div>
       <div id="ytbox" hidden></div>
       <div id="wbarbox">${bar()}</div>
       <textarea id="wtext" spellcheck="false" autocapitalize="off" placeholder="O primeiro botão da barra começa a carreira 1. Ao pular de linha, o número da próxima aparece sozinho.">${esc(r.text || '')}</textarea>
-      <p class="hint" id="wsaved">Salva sozinho enquanto você escreve.</p>
+      <div class="wfoot"><p class="hint" id="wsaved">Salva sozinho enquanto você escreve.</p><a class="btn primary small" href="#rec-${id}" id="wdone">✓ Salvar e terminar</a></div>
     </section>`;
   }
 
@@ -139,9 +135,10 @@ export function createWriter(api) {
   // ponto com espaços certos: separa da palavra anterior e deixa um espaço depois
   function insertStitch(ta, s) {
     const before = ta.value.slice(0, ta.selectionStart), after = ta.value.slice(ta.selectionEnd);
-    if (s === '[ ]' || s === '( )' || s === '{ }') {
+    if (s === '[ ]' || s === '( )' || s === '{ }' || s === '* *' || s === '! !') {
       const sel = ta.value.slice(ta.selectionStart, ta.selectionEnd);
-      return insert(ta, s[0] + sel + s[2], 1 + sel.length, 1 + sel.length);
+      const pre0 = /[A-Za-zÀ-ú0-9)\]}*]$/.test(before) && s !== '! !' ? (s === '* *' || s === '[ ]' || s === '( )' ? ', ' : ' ') : '';
+      return insert(ta, pre0 + s[0] + sel + s[2], pre0.length + 1 + sel.length, pre0.length + 1 + sel.length);
     }
     // cada ponto entra com ", " depois (sc, dc, …); vírgula que sobraria antes de ×, ) ou ] sai
     if (s === ',') { if (/, ?$/.test(before)) return; if (/ $/.test(before)) ta.setSelectionRange(ta.selectionStart - 1, ta.selectionEnd); return insert(ta, ', '); }
@@ -158,7 +155,7 @@ export function createWriter(api) {
     for (let k = lines.length - 1; k >= 0; k--) {
       if (/^\s*#/.test(lines[k])) break; // parte nova: recomeça do 1
       const m = lines[k].match(LABEL);
-      if (m) return `${m[2]} ${+m[3] + 1}: `;
+      if (m) return `${m[2]} ${+(m[4] || m[3]) + 1}: `;
     }
     return `${NOTATIONS[notation()].label} 1: `;
   }
@@ -173,7 +170,7 @@ export function createWriter(api) {
       // carreira vazia + Enter: para de numerar (como numa lista)
       ta.setRangeText('', ls, a, 'end'); ta.dispatchEvent(new Event('input', { bubbles: true })); return true;
     }
-    insert(ta, '\n' + `${m[1]}${m[2]} ${+m[3] + 1}: `);
+    insert(ta, '\n' + `${m[1]}${m[2]} ${+(m[4] || m[3]) + 1}: `);
     return true;
   }
 
@@ -232,10 +229,194 @@ export function createWriter(api) {
       else if (act === 'time' && YT.player?.getCurrentTime) { insert(ta, `[${fmtT(YT.player.getCurrentTime())}] `); toast('Minuto anotado'); }
       else if (act === 'time') { insert(ta, '[00:00] ', 1, 6); tmode = { at: ta.selectionStart }; }
       else if (act === 'mystitch') return myStitches();
+      else if (act === 'count') return countLine(ta);
+      else if (act === 'color') return colorDlg(ta);
+      else if (act === 'help') return help();
       ta.focus();
     });
+    const eph = $('#weditphoto');
+    if (eph) eph.onchange = async e => { const f = e.target.files[0]; e.target.value = ''; if (!f) return; const st = stepAt(ta); await addPhoto(id, st, f); toast(st ? `Foto salva na receita (${st.label})` : 'Foto salva na receita'); };
     $('#wnot').onchange = async e => { await setPref('notation', e.target.value); box.innerHTML = bar(); };
     if (!ta.value) setTimeout(() => ta.focus(), 50);
+  }
+
+  // carreira onde está o cursor (para foto e contagem)
+  function stepAt(ta) {
+    const before = ta.value.slice(0, ta.selectionStart).split('\n');
+    let part = '';
+    for (const l of ta.value.slice(0, ta.selectionStart).split('\n')) { const p = l.match(/^\s*#{1,3}\s*(.+)$/); if (p) part = p[1].replace(/\s*\((?:×|x)\s*\d+\)\s*$/i, ''); }
+    for (let k = before.length - 1; k >= 0; k--) { if (/^\s*#/.test(before[k])) break; const m = before[k].match(LABEL); if (m) return { label: `${m[2]} ${m[3]}`, key: WR.photoKey(part, +m[3]), line: k }; if (!before[k].trim()) break; }
+    return null;
+  }
+  async function addPhoto(rid, st, file) {
+    const r = recipe(rid); if (!r) return;
+    const blob = await shrink(file, 1400);
+    await save('recipes', { ...r, photos: [...(r.photos || []), { id: uid(), key: st?.key || '', label: st?.label || '', blob, createdAt: Date.now() }] });
+  }
+  // Σ: escreve a contagem "(18)" no fim da carreira do cursor
+  function countLine(ta) {
+    const v = ta.value, a = ta.selectionStart, lines = v.split('\n');
+    let k = v.slice(0, a).split('\n').length - 1;
+    while (k > 0 && !LABEL.test(lines[k]) && lines[k].trim() && !/^\s*#/.test(lines[k])) k--;
+    if (!LABEL.test(lines[k] || '')) return toast('Ponha o cursor numa carreira');
+    let end = k; while (end + 1 < lines.length && lines[end + 1].trim() && !LABEL.test(lines[end + 1]) && !/^\s*(#|🎨)/.test(lines[end + 1])) end++;
+    // pontos da carreira anterior (escritos ou contados), dentro da mesma parte
+    const items = WR.parse(lines.slice(0, k).join('\n'));
+    let prev = 0; for (const it of items) { if (it.t === 'part') prev = 0; if (it.t === 'round') prev = it.countN ?? WR.autoCount(it._all, prev, notation()) ?? 0; }
+    const body = lines.slice(k, end + 1).join(' ').replace(LABEL, '').replace(/\s*\(\s*\d+[^()]*\)\s*\.?\s*$/, '');
+    const n = WR.autoCount(body, prev, notation());
+    if (!n) return toast('Não consegui contar esta carreira. Escreva a contagem entre parênteses, ex.: (18)');
+    lines[end] = lines[end].replace(/\s*\(\s*\d+[^()]*\)\s*\.?\s*$/, '').replace(/[,\s]+$/, '') + ` (${n})`;
+    ta.value = lines.join('\n');
+    const pos = lines.slice(0, end + 1).join('\n').length; ta.setSelectionRange(pos, pos);
+    ta.dispatchEvent(new Event('input', { bubbles: true })); showCaret(ta); ta.focus();
+    toast(`${n} pontos`);
+  }
+  function colorDlg(ta) {
+    const at = ta.selectionStart;
+    openDlg(`<form class="dform"><h2>Cor do fio</h2><p class="hint">A cor marca as próximas carreiras, até a próxima troca.</p>
+      <label class="f">Nome da cor<input name="n" required translate="no" placeholder="Ex.: Amarelo ou Wolvega 1099"></label>
+      <label class="f">Cor<input type="color" name="c" value="#f2c14e"></label>
+      <div class="actions end"><button type="button" class="btn ghost" data-close>Cancelar</button><button class="btn primary">Pôr cor</button></div></form>`,
+      fd => {
+        const n = fd.get('n').trim(); if (!n) return false;
+        ta.focus(); ta.setSelectionRange(at, at);
+        const v = ta.value, startLine = !v.slice(0, at) || v[at - 1] === '\n';
+        insert(ta, (startLine ? '' : '\n') + `🎨 ${n} (${fd.get('c')})\n`);
+      });
+    const f = $('#dlg form'); f.n.addEventListener('input', () => { const h = WR.guessHex(f.n.value); if (h) f.c.value = h; });
+  }
+  function help() {
+    openDlg(`<div class="dform whelp"><h2>Como escrever</h2>
+      <table><tr><td translate="no"><b>Rnd 1:</b></td><td>começa uma carreira (o botão da barra numera sozinho)</td></tr>
+      <tr><td translate="no"><b>Rnd 7-12:</b></td><td>várias carreiras iguais; no modo seguir, conta uma por uma</td></tr>
+      <tr><td translate="no"><b>### Braço (x2)</b></td><td>parte da peça; “(x2)” mostra “fazer 2”</td></tr>
+      <tr><td translate="no"><b>{ … }</b></td><td>dica ou comentário, em itálico</td></tr>
+      <tr><td translate="no"><b>* … *</b></td><td>trecho que se repete, em destaque</td></tr>
+      <tr><td translate="no"><b>! … !</b></td><td>aviso importante, em negrito</td></tr>
+      <tr><td translate="no"><b>[R2]</b></td><td>cita outra carreira; tocar leva até ela</td></tr>
+      <tr><td translate="no"><b>(18)</b></td><td>contagem no fim da carreira; Σ conta sozinho quando a carreira é simples</td></tr>
+      <tr><td translate="no"><b>🎨</b></td><td>cor do fio a partir daqui</td></tr>
+      <tr><td translate="no"><b>[03:25]</b></td><td>minuto do vídeo</td></tr>
+      <tr><td translate="no"><b>📷</b></td><td>foto da carreira onde está o cursor, guardada na receita</td></tr></table>
+      <p class="hint">Sem contagem escrita, o app mostra a dele com “≈” quando a carreira é simples (confira em receitas mais elaboradas).</p>
+      <div class="actions end"><button type="button" class="btn primary" data-close>Entendi</button></div></div>`);
+  }
+
+  /* ---------- aparência ---------- */
+  function lookDlg() {
+    for (const [k] of WR.FONTS) WR.loadFont(k);
+    const L = look(), chip = (g, k, n, st = '') => `<button type="button" class="chip small" data-g="${g}" data-v="${k}" aria-pressed="${L[g] === k}"${st}>${n}</button>`;
+    const fam = { manuscrita: '"Patrick Hand"', arredondada: 'Comfortaa', legivel: '"Atkinson Hyperlegible"', classica: 'Lora', maquina: 'ui-monospace,monospace', app: 'inherit' };
+    openDlg(`<div class="dform wlook"><h2>Aparência das receitas escritas</h2>
+      <h3>Estilo</h3><div class="chips">${WR.STYLES.map(([k, n]) => chip('style', k, n)).join('')}</div>
+      <p class="hint">Blocos: cada carreira num cartão, com o número em círculo. Tabela: contagem numa coluna à direita. Lista: enxuta, uma carreira por linha (boa para amigurumi).</p>
+      <h3>Cores</h3><div class="chips">${WR.SCHEMES.map(([k, n]) => chip('scheme', k, n)).join('')}</div>
+      <p class="hint">Vitral: cada tipo de informação com uma cor (dicas em roxo, repetições em laranja, avisos em rosa, carreiras citadas em azul).</p>
+      <h3>Letra</h3><div class="chips">${WR.FONTS.map(([k, n]) => chip('font', k, n, ` style="font-family:${fam[k]}"`)).join('')}</div>
+      <div class="wlprev" id="wlprev"></div>
+      <div class="actions end"><button type="button" class="btn primary" data-close>Pronto</button></div></div>`);
+    const box = $('.wlook'), prev = () => { $('#wlprev').innerHTML = WR.render({ text: '🎨 Amarelo (#f2c14e)\nRnd 1: MR, 6 sc\nRnd 2: inc ×6 {marque o 1º ponto}\nRnd 3: *sc, inc* ×6\nRnd 4: !não feche!, sc in each st around (24)' }, { esc, ...look(), nota: 'us', glossary: false }); };
+    prev();
+    box.addEventListener('click', async e => {
+      const b = e.target.closest('[data-g]'); if (!b) return;
+      const key = { style: 'wstyle', scheme: 'wscheme', font: 'wfont' }[b.dataset.g];
+      await setPref(key, b.dataset.v); WR.loadFont(look().font);
+      for (const x of box.querySelectorAll(`[data-g=${b.dataset.g}]`)) x.setAttribute('aria-pressed', x === b);
+      prev();
+    });
+    document.getElementById('dlg').addEventListener('close', () => render(), { once: true });
+  }
+
+  /* ---------- exportar (página ou PDF, com ou sem fotos) ---------- */
+  function exportDlg(rid) {
+    const r = recipe(rid); if (!r) return;
+    const hasPh = (r.photos || []).some(p => p.blob), hasT = (r.tests || []).length;
+    openDlg(`<form class="dform"><h2>Exportar receita</h2>
+      <fieldset class="wkind"><legend>Formato</legend>
+        <label><input type="radio" name="fmt" value="pdf" checked><span>PDF</span></label>
+        <label><input type="radio" name="fmt" value="html"><span>Página (para compartilhar)</span></label></fieldset>
+      <label class="ck"><input type="checkbox" name="ph" ${hasPh ? 'checked' : 'disabled'}> <span>Fotos das carreiras</span>${hasPh ? '' : ' <span>(nenhuma ainda)</span>'}</label>
+      <label class="ck"><input type="checkbox" name="gl" checked> Pontos desta receita</label>
+      <label class="ck"><input type="checkbox" name="nt" ${r.note ? 'checked' : 'disabled'}> Notas</label>
+      <label class="ck"><input type="checkbox" name="ts" ${hasT ? '' : 'disabled'}> Diário de testes</label>
+      <p class="hint">Sai no estilo, nas cores e na letra escolhidos em Aparência.</p>${r.mine ? '' : '<p class="hint">Como a receita é de outra pessoa, o crédito e o link vão junto.</p>'}
+      <div class="actions end"><button type="button" class="btn ghost" data-close>Cancelar</button><button class="btn primary">Exportar</button></div></form>`,
+      async fd => {
+        const o = { ph: !!fd.get('ph'), gl: !!fd.get('gl'), nt: !!fd.get('nt'), ts: !!fd.get('ts') };
+        if (fd.get('fmt') === 'pdf') await openExport(rid, o); else await shareExport(rid, o);
+      });
+  }
+  const b2d = b => new Promise(ok => { const f = new FileReader(); f.onload = () => ok(f.result); f.readAsDataURL(b); });
+  async function buildExport(rid, o) {
+    const r = recipe(rid), L = look(), T = tr;
+    const cs = getComputedStyle(document.body), v = k => cs.getPropertyValue(k).trim();
+    const vars = ['--bg', '--card', '--ink', '--muted', '--line', '--acc', '--acc-ink', '--link'].map(k => `${k}:${v(k)}`).join(';');
+    const urls = {};
+    if (o.ph) for (const ph of r.photos || []) if (ph.blob) urls[ph.id] = await b2d(await shrink(ph.blob, 900));
+    const body = WR.render(r, { esc, ...L, nota: notation(), glossary: o.gl, photos: o.ph ? photoMap(r, ph => urls[ph.id]) : {}, timeHref: t => timeHref(safeUrl(r.link) || '', t) });
+    const font = await WR.fontCss(L.font);
+    const link = safeUrl(r.link);
+    const credit = r.mine ? `${T('Criação de')} ${esc(r.author || S.meta.user?.name || '')}` : [r.author && `${T('Receita de')} ${esc(r.author)}`, r.source && esc(r.source), link && `<a href="${esc(link)}">${esc(link)}</a>`].filter(Boolean).join(' · ');
+    let tests = '';
+    if (o.ts && r.tests?.length) {
+      const rows = [];
+      for (const t of [...r.tests].sort((a, b) => a.createdAt - b.createdAt)) rows.push(`<div class="ts">${t.photo && o.ph ? `<img src="${await b2d(await shrink(t.photo, 600))}" alt="">` : ''}<div><small>${esc(t.date || '')}${t.label ? ` · ${esc(t.label)}` : ''}</small>${t.text ? `<p>${esc(t.text)}</p>` : ''}</div></div>`);
+      tests = `<h2>${esc(T('Diário de testes'))}</h2>${rows.join('')}`;
+    }
+    return `<!doctype html><html lang="${document.documentElement.lang || 'pt'}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>${esc(r.title || 'Receita')}</title><style>${font}
+:root{${vars};color-scheme:light}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Nunito,system-ui,sans-serif}
+main{max-width:760px;margin:0 auto;padding:28px 20px 60px}
+h1{font-size:28px;margin:0 0 4px}.cr{color:var(--muted);margin:0 0 16px}.cr a{color:var(--link)}
+.nt{background:var(--card);border-radius:14px;padding:10px 14px;margin:0 0 14px;white-space:pre-wrap}
+h2{font-size:19px;margin:22px 0 8px}.ts{display:flex;gap:10px;padding:8px 0;border-top:1px solid var(--line)}.ts img{width:90px;height:90px;object-fit:cover;border-radius:10px}.ts p{margin:2px 0 0}.ts small{color:var(--muted)}
+.made{color:var(--muted);font-size:13px;text-align:center;margin-top:30px}
+.pdf{position:fixed;right:16px;bottom:16px;border:0;border-radius:999px;padding:12px 18px;font:700 15px system-ui;background:var(--ink);color:var(--bg);box-shadow:0 4px 14px rgb(0 0 0/.25);cursor:pointer}
+${WR.CSS}
+.wr .wph{width:110px;height:110px;cursor:default}
+@media print{.pdf{display:none}body{background:#fff}.rd,.wgl,.wpart{break-inside:avoid;-webkit-print-color-adjust:exact;print-color-adjust:exact}@page{margin:14mm}}
+</style></head><body><main>
+<h1>${esc(r.title || 'Receita')}</h1>${credit ? `<p class="cr">${credit}</p>` : ''}
+${o.nt && r.note ? `<div class="nt">${esc(r.note)}</div>` : ''}
+${body}
+${tests}
+<p class="made">${r.mine ? '' : esc(T('Anotações pessoais. Para compartilhar, indique a receita original.')) + '<br>'}${esc(T('Feito com Mandalando'))}</p>
+</main>
+<button class="pdf" onclick="print()">${esc(T('Salvar como PDF'))}</button>
+<script>if(location.hash==='#pdf')addEventListener('load',()=>setTimeout(print,500))</script>
+</body></html>`;
+  }
+  const fname = r => `${(r.title || 'receita').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^\w]+/g, '-').replace(/^-|-$/g, '').toLowerCase() || 'receita'}.html`;
+  async function openExport(rid, o) {
+    const w = window.open('', '_blank');
+    toast('Montando a receita…');
+    const html = await buildExport(rid, o), url = URL.createObjectURL(new Blob([html], { type: 'text/html' })) + '#pdf';
+    if (w) w.location.href = url; else location.href = url;
+    toast('No menu da impressão, escolha “Salvar como PDF”.');
+  }
+  async function shareExport(rid, o) {
+    toast('Montando a receita…');
+    const r = recipe(rid), html = await buildExport(rid, o), file = new File([html], fname(r), { type: 'text/html' });
+    if (navigator.canShare?.({ files: [file] })) { try { await navigator.share({ files: [file], title: r.title || '' }); return; } catch (e) { if (e.name === 'AbortError') return; } }
+    const a = document.createElement('a'); a.href = URL.createObjectURL(file); a.download = file.name; document.body.append(a); a.click(); a.remove();
+    toast('Receita salva nos downloads');
+  }
+  // tocar em [R2] leva até a carreira citada; tocar numa foto abre grande; tocar no texto da página da receita abre o editor
+  document.addEventListener('click', e => {
+    const card = e.target.closest('.wcard[data-id]');
+    if (card && e.target.closest('.wr') && !e.target.closest('a,button,.wph,.wref')) { go(`#escrever-${card.dataset.id}`); return; }
+    const ref = e.target.closest('.wr .wref');
+    if (ref) { e.preventDefault(); e.stopPropagation(); const me = ref.closest('.rd'); const all = [...document.querySelectorAll('.wr .rd[data-r="' + ref.dataset.r + '"]')]; const t = all.filter(x => me && (x.compareDocumentPosition(me) & Node.DOCUMENT_POSITION_FOLLOWING)).pop() || all[0]; if (t) { t.scrollIntoView({ behavior: 'smooth', block: 'center' }); t.classList.add('flash'); setTimeout(() => t.classList.remove('flash'), 1200); } return; }
+    const im = e.target.closest('.wr .wph');
+    if (im) { e.preventDefault(); e.stopPropagation(); openDlg(`<div class="dform"><img src="${im.src}" alt="" style="width:100%;border-radius:12px"><div class="actions end"><button type="button" class="btn primary" data-close>Fechar</button></div></div>`); }
+  }, true);
+
+  function photosCard(r) {
+    const list = (r.photos || []).filter(p => p.blob);
+    if (!list.length) return '';
+    return `<div class="card wphotos"><h2>Fotos da receita</h2><p class="hint">Aparecem ao lado da carreira e podem sair no PDF.</p><div class="wpgrid">${list.map(p => `<figure><img class="wph1" src="${photoUrl(p)}" alt=""><figcaption translate="no">${esc(p.label || '—')}</figcaption><button class="icon-btn" data-act="wphdel" data-id="${r.id}" data-p="${p.id}" aria-label="Tirar foto">×</button></figure>`).join('')}</div></div>`;
   }
 
   function myStitches() {
@@ -251,7 +432,7 @@ export function createWriter(api) {
   }
 
   // campos da receita escrita no formulário de Editar
-  const formFields = r => `<div class="f"><label class="ck"><input type="checkbox" name="mine" ${r.mine ? 'checked' : ''}> Criação minha</label></div>
+  const formFields = r => `<p><a class="btn small" href="#escrever-${r.id}" data-close>✎ Editar o texto da receita</a></p><div class="f"><label class="ck"><input type="checkbox" name="mine" ${r.mine ? 'checked' : ''}> Criação minha</label></div>
     <label class="f">Situação<select name="wstatus"><option value="">—</option>${SITU.map(([v, n]) => `<option value="${v}" ${v === r.wstatus ? 'selected' : ''}>${n}</option>`).join('')}</select></label>`;
   const readForm = fd => ({ mine: !!fd.get('mine'), wstatus: fd.get('wstatus') || '' });
 
@@ -298,7 +479,8 @@ export function createWriter(api) {
   /* ---------- seguindo a receita ---------- */
   // carreira atual: com projeto, é a do contador; sem projeto, fica guardada no aparelho
   let lastId = '', follow = null;
-  const rowsOf = r => (r.text || '').split('\n').filter(l => !/^\s*#/.test(l) && LABEL.test(l)).map(l => { const m = l.match(LABEL); return `${m[2]} ${m[3]}`; });
+  const stepsOf = r => WR.steps(r.text);
+  const rowsOf = r => stepsOf(r).map(x => x.label);
   const posOf = (r, p) => p ? counters(p).rows : (S.meta.wfollow?.[r.id] || 0);
   function followView(rid, pid) {
     const r = recipe(rid);
@@ -310,6 +492,8 @@ export function createWriter(api) {
     return `<section class="band wfollow" style="--wfs:${prefs().wfs || 1}">
       <div class="whead"><a class="chip small" href="#rec-${rid}" aria-label="Fechar">‹</a><div><b translate="no">${esc(r.title || 'Sem título')}</b><small>${esc(r.mine ? 'Criação sua' : r.author ? `por ${r.author}` : '')}</small></div>
         ${ytId(r.link) ? `<button type="button" class="chip small" data-act="wvideo" aria-pressed="false">▶ Vídeo</button>` : ''}
+        <a class="chip small icon" href="#escrever-${rid}" aria-label="Editar o texto" title="Editar o texto">✎</a>
+        <button type="button" class="chip small icon" data-act="wlook" aria-label="Aparência" title="Aparência">Aa</button>
         <button type="button" class="chip small icon" data-act="wfs" data-d="-1" aria-label="Letra menor">A−</button><button type="button" class="chip small icon" data-act="wfs" data-d="1" aria-label="Letra maior">A+</button></div>
       <div id="ytbox" hidden></div>
       ${n ? '' : '<p class="hint">Esta receita ainda não tem carreiras numeradas. Use “+ Rnd” no editor para que o app acompanhe onde você está.</p>'}
@@ -346,9 +530,12 @@ export function createWriter(api) {
     else { const m = { ...(S.meta.wfollow || {}), [r.id]: v }; delete m.id; await setMeta('wfollow', m); }
     // atualiza só a lista e a barra: o vídeo aberto continua tocando
     for (const el of $$('.frow')) {
-      const k = +el.dataset.i, b = el.querySelector('b');
-      el.classList.toggle('done', k < v); el.classList.toggle('cur', k === v);
-      b.textContent = (k < v ? '✓ ' : '') + b.textContent.replace(/^✓ /, '');
+      const k = +el.dataset.i, nn = +el.dataset.n || 1, done = k + nn <= v, on = !done && v >= k;
+      el.classList.toggle('done', done); el.classList.toggle('cur', on);
+      const num = el.querySelector('.rnum'), lab = el.querySelector('.rlab'), pr = el.querySelector('.fprog');
+      const range = lab.textContent.replace(/\s*\d+\/\d+$/, '').trim().split(' ').pop();
+      num.textContent = done ? '✓' : range;
+      pr.textContent = on && nn > 1 ? `${v - k + 1}/${nn}` : '';
     }
     const now = $('#wfnow'); if (now) now.innerHTML = n ? v >= n ? esc(tr('✓ Tudo feito')) : `<b translate="no">${esc(rows[v])}</b> · ${v + 1}/${n}` : '';
     $('.frow.cur')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
@@ -357,15 +544,12 @@ export function createWriter(api) {
   const curPos = () => { const r = recipe(follow?.rid); return r ? posOf(r, readerProject(r.id, follow.pid)) : 0; };
   async function stepPhoto(file) {
     const r = recipe(follow?.rid); if (!r) return;
-    const p = readerProject(r.id, follow.pid), rows = rowsOf(r), label = rows[Math.min(curPos(), rows.length - 1)] || '';
-    const blob = await shrink(file, 1600);
-    if (p) {
-      await save('photos', { id: uid(), projectId: p.id, blob, date: today(), caption: [r.title, label].filter(Boolean).join(' · '), final: false, createdAt: Date.now() });
-      toast(label ? `Foto salva no projeto (${label})` : 'Foto salva no projeto');
-    } else {
-      await addTest(r.id, { label, text: '', photo: blob });
-      toast('Foto salva no diário da receita');
-    }
+    const p = readerProject(r.id, follow.pid), st = stepsOf(r)[Math.min(curPos(), stepsOf(r).length - 1)], label = st?.label || '';
+    // a foto fica na própria receita (sai junto no PDF) e, com projeto, também nas fotos do projeto
+    await addPhoto(r.id, st ? { label, key: WR.photoKey(st.part, st.a) } : null, file);
+    if (p) await save('photos', { id: uid(), projectId: p.id, blob: await shrink(file, 1600), date: today(), caption: [r.title, label].filter(Boolean).join(' · '), final: false, createdAt: Date.now() });
+    toast(label ? `Foto salva na receita (${label})` : 'Foto salva na receita');
+    render();
   }
 
   /* ---------- diário de testes (receitas escritas) ---------- */
@@ -400,11 +584,14 @@ export function createWriter(api) {
   }
 
   return {
-    followView, followMount, leave, testsCard, rowsOf, ytId,
+    followView, followMount, leave, testsCard, photosCard, rowsOf, ytId,
     create, view, mount, flush, textHtml, formFields, readForm, situName,
     hasText: r => !!(r?.text || '').trim(),
     acts: {
       wnew: () => create(),
+      wlook: () => lookDlg(),
+      wexport: el => exportDlg(el.dataset.id),
+      wphdel: async el => { if (!await ask('Tirar esta foto da receita?', 'Tirar')) return; const r = recipe(el.dataset.id); await save('recipes', { ...r, photos: (r.photos || []).filter(p => p.id !== el.dataset.p) }); render(); },
       wvideo: el => toggleVideo(el),
       wstep: el => { if (prefs().vibrate) navigator.vibrate?.(12); navigator.vibrate?.(+el.dataset.d > 0 ? 18 : [8, 40, 8]); setPos(curPos() + +el.dataset.d); },
       wgo: (el, e) => { const a = e?.target?.closest?.('a'); if (a) { window.open(a.href, '_blank', 'noopener'); return; } setPos(+el.dataset.i); },

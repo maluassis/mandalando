@@ -1,0 +1,271 @@
+/* Apresentação da receita escrita.
+   Lê o texto (carreiras, partes, cores do fio, dicas, repetições, contagem) e desenha em três estilos:
+   blocos (inspirado nas receitas de mandala em blocos), tabela (contagem numa coluna) e lista (enxuta, boa para amigurumi).
+   Também conta os pontos sozinho quando a carreira é simples e monta a página para exportar (HTML ou PDF). */
+import { tr } from './i18n.js';
+
+// "Rnd 3:", "Row 12.", "R5:", "C4:", "Carreira 2 -", "Volta 7:", e faixas "Rnd 7-12:"
+export const LABEL = /^(\s*)(rnds?|rounds?|rows?|r|c|carreira|volta|v)\s*(\d+)(?:\s*[-–]\s*(\d+)(?=\s*[-–:.)]))?(\s*[-–:.)]\s*)/i;
+const COLOR_LINE = /^\s*🎨\s*(.*?)\s*(?:\((#[0-9a-f]{3,8})\))?\s*$/i;
+const PART = /^\s*#{1,3}\s*(.+)$/;
+const norm = s => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+
+/* ---------- pontos: significado e quanto valem na contagem ---------- */
+// w: pontos que o ponto deixa na carreira (0 = não conta, como correntes e pbx)
+const G = {
+  us: [['ch', 'corrente', 0], ['sl st', 'ponto baixíssimo', 0], ['slst', 'ponto baixíssimo', 0], ['sc', 'ponto baixo', 1], ['hdc', 'meio ponto alto', 1], ['dc', 'ponto alto', 1], ['tr', 'ponto alto duplo', 1], ['dtr', 'ponto alto triplo', 1],
+    ['MR', 'anel mágico', 0], ['inc', 'aumento', 2], ['dec', 'diminuição', 1], ['invdec', 'diminuição invisível', 1], ['sc2tog', '2 pontos baixos juntos', 1], ['sc3tog', '3 pontos baixos juntos', 1], ['hdc2tog', '2 meios pontos altos juntos', 1], ['dc2tog', '2 pontos altos juntos', 1], ['dc3tog', '3 pontos altos juntos', 1],
+    ['FLO', 'só na alça da frente', null], ['BLO', 'só na alça de trás', null], ['fpsc', 'ponto baixo em relevo pela frente', 1], ['bpsc', 'ponto baixo em relevo por trás', 1], ['fphdc', 'meio ponto alto em relevo pela frente', 1], ['bphdc', 'meio ponto alto em relevo por trás', 1],
+    ['fpdc', 'ponto alto em relevo pela frente', 1], ['bpdc', 'ponto alto em relevo por trás', 1], ['fptr', 'ponto alto duplo em relevo pela frente', 1], ['bptr', 'ponto alto duplo em relevo por trás', 1],
+    ['popcorn', 'ponto pipoca', 1], ['pc', 'ponto pipoca', 1], ['puff', 'ponto puff', 1], ['bobble', 'ponto bolha', 1], ['cl', 'ponto cluster (grupo)', 1], ['cluster', 'ponto cluster (grupo)', 1], ['picot', 'picô', 0], ['v-st', 'ponto V', 2], ['csdc', 'ponto alto inicial sem correntes', 1],
+    ['st', 'ponto', null], ['sts', 'pontos', null], ['sk', 'pular', null], ['sp', 'espaço', null], ['rep', 'repetir', null], ['RS', 'lado direito', null], ['WS', 'avesso', null], ['FO', 'arrematar', null]],
+  uk: [['ch', 'corrente', 0], ['ss', 'ponto baixíssimo', 0], ['sl st', 'ponto baixíssimo', 0], ['dc', 'ponto baixo', 1], ['htr', 'meio ponto alto', 1], ['tr', 'ponto alto', 1], ['dtr', 'ponto alto duplo', 1], ['trtr', 'ponto alto triplo', 1],
+    ['MR', 'anel mágico', 0], ['inc', 'aumento', 2], ['dec', 'diminuição', 1], ['dc2tog', '2 pontos baixos juntos', 1], ['htr2tog', '2 meios pontos altos juntos', 1], ['tr2tog', '2 pontos altos juntos', 1], ['tr3tog', '3 pontos altos juntos', 1],
+    ['FLO', 'só na alça da frente', null], ['BLO', 'só na alça de trás', null], ['fpdc', 'ponto baixo em relevo pela frente', 1], ['bpdc', 'ponto baixo em relevo por trás', 1], ['fptr', 'ponto alto em relevo pela frente', 1], ['bptr', 'ponto alto em relevo por trás', 1],
+    ['popcorn', 'ponto pipoca', 1], ['pc', 'ponto pipoca', 1], ['puff', 'ponto puff', 1], ['bobble', 'ponto bolha', 1], ['cl', 'ponto cluster (grupo)', 1], ['picot', 'picô', 0],
+    ['st', 'ponto', null], ['sts', 'pontos', null], ['sk', 'pular', null], ['sp', 'espaço', null], ['rep', 'repetir', null], ['RS', 'lado direito', null], ['WS', 'avesso', null], ['FO', 'arrematar', null]],
+  pt: [['corr', 'corrente', 0], ['pbx', 'ponto baixíssimo', 0], ['pb', 'ponto baixo', 1], ['mpa', 'meio ponto alto', 1], ['pa', 'ponto alto', 1], ['pad', 'ponto alto duplo', 1], ['pat', 'ponto alto triplo', 1],
+    ['am', 'anel mágico', 0], ['anel mágico', 'anel mágico', 0], ['aum', 'aumento', 2], ['dim', 'diminuição', 1], ['pipoca', 'ponto pipoca', 1], ['puff', 'ponto puff', 1], ['picô', 'picô', 0],
+    ['pt', 'ponto', null], ['pts', 'pontos', null], ['rep', 'repetir', null]],
+};
+const WEIGHT = { us: new Map(), uk: new Map(), pt: new Map() };
+for (const k of Object.keys(G)) for (const [a, , w] of G[k]) if (w != null) WEIGHT[k].set(a.toLowerCase(), w);
+// palavras de ligação que não atrapalham a contagem
+const GLUE = new Set(('in into the a an of next same st sts stitch stitches each every around all join with to first 1st top ring and times time more repeat rep from on ' +
+  'turn back front loop loops only space sp chain beginning starting standing last over total ' +
+  'em no na nos nas o a os as de do da dos das ao cada ponto pontos pt pts seguinte próximo proximo anel mágico magico vezes vez repetir até ate redor volta toda todo todos todas e com fechar fechando ' +
+  'começar comecar inicial alça alca frente trás tras').split(/\s+/));
+
+const WS = /(\d+)\s*(?:x|×|times|vezes|veces)\b|(?:x|×)\s*(\d+)/i;
+
+/* ---------- contagem automática ---------- */
+// devolve o número de pontos ou null quando a carreira tem algo que o app não sabe contar
+export function autoCount(text, prev, nota) {
+  const W = WEIGHT[nota] || WEIGHT.us;
+  const s = ' ' + text.replace(/\{[^{}]*\}/g, ' ').replace(/\[\s*R\s*\d+\s*\]/gi, ' ').replace(/\[\d{1,2}:\d{2}(?::\d{2})?\]/g, ' ').replace(/!([^!]*)!/g, ' ')
+    .replace(/\bsl[\s-]st\b/gi, 'slst').replace(/\banel\s+m[aá]gico\b/gi, 'am').replace(/\b(ch|corr)-(\d+)/gi, '$1 $2')
+    .replace(/repeat from \* to \*\s*(\d+)\s*more times?/gi, (m, n) => ` ×${+n + 1} `).replace(/repeat from \* to \*\s*(\d+)\s*times?/gi, ' ×$1 ')
+    .replace(/(\d+)\s*(?:times|vezes|veces)\b/gi, '×$1').replace(/(^|[\s)\]*])x\s*(\d+)/gi, '$1×$2') + ' ';
+  const around = /\b(around|each|every|cada|todos|todas|redor)\b/i.test(s);
+  const toks = s.match(/×\s*\d+|\d+|[()[\]*,;]|[a-zà-ú][\w-]*/gi) || [];
+  let i = 0, unknown = false, anyMult = false, anyNum = false;
+  function seq(close) {
+    const items = [];
+    while (i < toks.length) {
+      const t = toks[i];
+      if (close && t === close) { i++; break; }
+      if (t === ')' || t === ']' || t === ',' || t === ';') { i++; continue; }
+      if (t === '(' || t === '[') { i++; items.push({ v: seq(t === '(' ? ')' : ']') }); continue; }
+      if (t === '*') { i++; items.push({ v: seq('*') }); continue; }
+      if (/^×/.test(t)) { const n = +t.replace(/\D/g, ''); i++; const last = items[items.length - 1]; if (last) { last.v *= n; anyMult = true; } continue; }
+      if (/^\d+$/.test(t)) {
+        const n = +t, nx = toks[i + 1]?.toLowerCase();
+        if (nx && W.has(nx)) { const w = W.get(nx); items.push({ v: n * w, st: true, n: true, w }); if (w) anyNum = true; i += 2; continue; }
+        const last = items[items.length - 1]; // "sc in next 3", "sc 6"
+        if (last && last.st && !last.n) { last.v = n * last.w; last.n = true; if (last.w) anyNum = true; }
+        i++; continue;
+      }
+      const w = t.toLowerCase();
+      if (W.has(w)) { items.push({ v: W.get(w), st: true, w: W.get(w) }); i++; continue; }
+      if (!GLUE.has(w)) unknown = true;
+      i++;
+    }
+    return items.reduce((a, x) => a + x.v, 0);
+  }
+  let total = seq(null);
+  if (unknown) return null;
+  // "sc in each st around", "(dc, ch 1) all around": vezes os pontos da carreira anterior
+  if (around && prev && !anyMult && !anyNum) total *= prev;
+  return total > 0 ? total : null;
+}
+
+/* ---------- leitura do texto ---------- */
+// itens: parte, cor, carreira (com linhas de continuação), texto, espaço
+export function parse(text) {
+  const items = [];
+  let part = '', color = null, cur = null, idx = 0;
+  for (const raw of (text || '').split('\n')) {
+    const l = raw.replace(/\s+$/, '');
+    if (!l.trim()) { cur = null; items.push({ t: 'gap' }); continue; }
+    const c = l.match(COLOR_LINE);
+    if (c && l.trim().startsWith('🎨')) { color = { name: c[1].trim(), hex: c[2] || guessHex(c[1]) }; cur = null; items.push({ t: 'color', ...color }); continue; }
+    const p = l.match(PART);
+    if (p) { const mult = p[1].match(/\((?:×|x)\s*(\d+)\)\s*$/i); part = p[1].replace(/\s*\((?:×|x)\s*\d+\)\s*$/i, ''); cur = null; items.push({ t: 'part', title: part, mult: mult ? +mult[1] : 0 }); continue; }
+    const m = l.match(LABEL);
+    if (m) {
+      const a = +m[3], b = m[4] ? Math.max(a, +m[4]) : a;
+      cur = { t: 'round', word: m[2], a, b, n: b - a + 1, lines: [l.slice(m[0].length)], part, color, i0: idx };
+      idx += cur.n; items.push(cur); continue;
+    }
+    if (cur) { cur.lines.push(l.trim()); continue; }
+    items.push({ t: 'text', line: l });
+  }
+  // contagem escrita "(18)" no fim, e a automática para conferir ou completar
+  let prev = 0, lastPart = null;
+  for (const it of items) {
+    if (it.t === 'part') { prev = 0; lastPart = it; continue; }
+    if (it.t !== 'round') continue;
+    const all = it.lines.join(' ');
+    const em = all.match(/\(\s*(\d+)([^()]*)\)\s*\.?\s*$/);
+    if (em) { it.count = (em[1] + em[2]).trim(); it.countN = +em[1]; const k = it.lines.length - 1; it.lines[k] = it.lines[k].replace(/\s*\(\s*\d+[^()]*\)\s*\.?\s*$/, ''); }
+    it.auto = null;
+    it.prev = prev;
+    const nums = it.countN ?? null;
+    prev = nums || prev;
+    it._all = all;
+  }
+  return items;
+}
+export function guessHex(name) {
+  const n = norm(name);
+  const T = [['amarel|yellow|mostarda|mustard', '#f2c14e'], ['laranj|orange|tangerin', '#f08a3c'], ['vermelh|red|carmim', '#d64545'], ['rosa|pink|chiclete', '#e9799d'], ['lilas|lilac|lavand|roxo|purple|violet|uva', '#9b6dc6'],
+    ['azul|blue|turquesa|turquoise|celeste', '#4f8fd6'], ['verde|green|menta|mint|oliva', '#5aa469'], ['marrom|brown|cafe|caramel|terra', '#8a5a3b'], ['bege|beige|cru|creme|cream|natural|off', '#e8dcc4'],
+    ['branc|white', '#f7f5f2'], ['pret|black', '#2b2b2b'], ['cinza|grey|gray|prata|silver', '#9aa0a6'], ['dourad|gold|ouro', '#d4a72c']];
+  for (const [re, hex] of T) if (new RegExp(re).test(n)) return hex;
+  return '';
+}
+
+/* ---------- desenho ---------- */
+export const STYLES = [['blocos', 'Blocos'], ['tabela', 'Tabela'], ['lista', 'Lista']];
+export const SCHEMES = [['app', 'Paleta do app'], ['vitral', 'Vitral']];
+export const FONTS = [['app', 'Padrão do app', ''], ['manuscrita', 'Manuscrita', 'Patrick Hand'], ['arredondada', 'Arredondada', 'Comfortaa'], ['legivel', 'Bem legível', 'Atkinson Hyperlegible'], ['classica', 'Clássica', 'Lora'], ['maquina', 'Máquina de escrever', '']];
+const GF = { manuscrita: 'Patrick+Hand', legivel: 'Atkinson+Hyperlegible:wght@400;700', classica: 'Lora:ital,wght@0,400;0,700;1,400' };
+export function loadFont(f) {
+  if (!GF[f] || document.getElementById('wf-' + f)) return;
+  const l = document.createElement('link'); l.id = 'wf-' + f; l.rel = 'stylesheet'; l.href = `https://fonts.googleapis.com/css2?family=${GF[f]}&display=swap`;
+  document.head.append(l);
+}
+// fonte embutida na página exportada (funciona sem internet); se não der, usa as do aparelho
+export async function fontCss(f) {
+  if (!GF[f]) return '';
+  try {
+    const css = await (await fetch(`https://fonts.googleapis.com/css2?family=${GF[f]}&display=swap`)).text();
+    const blocks = css.split('@font-face').slice(1).filter(b => /U\+0000-00FF/.test(b));
+    let out = '';
+    for (const b of blocks) {
+      const url = b.match(/url\((https:[^)]+)\)/)?.[1]; if (!url) continue;
+      const buf = await (await fetch(url)).arrayBuffer();
+      let bin = ''; const u8 = new Uint8Array(buf); for (let k = 0; k < u8.length; k += 0x8000) bin += String.fromCharCode(...u8.subarray(k, k + 0x8000));
+      out += '@font-face' + b.replace(/url\([^)]+\)/, `url(data:font/woff2;base64,${btoa(bin)})`);
+    }
+    return out;
+  } catch { return ''; }
+}
+
+export const photoKey = (part, a) => `${norm(part)}|${a}`;
+
+/* opts: { esc, link, style, scheme, font, cur (modo seguir), photos: key→[url], nota, glossary, timeHref } */
+export function render(r, o) {
+  const { esc } = o;
+  const items = parse(r.text);
+  const inline = s => esc(s)
+    .replace(/(^|[\s[(])(\d{1,2}:\d{2}(?::\d{2})?)(?=$|[\s\]),.;])/g, (m, pre, t) => { const h = o.timeHref?.(t); return h ? `${pre}<a class="wtime" href="${esc(h)}" data-t="${t.split(':').reduce((a, n) => a * 60 + +n, 0)}" target="_blank" rel="noopener">▶ ${t}</a>` : `${pre}<span class="wtime">${t}</span>`; })
+    .replace(/\[\s*R\s*(\d+)\s*\]/gi, (m, n) => `<a class="wref" data-r="${n}">R${n}</a>`)
+    .replace(/\{([^{}]*)\}/g, '<em class="wnote">$1</em>')
+    .replace(/!([^!\n]+)!/g, '<strong class="wwarn">$1</strong>')
+    .replace(/\*([^*\n]+)\*/g, '<span class="wrep">*$1*</span>');
+  let prev = 0;
+  const out = [];
+  const cur = o.cur;
+  for (const it of items) {
+    if (it.t === 'gap') { out.push('<div class="wgap"></div>'); continue; }
+    if (it.t === 'color') { out.push(`<p class="wcolor"><i style="background:${esc(it.hex || 'transparent')}"></i>${esc(it.name)}</p>`); continue; }
+    if (it.t === 'part') { prev = 0; out.push(`<h3 class="wpart">${inline(it.title)}${it.mult > 1 ? ` <span class="wmult">${esc(tr('fazer'))} ${it.mult}</span>` : ''}</h3>`); continue; }
+    if (it.t === 'text') { out.push(`<p class="wline">${inline(it.line)}</p>`); continue; }
+    const auto = it.countN == null ? autoCount(it._all, prev, o.nota) : null;
+    const count = it.count ? esc(it.count) : auto ? String(auto) : '';
+    prev = it.countN ?? auto ?? 0;
+    const range = it.n > 1 ? `${it.a}–${it.b}` : String(it.a);
+    const state = cur == null ? '' : cur >= it.i0 + it.n ? ' done' : cur >= it.i0 ? ' cur' : '';
+    const prog = cur != null && it.n > 1 && state === ' cur' ? ` <span class="fprog">${cur - it.i0 + 1}/${it.n}</span>` : '<span class="fprog"></span>';
+    const ph = (o.photos?.[photoKey(it.part, it.a)] || []).map(u => `<img class="wph" src="${u}" alt="" loading="lazy">`).join('');
+    out.push(`<div class="rd${cur != null ? ' frow' : ''}${state}"${cur != null ? ` data-act="wgo" data-i="${it.i0}" data-n="${it.n}"` : ''}${it.color?.hex ? ` style="--y:${esc(it.color.hex)}"` : ''} data-r="${it.a}">
+      <div class="rh"><span class="rnum">${state === ' done' ? '✓' : range}</span><span class="rlab">${esc(it.word)} ${range}${prog}</span></div>
+      <div class="rb">${ph ? `<div class="wphs">${ph}</div>` : ''}${it.lines.map(x => `<p class="ln">${inline(x)}</p>`).join('')}</div>
+      <div class="rc">${count ? `<span class="cnt${it.count ? '' : ' auto'}"${it.count ? '' : ` title="${esc(tr('Contagem automática, confira'))}"`}>${it.count ? '' : '≈ '}${count}</span>` : ''}</div>
+    </div>`);
+  }
+  // pontos usados nesta receita, com o significado
+  let gl = '';
+  if (o.glossary !== false) {
+    const txt = ' ' + (r.text || '').replace(/\{[^{}]*\}/g, ' ') + ' ';
+    const used = (G[o.nota] || G.us).filter(([a]) => new RegExp(`(^|[^\\wÀ-ú-])${a.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/ /g, '[\\s-]')}(?=$|[^\\wÀ-ú])`, 'i').test(txt));
+    const seen = new Set(), list = used.filter(([a, m]) => !seen.has(m) && seen.add(m));
+    if (list.length) gl = `<div class="wgl"><h4>${esc(tr('Pontos desta receita'))} (${o.nota === 'pt' ? 'PT' : o.nota.toUpperCase()})</h4>${list.map(([a, m]) => `<b>${esc(a)}</b><span>${esc(tr(m))}</span>`).join('')}</div>`;
+  }
+  return `<div class="wr s-${o.style} c-${o.scheme} f-${o.font}"><div translate="no">${gl}</div><div class="wbody" translate="no">${out.join('')}</div></div>`;
+}
+
+// linhas que o modo seguir percorre (faixas "Rnd 7-12" viram 6 carreiras)
+export function steps(text) {
+  const out = [];
+  for (const it of parse(text)) if (it.t === 'round') for (let k = it.a; k <= it.b; k++) out.push({ label: `${it.word} ${k}`, part: it.part, a: it.a, range: it.n > 1 ? `${it.a}–${it.b}` : '' });
+  return out;
+}
+
+/* ---------- CSS (o mesmo no app e na página exportada) ---------- */
+export const CSS = `
+.wr{--wh:var(--link,#b03a6a);--wn:var(--muted,#7a6a70);--ww:var(--link,#b03a6a);--wr1:color-mix(in srgb,var(--acc,#f4a6c2) 18%,transparent);--wf:color-mix(in srgb,var(--acc,#f4a6c2) 25%,transparent);--wbar:color-mix(in srgb,var(--ink,#333) 9%,transparent);--wpart:var(--ink,#333);--wpartbg:transparent;--wcard:var(--card,#fff);--wline:var(--line,#eee)}
+.wr.c-vitral{--wh:light-dark(#c2417a,#f08bb4);--wn:light-dark(#7d45b5,#c9a4f0);--ww:light-dark(#c2417a,#f08bb4);--wr1:light-dark(#fff1e6,#3a2a1f);--wrc:light-dark(#c4560f,#ffad73);--wref:light-dark(#3b5bb5,#a9bdf5);--wrefbg:light-dark(#eef3ff,#25304d);--wbar:light-dark(#dcdcdc,#3a3a3a);--wpart:#fff;--wpartbg:light-dark(#c8551a,#a8460f)}
+.wr.f-manuscrita .wbody{font-family:"Patrick Hand",cursive;font-size:1.12em}
+.wr.f-arredondada .wbody{font-family:Comfortaa,system-ui,sans-serif;font-size:.95em}
+.wr.f-legivel .wbody{font-family:"Atkinson Hyperlegible",system-ui,sans-serif}
+.wr.f-classica .wbody{font-family:Lora,Georgia,serif}
+.wr.f-maquina .wbody{font-family:ui-monospace,"SFMono-Regular",Menlo,Consolas,monospace;font-size:.93em}
+.wr .wbody{line-height:1.55}
+.wr p{margin:0}
+.wr .wgap{height:6px}
+.wr .wline{margin:2px 0 6px}
+.wr .wnote{font-style:italic;color:var(--wn)}
+.wr .wwarn{font-weight:800;color:var(--ww);text-transform:uppercase;letter-spacing:.02em}
+.wr .wrep{color:var(--wrc,inherit);background:var(--wr1);border-radius:6px;padding:0 3px;-webkit-box-decoration-break:clone;box-decoration-break:clone}
+.wr .wref{display:inline-block;font-size:.78em;font-weight:800;padding:0 6px;border-radius:999px;background:var(--wrefbg,var(--wf));color:var(--wref,var(--ink,#333));text-decoration:none;cursor:pointer}
+.wr .wtime{display:inline-block;padding:0 7px;border-radius:999px;background:var(--wf);color:var(--wh);font-weight:700;font-size:.88em;text-decoration:none}
+.wr .wcolor{display:flex;align-items:center;gap:6px;font-size:.88em;color:var(--wn);margin:8px 0 4px;font-weight:700}
+.wr .wcolor i{width:13px;height:13px;border-radius:50%;border:1px solid rgb(0 0 0/.2)}
+.wr .wpart{font-size:1.02em;margin:16px 0 8px;display:flex;align-items:center;gap:8px;color:var(--wpart);background:var(--wpartbg);border-radius:8px}
+.wr.c-vitral .wpart{padding:6px 12px;justify-content:center;text-transform:uppercase;letter-spacing:.06em}
+.wr.c-vitral .wpart .wmult{background:rgb(255 255 255/.92);color:#a8460f}
+.wr.c-app .wpart::after{content:"";flex:1;height:2px;background:var(--wline)}
+.wr .wmult{font-size:.78em;font-weight:800;padding:1px 8px;border-radius:999px;background:var(--wf);color:var(--wh);text-transform:none;letter-spacing:0}
+.wr .wgl{display:grid;grid-template-columns:auto 1fr auto 1fr;gap:2px 8px;background:var(--wcard);border-radius:14px;padding:10px 12px;margin:0 0 12px;font-size:.86em}
+.wr .wgl h4{grid-column:1/-1;margin:0 0 4px;font-size:.8em;letter-spacing:.05em;text-transform:uppercase;color:var(--wn)}
+.wr .wgl b{color:var(--wh)}
+.wr .cnt{display:inline-block;font-size:.86em;font-weight:800;color:var(--wn);background:var(--wbar);border-radius:999px;padding:1px 9px;white-space:nowrap}
+.wr .cnt.auto{background:transparent;border:1.5px dashed var(--wbar)}
+.wr .wchk{font-size:.8em;font-weight:800;color:#c0392b;margin-left:4px}
+.wr .wphs{float:right;display:flex;gap:4px;margin:0 0 4px 8px}
+.wr .wph{width:58px;height:58px;object-fit:cover;border-radius:10px;cursor:zoom-in}
+.wr .fprog{font-size:.8em;font-weight:800;color:var(--wh)}
+/* blocos */
+.wr.s-blocos .rd{display:grid;grid-template-columns:36px 1fr;gap:2px 10px;background:var(--wcard);border-radius:14px;padding:10px 12px 10px 8px;margin-bottom:8px;border-left:6px solid var(--y,var(--wline))}
+.wr.s-blocos .rh{grid-row:span 2}
+.wr.s-blocos .rnum{width:32px;height:32px;border-radius:50%;background:var(--ink,#333);color:var(--bg,#fff);display:grid;place-items:center;font-weight:800;font-size:.8em;line-height:1;text-align:center}
+.wr.s-blocos .rlab{display:none}
+.wr.s-blocos .rd .fprog{display:block;font-size:.7em;text-align:center;margin-top:2px}
+.wr.s-blocos .rc{grid-column:2}
+.wr.s-blocos .rc:empty{display:none}
+/* tabela */
+.wr.s-tabela .wbody{border:1px solid var(--wbar);border-radius:10px;overflow:hidden;background:var(--wcard)}
+.wr.s-tabela .wpart{margin:0;border-radius:0}
+.wr.s-tabela .wgap,.wr.s-tabela .wcolor{margin:0;padding:4px 10px}
+.wr.s-tabela .wline{padding:6px 10px;margin:0;font-style:italic}
+.wr.s-tabela .rd{display:grid;grid-template-columns:1fr auto;border-top:1px solid var(--wbar);border-left:5px solid var(--y,transparent)}
+.wr.s-tabela .rh{grid-column:1/-1;background:var(--wbar);padding:3px 10px;font-weight:800;font-size:.85em;text-transform:uppercase;letter-spacing:.04em}
+.wr.s-tabela .rnum{display:none}
+.wr.s-tabela .rb{padding:7px 10px}
+.wr.s-tabela .rc{padding:7px 10px;border-left:1px solid var(--wbar);text-align:right;min-width:4.5em;display:flex;flex-direction:column;align-items:flex-end;justify-content:center}
+.wr.s-tabela .cnt{background:none;padding:0;border:0;white-space:normal;color:inherit;font-weight:700}
+.wr.s-tabela .cnt.auto{color:var(--wn)}
+/* lista */
+.wr.s-lista .rd{display:grid;grid-template-columns:auto 1fr auto;gap:8px;padding:5px 8px;border-bottom:1px solid var(--wline);border-left:4px solid var(--y,transparent);align-items:baseline}
+.wr.s-lista .rnum{display:none}
+.wr.s-lista .rlab{font-weight:800;color:var(--wh);white-space:nowrap}
+.wr.s-lista .cnt{background:none;border:0;padding:0}
+/* modo seguir */
+.wr .frow{cursor:pointer;transition:opacity .2s,box-shadow .2s}
+.wr .frow.done{opacity:.45}
+.wr .frow.cur{box-shadow:0 0 0 3px var(--wh) inset;opacity:1}
+.wr.s-blocos .frow.cur{background:color-mix(in srgb,var(--wh) 10%,var(--wcard))}
+.wr.s-lista .frow.cur,.wr.s-tabela .frow.cur{background:color-mix(in srgb,var(--wh) 12%,transparent)}
+`;

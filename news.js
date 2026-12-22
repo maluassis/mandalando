@@ -1,5 +1,13 @@
 // Novidades de cada versão, da mais nova para a mais antiga. Ao lançar uma versão, acrescente uma entrada no topo.
 export const NEWS = [
+  { v: '0.26.0', d: '2026-12-22', items: [
+    'Receitas escritas com três estilos (Blocos, Tabela e Lista), duas opções de cores (Paleta do app ou Vitral) e seis letras. Escolha em “Aa Aparência” na receita ou no modo seguir.',
+    'Contagem de pontos: o app conta sozinho as carreiras simples (aparece com ≈), e o botão Σ escreve a contagem no fim da carreira.',
+    'Novos recursos para escrever: 🎨 cor do fio (faixa colorida nas carreiras), * * repetições, ! ! avisos, [R2] para citar outra carreira, faixas como “Rnd 7-12” (o modo seguir conta uma por uma), partes com “(x2)” e a lista dos pontos usados com o significado. O “?” na barra explica tudo.',
+    'Fotos dentro da receita: 📷 no editor ou no modo seguir guarda a foto ao lado da carreira. “Exportar” gera PDF ou página para compartilhar, com ou sem fotos.',
+    'Editar o texto ficou mais fácil: toque no texto da receita, ou use ✎. “✓ Salvar e terminar” agora fica embaixo. Suas criações ficam na categoria “Minhas receitas”.',
+    'Fotos do projeto: botão “📷 Tirar foto” para abrir a câmera, e ↺ ↻ para girar a foto.',
+  ] },
   { v: '0.25.0', d: '2026-12-22', items: [
     'Barra de pontos: { } para comentários e dicas, que aparecem em itálico na receita.',
     'Receitas escritas: “Seguir a receita” mostra a carreira atual em destaque, ligada ao contador do projeto (+ desce para a próxima); toque numa carreira para pular até ela, A−/A+ muda a letra e a tela fica ligada. 📷 tira a foto da etapa.',

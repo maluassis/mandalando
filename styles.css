@@ -746,11 +746,7 @@ body.wmode #menuBtn,body.wmode #homeBtn{display:none}
 /* 0.25.0: seguindo a receita, vídeo e diário */
 .wfollow{padding-top:12px;padding-bottom:110px}
 .wfollow .whead .icon{min-width:40px;padding:0 8px}
-.wfollow .wtext{font-size:calc(17px*var(--fs,1)*var(--wfs,1))}
-.frow{padding:8px 10px;margin:0 -10px 2px;border-radius:12px;cursor:pointer;transition:background .2s,opacity .2s}
-.frow.done{opacity:.45}
-.frow.done b{color:var(--muted)}
-.frow.cur{background:color-mix(in srgb,var(--acc) 22%,var(--card));box-shadow:inset 4px 0 0 var(--link);opacity:1}
+.wfollow .wr{font-size:calc(17px*var(--fs,1)*var(--wfs,1))}
 .wfbar{position:fixed;left:0;right:0;bottom:0;z-index:20;display:flex;align-items:center;gap:8px;padding:10px 14px calc(10px + env(safe-area-inset-bottom));background:var(--card);box-shadow:0 -4px 18px rgb(0 0 0/.12)}
 .wfbar .rcn{display:flex;flex-direction:column;min-width:0}
 .wfbar .rcn small,.wfbar .rcn select{max-width:9em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px}
@@ -776,3 +772,28 @@ body.wedmode{overflow:hidden}
 .wtext .wnote{font-style:italic;color:var(--muted)}
 .wtext .wnote::before{content:"{ ";opacity:.5;font-style:normal}
 .wtext .wnote::after{content:" }";opacity:.5;font-style:normal}
+/* 0.26.0: aparência da receita escrita */
+.wcard .wr{font-size:calc(16px*var(--fs,1));cursor:text}
+.wcard .sechead{flex-wrap:wrap;gap:6px}
+.wctools{display:flex;gap:6px;flex-wrap:wrap}
+.wctools .chip{min-height:34px;padding:0 12px;font-size:14px}
+.wtap{margin:8px 0 0}
+.wr .rd.flash{animation:wflash 1.2s}
+@keyframes wflash{0%,60%{box-shadow:0 0 0 3px var(--link)}100%{box-shadow:none}}
+.wlook h3{margin:14px 0 6px;font-size:15px}
+.wlook .chips{display:flex;flex-wrap:wrap;gap:6px}
+.wlprev{margin-top:14px;padding:10px;border-radius:14px;background:var(--bg);max-height:260px;overflow:auto}
+.whelp table{border-collapse:collapse;font-size:14px}
+.whelp td{padding:5px 6px;border-bottom:1px solid var(--line);vertical-align:top}
+.whelp td:first-child{white-space:nowrap}
+.wpgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px}
+.wpgrid figure{margin:0;position:relative}
+.wpgrid img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:10px}
+.wpgrid figcaption{font-size:12px;color:var(--muted);text-align:center}
+.wpgrid .icon-btn{position:absolute;top:4px;right:4px;width:28px;height:28px;background:rgb(0 0 0/.45);color:#fff}
+.wbar label.wb{display:inline-flex;align-items:center;cursor:pointer}
+.wedit .wfoot{display:flex;align-items:center;gap:10px;margin-top:6px}
+.wedit .wfoot #wsaved{flex:1;margin:0}
+.wedit .wfoot .btn{min-height:40px}
+.ractions{margin-bottom:22px}
+.phrot{display:flex;justify-content:center;gap:8px;margin:8px 0 0}

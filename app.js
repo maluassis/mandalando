@@ -8,7 +8,7 @@ import { LANG, LANGS, LOCALE, setLang, langChosen, suggestLang, startTranslating
 import { createStock, ICON_SCAN } from './stock.js';
 import { createCatalog } from './catalog.js';
 import { createWriter } from './writer.js';
-const APP_VERSION = '0.25.0';
+const APP_VERSION = '0.26.0';
 
 /* ---------- utilidades ---------- */
 const $ = (s, r = document) => r.querySelector(s);
@@ -386,6 +386,12 @@ function imgUrl(rec, field = 'blob') {
   const u = URL.createObjectURL(b);
   urls.set(key, { b, u });
   return u;
+}
+async function rotateBlob(blob, deg) {
+  const img = await createImageBitmap(blob), c = document.createElement('canvas');
+  c.width = img.height; c.height = img.width;
+  const g = c.getContext('2d'); g.translate(c.width / 2, c.height / 2); g.rotate(deg * Math.PI / 180); g.drawImage(img, -img.width / 2, -img.height / 2);
+  return new Promise(ok => c.toBlob(ok, 'image/jpeg', .9));
 }
 async function shrink(file, max = 1600) {
   try {
@@ -804,7 +810,7 @@ function tDiary(p) {
 function tPhotos(p) {
   const ph = photosOf(p.id);
   return `<section class="band">
-    <label class="btn primary upl">+ Adicionar fotos<input type="file" accept="image/*" multiple id="photoIn" data-pid="${p.id}"></label>
+    <label class="btn primary upl">+ Adicionar fotos<input type="file" accept="image/*" multiple id="photoIn" data-pid="${p.id}"></label><label class="btn upl">📷 Tirar foto<input type="file" accept="image/*" capture="environment" id="photoCam" data-pid="${p.id}"></label>
     <p class="hint" style="margin-top:8px">No celular dá para tirar a foto na hora ou escolher da galeria.</p>
     <div class="photos">${ph.map(f => `<button class="photo" data-act="pview" data-id="${f.id}">${f.blob ? `<img src="${imgUrl(f)}" alt="${esc(f.caption || 'Foto do projeto')}" loading="lazy">` : '<span class="phwait">Baixando do OneDrive…</span>'}<span>${fmtDate(f.date)}</span>${f.final ? '<span class="fin">Final</span>' : ''}</button>`).join('')}</div>
     ${ph.length ? '' : '<div class="empty"><p>Fotos do progresso e do resultado final aparecem aqui.</p></div>'}
@@ -923,10 +929,13 @@ let inspQuery = '', inspTag = '';
 const OLD_DEFAULT_CATS = ['Casacos', 'Blusinhas', 'Saias', 'Vestidos', 'Amigurumis', 'Mandalas', 'Bolsas'];
 let inspCat = null; // null = grade de categorias · '*' = todas · '' = sem categoria · nome
 const catKey = c => (c || '').trim().toLocaleLowerCase('pt-BR');
+// categoria das receitas criadas por quem usa o app: só aparece quando tem alguma receita nela
+const MINE_CAT = 'Minhas receitas';
 function getCats() {
   const list = [...(S.meta.cats?.list || [])];
   for (const i of [...S.insp, ...S.recipes]) if (i.category && !list.some(c => catKey(c) === catKey(i.category))) list.push(i.category);
-  return list.sort((a, b) => a.localeCompare(b, 'pt-BR', { sensitivity: 'base', numeric: true }));
+  const mk = catKey(MINE_CAT);
+  return list.sort((a, b) => (catKey(b) === mk) - (catKey(a) === mk) || a.localeCompare(b, 'pt-BR', { sensitivity: 'base', numeric: true }));
 }
 const saveCats = list => setMeta('cats', { list });
 const inCat = (i, c) => c === '*' || c === null ? true : c === '' ? !i.category || !getCats().some(x => catKey(x) === catKey(i.category)) : catKey(i.category) === catKey(c);
@@ -1664,14 +1673,15 @@ function vRecipe(id) {
         ${link ? `<p><a class="extlink" href="${esc(link)}" target="_blank" rel="noopener" title="${esc(link)}">${esc(linkLabel(link))} ↗</a></p>` : ''}
         ${parts.some(pt => !pt.pdf) ? `<p class="hint">${np > 1 ? 'Algumas partes estão' : 'O PDF está'} no OneDrive. ${np > 1 ? 'Cada parte é baixada' : 'Ele é baixado'} quando você abrir.</p>` : ''}
       </div></div>
-    <div class="actions">${W ? `${writer.hasText(r) ? `<a class="btn primary" href="#seguir-${id}">Seguir a receita</a>` : ''}<a class="btn${writer.hasText(r) ? '' : ' primary'}" href="#escrever-${id}">${icon('escrever')}<span>${writer.hasText(r) ? 'Escrever' : 'Começar a escrever'}</span></a>` : `<a class="btn primary" href="#ler-${id}">Ler receita</a>`}<button class="btn" data-act="rproj" data-id="${id}">Começar projeto com esta receita</button></div>
+    <div class="actions ractions">${W ? `${writer.hasText(r) ? `<a class="btn primary" href="#seguir-${id}">Seguir a receita</a>` : ''}<a class="btn${writer.hasText(r) ? '' : ' primary'}" href="#escrever-${id}">${icon('escrever')}<span>${writer.hasText(r) ? 'Editar o texto' : 'Começar a escrever'}</span></a>` : `<a class="btn primary" href="#ler-${id}">Ler receita</a>`}<button class="btn" data-act="rproj" data-id="${id}">Começar projeto com esta receita</button></div>
     ${np > 1 ? partsCard(r) : ''}
     ${projs.length ? `<div class="card"><h2>Projetos com esta receita</h2>${projs.map(p => `<div class="rprow"><a href="#p-${p.id}">${esc(p.name)}</a><span class="pill ${p.status}">${STATUS[p.status] || ''}</span>${W ? `<a class="btn small" href="#seguir-${id}-${p.id}">Seguir com o contador</a>` : `<a class="btn small" href="#ler-${id}-${p.id}">Ler com o contador</a>`}</div>`).join('')}</div>` : ''}
-    ${W && writer.hasText(r) ? `<div class="card wcard"><h2>Receita</h2>${writer.textHtml(r)}</div>` : ''}
+    ${W && writer.hasText(r) ? `<div class="card wcard" data-id="${id}"><div class="sechead"><h2>Receita</h2><span class="wctools"><button class="chip small" data-act="wlook">Aa Aparência</button><button class="chip small" data-act="wexport" data-id="${id}">Exportar</button><a class="chip small" href="#escrever-${id}">✎ Editar</a></span></div>${writer.textHtml(r)}<p class="hint wtap">Toque no texto para editar.</p></div>` : ''}
+    ${W ? writer.photosCard(r) : ''}
     ${W ? writer.testsCard(r) : ''}
     ${r.note ? `<div class="card"><h2>Notas</h2><p class="notes">${esc(r.note)}</p></div>` : ''}
     ${marksCard(r)}
-    <div class="actions"><button class="btn small" data-act="redit" data-id="${id}">Editar</button>${W ? '' : `<button class="btn small" data-act="raddpart" data-id="${id}">+ Adicionar parte</button>`}<button class="btn small danger" data-act="rdel" data-id="${id}">Excluir</button></div>
+    <div class="actions"><button class="btn small" data-act="redit" data-id="${id}">${W ? 'Editar nome e crédito' : 'Editar'}</button>${W ? '' : `<button class="btn small" data-act="raddpart" data-id="${id}">+ Adicionar parte</button>`}<button class="btn small danger" data-act="rdel" data-id="${id}">Excluir</button></div>
   </section>`;
 }
 // capa: a primeira página do PDF é o padrão; a pessoa pode pôr uma imagem e depois voltar ao PDF
@@ -1704,9 +1714,11 @@ function recipeForm(r, fresh = false) {
     <div class="actions end"><button type="button" class="btn ghost" data-close>${fresh ? 'Depois' : 'Cancelar'}</button><button class="btn primary">Salvar</button></div></form>`,
     async fd => {
       if (newCatMissing(fd)) return false;
-      const cur = recipe(r.id) || r;
-      await save('recipes', { ...cur, title: fd.get('title').trim() || cur.title, category: await pickedCategory(fd), tags: fd.get('tags').split(',').map(t => t.trim().toLowerCase()).filter(Boolean),
-        author: fd.get('author').trim(), source: fd.get('source'), link: fd.get('link').trim(), note: fd.get('note').trim(), ...(cur.written ? writer.readForm(fd) : {}), ...await coverFrom(fd, cur) });
+      const cur = recipe(r.id) || r, wr = cur.written ? writer.readForm(fd) : {};
+      let category = await pickedCategory(fd);
+      if (!category && wr.mine && !cur.mine) category = MINE_CAT; // virou criação sua e não tinha categoria
+      await save('recipes', { ...cur, title: fd.get('title').trim() || cur.title, category, tags: fd.get('tags').split(',').map(t => t.trim().toLowerCase()).filter(Boolean),
+        author: fd.get('author').trim(), source: fd.get('source'), link: fd.get('link').trim(), note: fd.get('note').trim(), ...wr, ...await coverFrom(fd, cur) });
       toast('Receita salva'); render();
     });
   tagSuggest($('#r-tags'), $('#r-tagsug'), S.recipes);
@@ -2005,7 +2017,7 @@ async function exportBackup() {
   toast('Preparando backup…');
   const photos = await Promise.all(S.photos.map(async f => ({ ...f, blob: f.blob ? await blobToDataUrl(f.blob) : null })));
   const insp = await Promise.all(S.insp.map(async i => ({ ...i, image: i.image ? await blobToDataUrl(i.image) : null })));
-  const recipes = await Promise.all(S.recipes.map(async r => { const n = withParts(r, await Promise.all(recipeParts(r).map(async pt => ({ ...pt, pdf: pt.pdf ? await blobToDataUrl(pt.pdf) : null })))); return { ...n, thumb: r.thumb ? await blobToDataUrl(r.thumb) : null, ...(r.tests?.length ? { tests: await Promise.all(r.tests.map(async t => ({ ...t, photo: t.photo ? await blobToDataUrl(t.photo) : null }))) } : {}) }; }));
+  const recipes = await Promise.all(S.recipes.map(async r => { const n = withParts(r, await Promise.all(recipeParts(r).map(async pt => ({ ...pt, pdf: pt.pdf ? await blobToDataUrl(pt.pdf) : null })))); return { ...n, thumb: r.thumb ? await blobToDataUrl(r.thumb) : null, ...(r.tests?.length ? { tests: await Promise.all(r.tests.map(async t => ({ ...t, photo: t.photo ? await blobToDataUrl(t.photo) : null }))) } : {}), ...(r.photos?.length ? { photos: await Promise.all(r.photos.map(async ph => ({ ...ph, blob: ph.blob ? await blobToDataUrl(ph.blob) : null }))) } : {}) }; }));
   const biz = Object.values(S.meta).filter(m => /^biz/.test(m?.id || ''));
   const stockItems = await Promise.all(S.stock.map(async i => ({ ...i, photo: i.photo ? await blobToDataUrl(i.photo) : null })));
   const data = { app: 'diario-croche', version: 2, exportedAt: new Date().toISOString(), projects: S.projects, sessions: S.sessions, photos, insp, recipes, biz, stock: stockItems };
@@ -2027,7 +2039,7 @@ async function importBackup(file) {
     for (const s of d.sessions) await save('sessions', s);
     for (const f of d.photos) await save('photos', { ...f, blob: f.blob ? dataUrlToBlob(f.blob) : null });
     for (const i of d.insp) await save('insp', { ...i, image: i.image ? dataUrlToBlob(i.image) : null });
-    for (const r of d.recipes || []) await save('recipes', { ...withParts(r, recipeParts(r).map(pt => ({ ...pt, pdf: typeof pt.pdf === 'string' ? dataUrlToBlob(pt.pdf) : null }))), thumb: r.thumb ? dataUrlToBlob(r.thumb) : null, ...(r.tests ? { tests: r.tests.map(t => ({ ...t, photo: typeof t.photo === 'string' ? dataUrlToBlob(t.photo) : null })) } : {}) });
+    for (const r of d.recipes || []) await save('recipes', { ...withParts(r, recipeParts(r).map(pt => ({ ...pt, pdf: typeof pt.pdf === 'string' ? dataUrlToBlob(pt.pdf) : null }))), thumb: r.thumb ? dataUrlToBlob(r.thumb) : null, ...(r.tests ? { tests: r.tests.map(t => ({ ...t, photo: typeof t.photo === 'string' ? dataUrlToBlob(t.photo) : null })) } : {}), ...(r.photos ? { photos: r.photos.map(ph => ({ ...ph, blob: typeof ph.blob === 'string' ? dataUrlToBlob(ph.blob) : null })) } : {}) });
     for (const m of d.marks || []) if (m?.id?.startsWith?.('mk:')) await setMeta(m.id, { parts: m.parts || {} }); // backup da 0.14
     await migrateMarks();
     for (const i of d.stock || []) await save('stock', { ...i, photo: typeof i.photo === 'string' ? dataUrlToBlob(i.photo) : null }, { remote: true, keepTime: true });
@@ -2077,7 +2089,7 @@ async function touchProject(p) {
 function photoView(id) {
   const f = S.photos.find(x => x.id === id); if (!f) return;
   const p = proj(f.projectId);
-  openDlg(`<form id="phform">${f.blob ? `<img class="dimg" src="${imgUrl(f)}" alt="">` : ''}<div class="dform">
+  openDlg(`<form id="phform">${f.blob ? `<img class="dimg" id="ph-img" src="${imgUrl(f)}" alt=""><div class="phrot"><button type="button" class="btn small" id="ph-rl" aria-label="Girar para a esquerda">↺ Girar</button><button type="button" class="btn small" id="ph-rr" aria-label="Girar para a direita">Girar ↻</button></div>` : ''}<div class="dform">
     <div class="row2"><label class="f">Data<input type="date" name="date" id="ph-date" value="${esc(f.date)}"></label></div>
     <label class="f">Legenda<input name="caption" id="ph-cap" value="${esc(f.caption)}" placeholder="Ex.: terminei a frente"></label>
     <label class="switch"><input type="checkbox" name="final" id="ph-final" ${f.final ? 'checked' : ''}> Foto do resultado final</label>
@@ -2088,6 +2100,9 @@ function photoView(id) {
       if (p) { const want = fd.get('cover') === 'on'; if (want) p.coverId = f.id; else if (p.coverId === f.id) p.coverId = null; await save('projects', p); }
       render();
     });
+  // gira 90° e salva na hora (a foto em paisagem vira retrato e vice-versa)
+  const rot = async deg => { const cur = S.photos.find(x => x.id === id); if (!cur?.blob) return; const blob = await rotateBlob(cur.blob, deg); await save('photos', { ...cur, blob }); Object.assign(f, { blob }); $('#ph-img').src = imgUrl(S.photos.find(x => x.id === id) || f); };
+  if ($('#ph-rl')) { $('#ph-rl').onclick = () => rot(-90); $('#ph-rr').onclick = () => rot(90); }
   $('#phdel').onclick = async () => { if (await ask('Excluir esta foto?')) { await removeRec('photos', f.id); render(); } };
 }
 
@@ -2319,12 +2334,15 @@ document.addEventListener('click', async e => {
 });
 document.addEventListener('change', async e => {
   const t = e.target;
-  if (t.id === 'photoIn') {
+  if (t.id === 'photoIn' || t.id === 'photoCam') {
     const pid = t.dataset.pid, files = [...t.files]; if (!files.length) return;
     toast(files.length > 1 ? `Salvando ${files.length} fotos…` : 'Salvando foto…');
-    for (const f of files) await save('photos', { id: uid(), projectId: pid, blob: await shrink(f), date: today(), caption: '', final: false, createdAt: Date.now() });
+    let last = '';
+    for (const f of files) { last = uid(); await save('photos', { id: last, projectId: pid, blob: await shrink(f), date: today(), caption: '', final: false, createdAt: Date.now() }); }
     const p = proj(pid); if (p) await save('projects', p);
-    toast('Fotos adicionadas'); render();
+    toast(files.length > 1 ? 'Fotos adicionadas' : 'Foto adicionada'); render();
+    // uma foto só: já abre para girar, pôr legenda ou marcar como final
+    if (files.length === 1) photoView(last);
   } else if (t.id === 'importIn' && t.files[0]) importBackup(t.files[0]);
   else if (t.id === 'rdpart' && RD) openPart(RD, t.value);
   else if (t.id === 'rdproj') go(`#ler-${t.dataset.rid}-${t.value}`);
@@ -2376,7 +2394,7 @@ Object.assign(ACT, catalog.acts);
 const writer = createWriter({ S, save, esc, toast, openDlg, go, render, uid, $, $$, prefs, setPref, setMeta, safeUrl, recipe, ask, shrink, today, proj, counters, readerProject, fmtDate,
   timerBtn, wake: { on: () => !!wakeLock, set: on => setWake(on, true) },
   setRows: async (p, v) => { const c = counters(p); if (v > c.rows && c.autoReset) c.stitches = 0; c.rows = v; if (p.status !== 'andamento' || !p.startDate) await touchProject(p); else await save('projects', p); },
-  curCategory: () => { const c = VS.recipes.cat; return c && c !== '*' ? c : ''; } });
+  curCategory: () => { const c = VS.recipes.cat; return c && c !== '*' ? c : ''; }, MINE_CAT });
 Object.assign(ACT, writer.acts);
 
 /* ---------- remove os exemplos das primeiras versões ---------- */
@@ -2467,6 +2485,8 @@ showSplash();
   await removeExamples();
   await fixDupParts().catch(() => {});
   await migrateMarks().catch(() => {});
+  // uma vez: criações suas que estavam sem categoria vão para “Minhas receitas”
+  if (!prefs().mineCatDone) { for (const r of S.recipes.filter(x => x.mine && !x.category)) await save('recipes', { ...r, category: MINE_CAT }, { keepTime: true }); await setPref('mineCatDone', true); }
   await loadBiz();
   await sync.handleRedirect();
   render();
