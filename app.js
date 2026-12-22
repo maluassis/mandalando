@@ -5,7 +5,8 @@ import { recipeParts, pdfKey } from './md.js';
 import { illusSvg, ILLUS_KEYS } from './illus.js';
 import { NEWS, newer } from './news.js';
 import { LANG, LANGS, LOCALE, setLang, langChosen, suggestLang, startTranslating } from './i18n.js';
-const APP_VERSION = '0.20.0';
+import { createStock, ICON_SCAN } from './stock.js';
+const APP_VERSION = '0.21.0';
 
 /* ---------- utilidades ---------- */
 const $ = (s, r = document) => r.querySelector(s);
@@ -213,7 +214,8 @@ const SET_PAGES = {
   voce: () => `<form class="card" id="nameform"><h2>Seu nome</h2><p>Aparece na saudação da página inicial.</p>
       <div class="crow"><input id="u-name" name="name" value="${esc(S.meta.user?.name)}" placeholder="Seu nome" aria-label="Seu nome" style="flex:1 1 180px"><button class="btn primary">Salvar</button></div></form>
     <div class="card"><h2>Idioma</h2>${langChips()}<p class="hint" translate="no">${{ pt: 'As notas do Obsidian continuam em português.', en: 'Obsidian notes stay in Portuguese.', es: 'Las notas de Obsidian siguen en portugués.', zh: 'Obsidian 笔记仍为葡萄牙语。', ru: 'Заметки Obsidian остаются на португальском.', ja: 'Obsidian のノートはポルトガル語のままです。' }[LANG]}</p></div>`,
-  aparencia: () => `<div class="card"><h2>Tema</h2><p>Automático segue a configuração do celular.</p>
+  aparencia: () => `<div class="card"><h2>Página inicial</h2><p>Escolha os blocos e atalhos da página inicial.</p><button class="btn" data-act="homeedit">✎ Personalizar o início</button></div>
+    <div class="card"><h2>Tema</h2><p>Automático segue a configuração do celular.</p>
       <div class="chips wrap">${[['auto', 'Automático'], ['light', 'Claro'], ['dark', 'Escuro']].map(([v, n]) => `<button class="chip" data-act="theme" data-v="${v}" aria-pressed="${themeId === v}">${n}</button>`).join('')}</div></div>
     <div class="card"><h2>Tamanho das letras</h2><p class="fsdemo">Assim fica o texto do app: “Carreira 12 de 40”.</p>
       <div class="chips wrap">${FS.map(([v, n]) => `<button class="chip" data-act="fontsize" data-v="${v}" aria-pressed="${fsId === v}">${n}</button>`).join('')}</div></div>
@@ -294,13 +296,13 @@ const yarnColor = y => NAMED.find(([r]) => r.test((y.color || '').toLowerCase())
 const colorFor = id => { let h = 0; for (const c of String(id)) h = (h * 31 + c.charCodeAt(0)) >>> 0; return YARN_COLORS[h % YARN_COLORS.length]; };
 
 /* ---------- banco de dados local ---------- */
-const STORES = { projects: 'projects', sessions: 'sessions', photos: 'photos', insp: 'inspirations', recipes: 'recipes', meta: 'meta' };
+const STORES = { projects: 'projects', sessions: 'sessions', photos: 'photos', insp: 'inspirations', recipes: 'recipes', stock: 'stock', meta: 'meta' };
 let idb = null;
 const mem = {};
 function openDB() {
   return new Promise((res, rej) => {
     try {
-      const r = indexedDB.open('diario-croche', 2);
+      const r = indexedDB.open('diario-croche', 3);
       r.onupgradeneeded = () => { for (const s of Object.values(STORES)) if (!r.result.objectStoreNames.contains(s)) r.result.createObjectStore(s, { keyPath: 'id' }); };
       r.onsuccess = () => res(r.result);
       r.onerror = () => rej(r.error);
@@ -321,12 +323,12 @@ const db = {
   clear: s => idb ? tx(s, 'readwrite', st => st.clear()) : Promise.resolve(mem[s] = {}),
 };
 
-const S = { projects: [], sessions: [], photos: [], insp: [], recipes: [], meta: {} };
+const S = { projects: [], sessions: [], photos: [], insp: [], recipes: [], stock: [], meta: {} };
 let storageOk = true;
 
 async function load() {
   try { idb = await openDB(); } catch { idb = null; storageOk = false; }
-  for (const k of ['projects', 'sessions', 'photos', 'insp', 'recipes']) S[k] = await db.all(STORES[k]).catch(() => []);
+  for (const k of ['projects', 'sessions', 'photos', 'insp', 'recipes', 'stock']) S[k] = await db.all(STORES[k]).catch(() => []);
   for (const m of await db.all('meta').catch(() => [])) S.meta[m.id] = m;
 }
 // opts.remote: mudança que veio do OneDrive (não precisa ser enviada de volta)
@@ -437,7 +439,8 @@ function render() {
     html = vProject(m[1], tab);
   }
   else if (h === 'contador') { sec = 'contador'; html = vFreeCounter(); }
-  else if ((m = h.match(/^negocios(?:-(.+))?$/))) { sec = 'inicio'; html = vBiz(m[1]); }
+  else if ((m = h.match(/^negocios(?:-(.+))?$/))) { sec = 'negocios'; html = vBiz(m[1]); }
+  else if ((m = h.match(/^estoque(?:-([a-z0-9]+))?$/))) { sec = 'estoque'; html = stock.view(m[1]); }
   else if (h === 'inspiracoes') { sec = 'inspiracoes'; html = vCollection('insp'); }
   else if (h === 'receitas') { sec = 'receitas'; html = vCollection('recipes'); }
   else if ((m = h.match(/^rec-([a-z0-9]+)$/))) { sec = 'receitas'; html = vRecipe(m[1]); }
@@ -449,8 +452,7 @@ function render() {
   app.innerHTML = (storageOk ? '' : `<p class="warn">Este navegador não deixou salvar dados. O que você anotar agora some ao fechar a página. Instale o app para guardar tudo no aparelho.</p>`) + html;
   const last = S.meta.last?.projectId;
   const ct = counterTarget();
-  $('#navCounter').href = ct ? `#p-${ct.id}-contador` : '#contador';
-  for (const a of $$('#nav a')) a.toggleAttribute('aria-current', a.dataset.sec === sec) && a.setAttribute('aria-current', 'page');
+  navSec = sec; buildNav(); closeMenu();
   if (changed) window.scrollTo(0, 0);
   if (rm) mountReader(rm[1], rm[2]);
   afterRender();
@@ -503,6 +505,25 @@ function vToday() {
   } else {
     curHtml = `<div class="cont empty-cont"><div class="cbody"><h2>${S.projects.length ? 'Nenhum projeto em andamento' : 'Vamos começar?'}</h2><p class="cmeta">${S.projects.length ? 'Escolha um projeto ou comece um novo.' : 'Cadastre a peça que está nas suas agulhas agora.'}</p><a class="btn primary" href="#novo">Novo projeto</a></div></div>`;
   }
+  const B = {
+    continuar: () => curHtml,
+    atalhos: () => { const l = homeCfg().short.map(k => SHORTS.find(x => x[0] === k)).filter(x => x && (!x[3] || x[3]())); return l.length ? `<div class="shorts">${l.map(([k, n]) => shortcut(k, n)).join('')}</div>` : ''; },
+    negocios: () => BIZ ? bizCall('homeCard') : '',
+    semana: () => `<div class="card week"><h2>Últimos 7 dias</h2>
+      <p class="wk"><b>${fmtMin(weekMin)}</b> de crochê em ${weekSess} ${weekSess === 1 ? 'sessão' : 'sessões'}</p>
+      <div class="bars">${days.map((d, k) => `<div class="bcol"><div class="btrack"><i style="height:${mins[k] ? Math.max(8, mins[k] / max * 100) : 0}%" title="${fmtMin(mins[k])}"></i></div><span>${parseYmd(d).toLocaleDateString(LOCALE, { weekday: 'short' }).replace('.', '').slice(0, 3)}</span></div>`).join('')}</div>
+    </div>`,
+    agulhas: () => others.length ? `<div class="sec"><div class="sechead"><h2>Também nas agulhas</h2><a href="#projetos">Ver todos</a></div>
+      <div class="hscroll">${others.map(p => `<a class="mini" href="#p-${p.id}">${coverHtml(p, 'mcover')}<b>${esc(p.name)}</b><span>Carreira ${counters(p).rows}</span></a>`).join('')}</div></div>` : '',
+    ideias: () => `<div class="sec"><div class="sechead"><h2>Inspirações recentes</h2><span class="shacts"><button class="btn small" data-act="iadd">+ Nova</button><a href="#inspiracoes">Ver todas</a></span></div>
+      ${insp.length ? `<div class="hscroll">${insp.map(i => `<button class="mini" data-act="iview" data-id="${i.id}">${inspImg(i) ? `<img class="mcover" src="${esc(inspImg(i))}" alt="" referrerpolicy="no-referrer">` : `<div class="mcover ph" style="--c:${palColor(i.id)}"></div>`}<b>${esc(i.title || 'Sem título')}</b></button>`).join('')}</div>` : '<p class="muted">Salve pins e vídeos para os próximos projetos.</p>'}
+    </div>`,
+    receitas: () => `<div class="sec"><div class="sechead"><h2>Receitas recentes</h2><span class="shacts"><label class="btn small upl">+ Nova<input type="file" accept="application/pdf,.pdf" multiple id="pdfIn"></label><a href="#receitas">Ver todas</a></span></div>
+      ${recs.length ? `<div class="hscroll">${recs.map(r => `<a class="mini" href="#rec-${r.id}">${r.thumb ? `<img class="mcover rthumb" src="${imgUrl(r, 'thumb')}" alt="">` : `<span class="mcover illus">${catCoverHtml(r.category, 'recipes')}</span>`}<b>${esc(r.title || 'Sem título')}</b>${r.category ? `<span>${esc(r.category)}</span>` : ''}</a>`).join('')}</div>` : '<p class="muted">Guarde aqui os PDFs das suas receitas.</p>'}
+    </div>`,
+    estoque: () => stock.homeBlock(),
+  };
+  const cfg = homeCfg();
   return `<header class="today band">
     <div class="ttxt"><p class="brand">Mandalando <span>· Crochê Track</span></p><h1>${greeting()}${name ? `, ${esc(name)}` : ''}!</h1>
     <p class="tsub">${active.length ? `${active.length} ${active.length === 1 ? 'projeto' : 'projetos'} nas agulhas` : 'Que tal começar algo novo?'}</p></div>
@@ -512,21 +533,77 @@ function vToday() {
   ${sync.banner(esc) ? `<section class="band">${sync.banner(esc)}</section>` : ''}
   <section class="band tgrid">
     ${name ? '' : `<form class="card namecard" id="nameform">${langChips()}<label class="f">Qual é o seu nome?<input id="u-name" name="name" placeholder="Para a saudação aqui em cima" autocomplete="given-name"></label><button class="btn primary">Salvar</button></form>`}
-    ${curHtml}
-    ${BIZ ? bizCall('homeCard') : ''}
-    <div class="card week"><h2>Últimos 7 dias</h2>
-      <p class="wk"><b>${fmtMin(weekMin)}</b> de crochê em ${weekSess} ${weekSess === 1 ? 'sessão' : 'sessões'}</p>
-      <div class="bars">${days.map((d, k) => `<div class="bcol"><div class="btrack"><i style="height:${mins[k] ? Math.max(8, mins[k] / max * 100) : 0}%" title="${fmtMin(mins[k])}"></i></div><span>${parseYmd(d).toLocaleDateString(LOCALE, { weekday: 'short' }).replace('.', '').slice(0, 3)}</span></div>`).join('')}</div>
-    </div>
-    ${others.length ? `<div class="sec"><div class="sechead"><h2>Também nas agulhas</h2><a href="#projetos">Ver todos</a></div>
-      <div class="hscroll">${others.map(p => `<a class="mini" href="#p-${p.id}">${coverHtml(p, 'mcover')}<b>${esc(p.name)}</b><span>Carreira ${counters(p).rows}</span></a>`).join('')}</div></div>` : ''}
-    <div class="sec"><div class="sechead"><h2>Inspirações recentes</h2><span class="shacts"><button class="btn small" data-act="iadd">+ Nova</button><a href="#inspiracoes">Ver todas</a></span></div>
-      ${insp.length ? `<div class="hscroll">${insp.map(i => `<button class="mini" data-act="iview" data-id="${i.id}">${inspImg(i) ? `<img class="mcover" src="${esc(inspImg(i))}" alt="" referrerpolicy="no-referrer">` : `<div class="mcover ph" style="--c:${palColor(i.id)}"></div>`}<b>${esc(i.title || 'Sem título')}</b></button>`).join('')}</div>` : '<p class="muted">Salve pins e vídeos para os próximos projetos.</p>'}
-    </div>
-    <div class="sec"><div class="sechead"><h2>Receitas recentes</h2><span class="shacts"><label class="btn small upl">+ Nova<input type="file" accept="application/pdf,.pdf" multiple id="pdfIn"></label><a href="#receitas">Ver todas</a></span></div>
-      ${recs.length ? `<div class="hscroll">${recs.map(r => `<a class="mini" href="#rec-${r.id}">${r.thumb ? `<img class="mcover rthumb" src="${imgUrl(r, 'thumb')}" alt="">` : `<span class="mcover illus">${catCoverHtml(r.category, 'recipes')}</span>`}<b>${esc(r.title || 'Sem título')}</b>${r.category ? `<span>${esc(r.category)}</span>` : ''}</a>`).join('')}</div>` : '<p class="muted">Guarde aqui os PDFs das suas receitas.</p>'}
-    </div>
+    ${cfg.order.filter(k => !cfg.off.includes(k) && B[k]).map(k => B[k]()).join('\n')}
+    <button class="btn ghost small homeedit" data-act="homeedit">✎ Personalizar o início</button>
   </section>`;
+}
+
+/* ---------- menu e início personalizável ---------- */
+const ICONS = {
+  inicio: '<path d="M4 10.5 12 4l8 6.5V20h-5.5v-5.5h-5V20H4z"/>',
+  projetos: '<rect x="3" y="3" width="7.5" height="7.5" rx="2"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="2"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="2"/><rect x="13.5" y="13.5" width="7.5" height="7.5" rx="2"/>',
+  contador: '<circle cx="12" cy="12" r="9"/><path d="M12 7.5v9M7.5 12h9"/>',
+  inspiracoes: '<path d="M12 20s-7.5-4.6-7.5-10.2A4.3 4.3 0 0 1 12 7.3a4.3 4.3 0 0 1 7.5 2.5C19.5 15.4 12 20 12 20z"/>',
+  receitas: '<path d="M5 4.5h9.5L19 9v10.5H5z"/><path d="M14.5 4.5V9H19M8.5 13h7M8.5 16.5h5"/>',
+  estoque: '<path d="M3.5 8 12 4l8.5 4v8L12 20l-8.5-4z"/><path d="M3.5 8 12 12l8.5-4M12 12v8"/>',
+  negocios: '<path d="M3.5 12.5 12 4h8v8l-8.5 8.5z"/><circle cx="16" cy="8" r="1.6"/>',
+  ajustes: '<path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2.2"/><circle cx="10" cy="17" r="2.2"/>',
+  novo: '<path d="M12 5v14M5 12h14"/>',
+  escanear: '<path d="M4 8V5h3M17 5h3v3M20 16v3h-3M7 19H4v-3M7 9v6M10 9v6M13 9v6M16.5 9v6"/>',
+};
+const icon = k => `<svg class="ico" viewBox="0 0 24 24" aria-hidden="true">${ICONS[k] || ''}</svg>`;
+const counterHref = () => { const ct = counterTarget(); return ct ? `#p-${ct.id}-contador` : '#contador'; };
+const NAV = () => [['inicio', 'Início', '#inicio'], ['projetos', 'Projetos', '#projetos'], ['contador', 'Contador', counterHref()], ['inspiracoes', 'Ideias', '#inspiracoes'],
+  ['receitas', 'Receitas', '#receitas'], ['estoque', 'Estoque', '#estoque'], ...(BIZ ? [['negocios', 'Negócios', '#negocios']] : []), ['ajustes', 'Ajustes', '#ajustes']];
+let navSec = 'inicio';
+function buildNav() {
+  const n = $('#nav'); if (!n) return;
+  n.innerHTML = NAV().map(([k, l, h]) => `<a href="${h}" data-sec="${k}"${k === navSec ? ' aria-current="page"' : ''}${k === 'contador' ? ' id="navCounter"' : ''}>${icon(k)}<span>${l}</span></a>`).join('');
+}
+function openMenu() { buildNav(); $('#nav').hidden = false; $('#menuShade').hidden = false; $('#menuBtn').setAttribute('aria-expanded', 'true'); $('#nav a[aria-current]')?.focus({ preventScroll: true }); }
+function closeMenu() { const n = $('#nav'); if (!n || n.hidden) return; n.hidden = true; $('#menuShade').hidden = true; $('#menuBtn').setAttribute('aria-expanded', 'false'); }
+$('#menuBtn')?.addEventListener('click', () => $('#nav').hidden ? openMenu() : closeMenu());
+$('#menuShade')?.addEventListener('click', closeMenu);
+$('#nav')?.addEventListener('click', e => { if (e.target.closest('a')) closeMenu(); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closeMenu(); });
+addEventListener('hashchange', closeMenu);
+
+const HOME_BLOCKS = [['continuar', 'Continuar o projeto'], ['atalhos', 'Atalhos'], ['negocios', 'Negócios'], ['semana', 'Últimos 7 dias'], ['agulhas', 'Também nas agulhas'],
+  ['ideias', 'Inspirações recentes'], ['receitas', 'Receitas recentes'], ['estoque', 'Estoque']];
+// [id, nome, destino (#rota ou ação), mostrar só se]
+const SHORTS = [['novo', 'Novo projeto', '#novo'], ['contador', 'Contador', () => counterHref()], ['escanear', 'Escanear código', 'act:stscan'], ['estoque', 'Estoque', '#estoque'],
+  ['projetos', 'Projetos', '#projetos'], ['ideia', 'Nova ideia', 'act:iadd'], ['inspiracoes', 'Ideias', '#inspiracoes'], ['receitas', 'Receitas', '#receitas'],
+  ['negocios', 'Negócios', '#negocios', () => !!BIZ], ['ajustes', 'Ajustes', '#ajustes']];
+const SHORT_ICON = { ideia: 'inspiracoes' };
+function shortcut(k, n) {
+  const x = SHORTS.find(s => s[0] === k), to = typeof x[2] === 'function' ? x[2]() : x[2], ic = icon(SHORT_ICON[k] || k);
+  return to.startsWith('act:') ? `<button class="short" data-act="${to.slice(4)}">${ic}<span>${n}</span></button>` : `<a class="short" href="${to}">${ic}<span>${n}</span></a>`;
+}
+function homeCfg() {
+  const c = S.meta.home || {};
+  const order = (c.order || []).filter(k => HOME_BLOCKS.some(b => b[0] === k));
+  for (const [k] of HOME_BLOCKS) if (!order.includes(k)) order.splice(k === 'atalhos' && !c.order ? 1 : order.length, 0, k);
+  return { order, off: c.off || [], short: c.short || ['novo', 'contador', 'escanear', 'estoque'] };
+}
+function homeEdit() {
+  const c = homeCfg();
+  const row = ([k, n]) => `<li class="horow" data-k="${k}"><label><input type="checkbox" name="b-${k}" ${c.off.includes(k) ? '' : 'checked'}> ${n}</label>
+    <button type="button" class="btn icon small" data-mv="-1" aria-label="Subir">↑</button><button type="button" class="btn icon small" data-mv="1" aria-label="Descer">↓</button></li>`;
+  openDlg(`<form class="dform"><h2>Personalizar o início</h2><p class="hint">Escolha o que aparece na página inicial e em que ordem.</p>
+    <ul class="holist">${c.order.map(k => row(HOME_BLOCKS.find(b => b[0] === k))).join('')}</ul>
+    <h3>Atalhos</h3><div class="chips wrap">${SHORTS.filter(x => !x[3] || x[3]()).map(([k, n]) => `<label class="chip ck"><input type="checkbox" name="s-${k}" ${c.short.includes(k) ? 'checked' : ''}> ${n}</label>`).join('')}</div>
+    <div class="actions"><button type="button" class="btn ghost" id="homereset">Voltar ao padrão</button><span class="sp"></span><button type="button" class="btn ghost" data-close>Cancelar</button><button class="btn primary">Salvar</button></div></form>`,
+    async (fd, f) => {
+      const order = $$('.horow', f).map(li => li.dataset.k);
+      await setMeta('home', { order, off: order.filter(k => !fd.get('b-' + k)), short: SHORTS.map(x => x[0]).filter(k => fd.get('s-' + k)) });
+      toast('Início salvo'); go('#inicio');
+    });
+  dlg.querySelector('.holist').addEventListener('click', e => {
+    const b = e.target.closest('[data-mv]'); if (!b) return;
+    const li = b.closest('li'), to = b.dataset.mv === '-1' ? li.previousElementSibling : li.nextElementSibling?.nextElementSibling;
+    if (b.dataset.mv === '-1' && to) li.parentNode.insertBefore(li, to); else if (b.dataset.mv === '1' && li.nextElementSibling) li.parentNode.insertBefore(li, to || null);
+  });
+  $('#homereset').onclick = async () => { await delMeta('home'); dlg.close(); toast('Início no padrão'); go('#inicio'); };
 }
 
 /* ---------- tela: projetos ---------- */
@@ -672,6 +749,7 @@ function tSummary(p) {
       ${yarns.map(y => `<div class="yarn"><i style="--c:${yarnColor(y)}"></i><div><b>${esc([y.brand, y.color].filter(Boolean).join(' · ') || 'Linha')}</b><div class="muted">${esc([y.code && `cor ${y.code}`, y.lot && `lote ${y.lot}`, y.weight, y.qty].filter(Boolean).join(' · '))}</div></div></div>`).join('') || '<p class="muted">Nenhuma linha anotada.</p>'}
       ${p.hooks ? `<dl class="kv" style="margin-top:12px"><dt>Agulha</dt><dd>${esc(p.hooks)}</dd></dl>` : ''}
     </div>
+    ${stock.projectSummary(p)}
     <div class="card"><h2>Datas</h2><dl class="kv">
       <dt>Começou</dt><dd>${fmtDate(p.startDate)}</dd>
       <dt>Terminou</dt><dd>${fmtDate(p.endDate)}</dd>
@@ -723,6 +801,7 @@ function vForm(id) {
       <div id="yarns" style="display:grid;gap:10px">${(v.yarns?.length ? v.yarns : [{}]).map(yarnRow).join('')}</div>
       <button type="button" class="btn small" data-act="addYarn">+ Outra linha</button>
     </fieldset>
+    ${stock.projectFieldset(p)}
     ${S.recipes.length ? `<label class="f">Receita salva (PDF)<select name="recipeId" id="f-recipe"><option value="">—</option>${[...S.recipes].sort((a, b) => (a.title || '').localeCompare(b.title || '', 'pt-BR')).map(r => `<option value="${r.id}" ${r.id === v.recipeId ? 'selected' : ''}>${esc(r.title || 'Sem título')}</option>`).join('')}</select></label>` : ''}
     <label class="f">Agulha<input name="hooks" id="f-hooks" value="${esc(v.hooks)}" placeholder="Ex.: 3,5 mm (corpo) e 2,5 mm (acabamento)"></label>
     <label class="f">Notas<textarea name="notes" id="f-notes" placeholder="Alterações na receita, medidas, para quem é…">${esc(v.notes)}</textarea></label>
@@ -747,9 +826,15 @@ async function submitProject(f) {
     yarns, hooks: fd.get('hooks').trim(), notes: fd.get('notes').trim(), recipeId: fd.has('recipeId') ? fd.get('recipeId') : (old.recipeId || ''),
   };
   if (p.status === 'finalizado' && !p.endDate) p.endDate = today();
+  let low = [];
+  if ($('#suse', f) || old.stockUse) {
+    p.stockUse = $('#suse', f) ? stock.readUse(f) : old.stockUse;
+    stock.mergeYarns(p);
+    low = await stock.applyUse(old.stockUse, p.stockUse);
+  }
   await save('projects', p);
   navigator.storage?.persist?.().catch(() => {});
-  toast('Projeto salvo');
+  toast(low.length ? `Projeto salvo. Estoque: ${low.join('; ')}` : 'Projeto salvo');
   go(`#p-${id}`);
 }
 
@@ -1808,7 +1893,8 @@ async function exportBackup() {
   const insp = await Promise.all(S.insp.map(async i => ({ ...i, image: i.image ? await blobToDataUrl(i.image) : null })));
   const recipes = await Promise.all(S.recipes.map(async r => { const n = withParts(r, await Promise.all(recipeParts(r).map(async pt => ({ ...pt, pdf: pt.pdf ? await blobToDataUrl(pt.pdf) : null })))); return { ...n, thumb: r.thumb ? await blobToDataUrl(r.thumb) : null }; }));
   const biz = Object.values(S.meta).filter(m => /^biz/.test(m?.id || ''));
-  const data = { app: 'diario-croche', version: 2, exportedAt: new Date().toISOString(), projects: S.projects, sessions: S.sessions, photos, insp, recipes, biz };
+  const stockItems = await Promise.all(S.stock.map(async i => ({ ...i, photo: i.photo ? await blobToDataUrl(i.photo) : null })));
+  const data = { app: 'diario-croche', version: 2, exportedAt: new Date().toISOString(), projects: S.projects, sessions: S.sessions, photos, insp, recipes, biz, stock: stockItems };
   const name = `mandalando-backup-${today()}.json`;
   const file = new File([JSON.stringify(data)], name, { type: 'application/json' });
   try {
@@ -1830,6 +1916,7 @@ async function importBackup(file) {
     for (const r of d.recipes || []) await save('recipes', { ...withParts(r, recipeParts(r).map(pt => ({ ...pt, pdf: typeof pt.pdf === 'string' ? dataUrlToBlob(pt.pdf) : null }))), thumb: r.thumb ? dataUrlToBlob(r.thumb) : null });
     for (const m of d.marks || []) if (m?.id?.startsWith?.('mk:')) await setMeta(m.id, { parts: m.parts || {} }); // backup da 0.14
     await migrateMarks();
+    for (const i of d.stock || []) await save('stock', { ...i, photo: typeof i.photo === 'string' ? dataUrlToBlob(i.photo) : null }, { remote: true, keepTime: true });
     for (const m of d.biz || []) if (/^biz/.test(m?.id || '')) await setMeta(m.id, Object.fromEntries(Object.entries(m).filter(([k]) => k !== 'id')));
     toast('Backup restaurado'); render();
   } catch (e) { toast('Não deu para restaurar: ' + e.message); }
@@ -1892,6 +1979,7 @@ function photoView(id) {
 
 /* ---------- ações (cliques) ---------- */
 const ACT = {
+  homeedit: () => homeEdit(),
   filter: el => { homeFilter = el.dataset.f; render(); },
   theme: el => { applyTheme(el.dataset.v); render(); },
   fontsize: el => { applyFontSize(el.dataset.v); render(); },
@@ -2138,6 +2226,7 @@ document.addEventListener('submit', async e => {
   else if (e.target.id === 'nameform') { e.preventDefault(); const n = $('#u-name', e.target).value.trim(); await setMeta('user', { name: n }); toast(n ? `Prazer, ${n}!` : 'Nome removido'); render(); }
 });
 document.addEventListener('input', e => {
+  if (e.target.id === 'stsearch') { stock.onSearch(e.target.value); render(); const el = $('#stsearch'); el?.focus(); el?.setSelectionRange(el.value.length, el.value.length); return; }
   if (e.target.id !== 'csearch') return;
   const k = e.target.dataset.k, V = VS[k], was = V.q; V.q = e.target.value;
   if (V.cat === null && !!was !== !!V.q) { render(); const el = $('#csearch'); el?.focus(); el?.setSelectionRange(el.value.length, el.value.length); return; }
@@ -2160,6 +2249,9 @@ function refresh() {
 dlg.addEventListener('close', () => { if (refreshPending) setTimeout(refresh, 50); });
 addEventListener('hashchange', () => { refreshPending = false; });
 const sync = createSync({ S, save, removeRec, setMeta, delMeta, toast, uid, today, refresh });
+const stock = createStock({ S, save, removeRec, esc, toast, toastUndo, openDlg, ask, go, render, uid, shrink, imgUrl, $, $$, dlg,
+  colorOf: i => yarnColor({ color: i.color, brand: i.brand }), mandala: mandalaSvg, statusName: s => STATUS[s] || '' });
+Object.assign(ACT, stock.acts);
 
 /* ---------- remove os exemplos das primeiras versões ---------- */
 // Versões antigas criavam 1 projeto e 2 inspirações de exemplo. Apaga só esses itens, pelo nome exato.

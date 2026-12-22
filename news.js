@@ -1,5 +1,11 @@
 // Novidades de cada versão, da mais nova para a mais antiga. Ao lançar uma versão, acrescente uma entrada no topo.
 export const NEWS = [
+  { v: '0.21.0', d: '2026-12-22', items: [
+    'Menu novo: o botão no canto de cima abre a lista de seções, no lugar da barra de baixo.',
+    'Início do seu jeito: escolha os blocos, a ordem e os atalhos em “Personalizar o início”.',
+    'Estoque de fios, agulhas e aviamentos, com leitor de código de barras pela câmera.',
+    'Baixa automática: o material escolhido no projeto sai do estoque ao salvar.',
+  ] },
   { v: '0.20.0', d: '2026-12-23', items: [
     'Mandarim, russo e japonês: escolha o idioma em Ajustes → Você.',
   ] },
