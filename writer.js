@@ -79,6 +79,7 @@ export function createWriter(api) {
         ${b('[ ]', 'sym')}${b('( )', 'sym')}${b('{ }', 'sym')}${b('* *', 'sym')}${b('×', 'sym')}${b(',', 'sym')}${b('! !', 'sym')}
         <button type="button" class="wb lab" data-wact="count" title="Contar os pontos desta carreira" aria-label="Contar os pontos desta carreira">Σ</button>
         <button type="button" class="wb lab" data-wact="color" title="Cor do fio" aria-label="Cor do fio">🎨</button>
+        <button type="button" class="wb lab" data-wact="mat" title="Materiais" aria-label="Materiais">🧶</button>
         <button type="button" class="wb lab" data-wact="help" title="Como escrever" aria-label="Como escrever">?</button>
       </div>
       <div class="wrowb wst">${N.st.map(s => b(s)).join('')}${custom().map(s => b(s, 'mine')).join('')}
@@ -164,6 +165,12 @@ export function createWriter(api) {
     if (ta.selectionStart === ta.selectionEnd) { const a0 = ta.selectionStart, m0 = ta.value.slice(0, a0).match(/, ?$/); if (m0) { ta.setRangeText('', a0 - m0[0].length, a0); ta.setSelectionRange(a0 - m0[0].length, a0 - m0[0].length); } }
     const v = ta.value, a = ta.selectionStart;
     const ls = v.lastIndexOf('\n', a - 1) + 1, line = v.slice(ls, a);
+    // lista (materiais): Enter continua com "- "; item vazio + Enter encerra
+    const li = line.match(/^(\s*)- (.*)$/);
+    if (li && ta.selectionStart === ta.selectionEnd) {
+      if (!li[2].trim()) { ta.setRangeText('', ls, a, 'end'); ta.dispatchEvent(new Event('input', { bubbles: true })); return true; }
+      insert(ta, `\n${li[1]}- `); return true;
+    }
     const m = line.match(LABEL);
     if (!m) return false;
     if (!line.slice(m[0].length).trim() && ta.selectionStart === ta.selectionEnd) {
@@ -231,6 +238,7 @@ export function createWriter(api) {
       else if (act === 'mystitch') return myStitches();
       else if (act === 'count') return countLine(ta);
       else if (act === 'color') return colorDlg(ta);
+      else if (act === 'mat') return addMaterials(ta);
       else if (act === 'help') return help();
       ta.focus();
     });
@@ -317,6 +325,18 @@ export function createWriter(api) {
     ta.dispatchEvent(new Event('input', { bubbles: true })); showCaret(ta); ta.focus();
     toast(`${n} pontos`);
   }
+  // 🧶: seção de materiais no começo do texto (ou vai até ela, se já existir)
+  function addMaterials(ta) {
+    const v = ta.value, m = v.match(/^\s*#{1,3}\s*(materiais|material|materials|materiales)\b.*$/im);
+    if (m) {
+      const start = m.index + m[0].length, rest = v.slice(start), end = rest.search(/\n\s*\n|\n\s*#|\n\s*(rnds?|rounds?|rows?|r|c|carreira|volta|v)\s*\d/i);
+      const at = end < 0 ? v.length : start + end; ta.focus(); ta.setSelectionRange(at, at); insert(ta, '\n- '); return;
+    }
+    const title = notation() === 'pt' ? 'Materiais' : 'Materials';
+    ta.focus(); ta.setSelectionRange(0, 0);
+    insert(ta, `### ${title}\n- \n\n`);
+    const pos = `### ${title}\n- `.length; ta.setSelectionRange(pos, pos); showCaret(ta);
+  }
   function colorDlg(ta) {
     const at = ta.selectionStart;
     openDlg(`<form class="dform"><h2>Cor do fio</h2><p class="hint">A cor marca as próximas carreiras, até a próxima troca.</p>
@@ -335,13 +355,15 @@ export function createWriter(api) {
     openDlg(`<div class="dform whelp"><h2>Como escrever</h2>
       <table><tr><td translate="no"><b>Rnd 1:</b></td><td>começa uma carreira (o botão da barra numera sozinho)</td></tr>
       <tr><td translate="no"><b>Rnd 7-12:</b></td><td>várias carreiras iguais; no modo seguir, conta uma por uma</td></tr>
-      <tr><td translate="no"><b>### Braço (x2)</b></td><td>parte da peça; “(x2)” mostra “fazer 2”</td></tr>
+      <tr><td translate="no"><b>### Braço (x2)</b></td><td>parte da peça; “(x2)” mostra “fazer 2”, e o modo seguir passa pela parte 2 vezes (1/2, 2/2)</td></tr>
       <tr><td translate="no"><b>{ … }</b></td><td>dica ou comentário, em itálico</td></tr>
       <tr><td translate="no"><b>* … *</b></td><td>trecho que se repete, em destaque</td></tr>
       <tr><td translate="no"><b>! … !</b></td><td>aviso importante, em negrito</td></tr>
       <tr><td translate="no"><b>[R2]</b></td><td>cita outra carreira; tocar leva até ela</td></tr>
       <tr><td translate="no"><b>(18)</b></td><td>contagem no fim da carreira; Σ conta sozinho quando a carreira é simples</td></tr>
-      <tr><td translate="no"><b>🎨</b></td><td>cor do fio a partir daqui</td></tr>
+      <tr><td translate="no"><b>🎨</b></td><td>cor do fio a partir daqui; as cores viram uma tabela no começo da receita</td></tr>
+      <tr><td translate="no"><b>🧶</b></td><td>lista de materiais no começo (fio, agulha, olhinhos, enchimento)</td></tr>
+      <tr><td translate="no"><b>- …</b></td><td>item de lista</td></tr>
       <tr><td translate="no"><b>[03:25]</b></td><td>minuto do vídeo</td></tr>
       <tr><td translate="no"><b>📷</b></td><td>foto da carreira onde está o cursor, guardada na receita</td></tr></table>
       <p class="hint">Sem contagem escrita, o app mostra a dele com “≈” quando a carreira é simples (confira em receitas mais elaboradas).</p>
@@ -383,12 +405,13 @@ export function createWriter(api) {
         <label><input type="radio" name="fmt" value="html"><span>Página (para compartilhar)</span></label></fieldset>
       <label class="ck"><input type="checkbox" name="ph" ${hasPh ? 'checked' : 'disabled'}> <span>Fotos das carreiras</span>${hasPh ? '' : ' <span>(nenhuma ainda)</span>'}</label>
       <label class="ck"><input type="checkbox" name="gl" checked> Pontos desta receita</label>
+      ${/^\s*🎨/m.test(r.text || '') ? '<label class="ck"><input type="checkbox" name="ct" checked> Tabela de cores</label>' : ''}
       <label class="ck"><input type="checkbox" name="nt" ${r.note ? 'checked' : 'disabled'}> Notas</label>
       <label class="ck"><input type="checkbox" name="ts" ${hasT ? 'checked' : 'disabled'}> Diário de testes</label>
       <p class="hint">Sai no estilo, nas cores e na letra escolhidos em Aparência.</p>${r.mine ? '' : '<p class="hint">Como a receita é de outra pessoa, o crédito e o link vão junto.</p>'}
       <div class="actions end"><button type="button" class="btn ghost" data-close>Cancelar</button><button class="btn primary">Exportar</button></div></form>`,
       async fd => {
-        const o = { ph: !!fd.get('ph'), gl: !!fd.get('gl'), nt: !!fd.get('nt'), ts: !!fd.get('ts') };
+        const o = { ph: !!fd.get('ph'), gl: !!fd.get('gl'), nt: !!fd.get('nt'), ts: !!fd.get('ts'), ct: !!fd.get('ct') };
         if (fd.get('fmt') === 'pdf') makePdf(rid, o); else await shareExport(rid, o);
       });
   }
@@ -399,7 +422,7 @@ export function createWriter(api) {
     const vars = ['--bg', '--card', '--ink', '--muted', '--line', '--acc', '--acc-ink', '--link'].map(k => `${k}:${v(k)}`).join(';');
     const urls = {};
     if (o.ph) for (const ph of r.photos || []) if (ph.blob) urls[ph.id] = await b2d(await shrink(ph.blob, 900));
-    const body = WR.render(r, { esc, ...L, nota: notation(), glossary: o.gl, photos: o.ph ? photoMap(r, ph => urls[ph.id]) : {}, timeHref: t => timeHref(safeUrl(r.link) || '', t) });
+    const body = WR.render(r, { esc, ...L, nota: notation(), glossary: o.gl, colors: o.ct, photos: o.ph ? photoMap(r, ph => urls[ph.id]) : {}, timeHref: t => timeHref(safeUrl(r.link) || '', t) });
     const font = await WR.fontCss(L.font);
     const link = safeUrl(r.link);
     const credit = r.mine ? `${T('Criação de')} ${esc(r.author || S.meta.user?.name || '')}` : [r.author && `${T('Receita de')} ${esc(r.author)}`, r.source && esc(r.source), link && `<a href="${esc(link)}">${esc(link)}</a>`].filter(Boolean).join(' · ');
@@ -623,13 +646,17 @@ ${o.forPdf ? '' : `<button class="pdf" onclick="print()">${esc(T('Salvar como PD
     if (p) await setRows(p, v);
     else { const m = { ...(S.meta.wfollow || {}), [r.id]: v }; delete m.id; await setMeta('wfollow', m); }
     // atualiza só a lista e a barra: o vídeo aberto continua tocando
+    const D = el => ({ ps: +el.dataset.ps, L: +el.dataset.l, m: +el.dataset.m || 1, rel: +el.dataset.rel || 0, n: +el.dataset.n || 1 });
     for (const el of $$('.frow')) {
-      const k = +el.dataset.i, nn = +el.dataset.n || 1, done = k + nn <= v, on = !done && v >= k;
-      el.classList.toggle('done', done); el.classList.toggle('cur', on);
-      const num = el.querySelector('.rnum'), lab = el.querySelector('.rlab'), pr = el.querySelector('.fprog');
-      const range = el.dataset.range;
-      num.textContent = done ? '✓' : range;
-      pr.textContent = on && nn > 1 ? `${v - k + 1}/${nn}` : '';
+      const st = WR.rstate(v, D(el));
+      el.classList.toggle('done', st.s === 'done'); el.classList.toggle('cur', st.s === 'cur');
+      el.querySelector('.rnum').textContent = st.s === 'done' ? '✓' : el.dataset.range;
+      el.querySelector('.fprog').textContent = st.prog || '';
+    }
+    // parte "(x2)": mostra em qual volta está (1/2, 2/2)
+    for (const h of $$('.wfollow .wpart[data-ps]')) {
+      const ps = +h.dataset.ps, L = +h.dataset.l, m = +h.dataset.m, f = h.querySelector('.fcopy');
+      if (f) f.textContent = v >= ps && v < ps + L * m ? `${Math.floor((v - ps) / L) + 1}/${m}` : '';
     }
     const now = $('#wfnow'); if (now) now.innerHTML = n ? v >= n ? esc(tr('✓ Tudo feito')) : `<b translate="no">${esc(rows[v])}</b> · ${v + 1}/${n}` : '';
     $('.frow.cur')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
@@ -689,7 +716,7 @@ ${o.forPdf ? '' : `<button class="pdf" onclick="print()">${esc(T('Salvar como PD
       wphdel: async el => { if (!await ask('Tirar esta foto da receita?', 'Tirar')) return; const r = recipe(el.dataset.id); const unc = r.coverPhoto === el.dataset.p ? { thumb: r.pdfThumb || null, coverCustom: false, coverPhoto: null, pdfThumb: null } : {}; await save('recipes', { ...r, ...unc, photos: (r.photos || []).filter(p => p.id !== el.dataset.p) }); render(); },
       wvideo: el => toggleVideo(el),
       wstep: el => { if (prefs().vibrate) navigator.vibrate?.(12); navigator.vibrate?.(+el.dataset.d > 0 ? 18 : [8, 40, 8]); setPos(curPos() + +el.dataset.d); },
-      wgo: (el, e) => { const a = e?.target?.closest?.('a'); if (a) { window.open(a.href, '_blank', 'noopener'); return; } setPos(+el.dataset.i); },
+      wgo: (el, e) => { const a = e?.target?.closest?.('a'); if (a) { window.open(a.href, '_blank', 'noopener'); return; } const ps = +el.dataset.ps, L = +el.dataset.l, m = +el.dataset.m || 1, cur = curPos(); const c = m > 1 && cur >= ps && cur < ps + L * m ? Math.floor((cur - ps) / L) : 0; setPos(+el.dataset.i + c * L); },
       wfs: async el => { const v = Math.max(0.8, Math.min(2, Math.round(((prefs().wfs || 1) + 0.15 * el.dataset.d) * 100) / 100)); await setPref('wfs', v); $('.wfollow')?.style.setProperty('--wfs', v); },
       wtest: el => testForm(el.dataset.id),
       wtestdel: async el => {

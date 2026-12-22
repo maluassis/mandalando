@@ -556,6 +556,13 @@ const textos = {
   '“Exportar” → “Arquivo PDF” agora cria o PDF no próprio celular: depois é só tocar em “Abrir ou enviar…” (leitores de PDF, Drive, WhatsApp, e-mail) ou “Salvar no celular”. As fotos da receita saem junto; as sem carreira vão para “Fotos”, no fim.': '“Exportar” → “Archivo PDF” ahora crea el PDF en el móvil: luego toca “Abrir o enviar…” (lectores de PDF, Drive, WhatsApp, correo) o “Guardar en el móvil”. Las fotos de la receta salen incluidas; las que no tienen vuelta van a “Fotos”, al final.',
   'Foto da receita como capa: ao abrir uma foto, “Usar como capa da receita”. Botão “all around” (ou “em toda a volta”) na barra de pontos. Carreiras como C1 (português) e R1 (inglês).': 'Foto de la receta como portada: al abrir una foto, “Usar como portada de la receta”. Botón “all around” en la barra de puntos. Vueltas como C1 (portugués) y R1 (inglés).',
   'Contagem automática mais cuidadosa com “all around”: sem saber os pontos da carreira anterior, o app não chuta. A página da receita mostra “Visualização”, o cartão das receitas escritas ganhou capa com lápis, e o topo do projeto não tem mais o logo.': 'Conteo automático más cuidadoso con “all around”: sin saber los puntos de la vuelta anterior, la app no adivina. La página de la receta muestra “Vista previa”, las tarjetas de recetas escritas tienen portada con lápiz y la cabecera del proyecto ya no tiene el logo.',
+  'Tabela de cores': 'Tabla de colores',
+  'cor do fio a partir daqui; as cores viram uma tabela no começo da receita': 'color del hilo a partir de aquí; los colores forman una tabla al principio de la receta',
+  'lista de materiais no começo (fio, agulha, olhinhos, enchimento)': 'lista de materiales al principio (hilo, aguja, ojitos, relleno)',
+  'item de lista': 'elemento de lista',
+  'parte da peça; “(x2)” mostra “fazer 2”, e o modo seguir passa pela parte 2 vezes (1/2, 2/2)': 'parte de la pieza; “(x2)” muestra “hacer 2” y el modo seguir pasa por la parte 2 veces (1/2, 2/2)',
+  'Tabela de cores: as linhas 🎨 viram um quadro no começo da receita (ex.: R1–5 Bege, R6 Marrom), separado por parte. Também sai no PDF.': 'Tabla de colores: las líneas 🎨 forman un cuadro al principio de la receta (ej.: R1–5 Beige, R6 Marrón), separado por parte. También sale en el PDF.',
+  'Amigurumi: botão 🧶 cria a lista de materiais no começo (Enter continua a lista). Partes com “(x2)” são percorridas 2 vezes no modo seguir, com “Braço 1/2” e “2/2”.': 'Amigurumi: el botón 🧶 crea la lista de materiales al principio (Enter continúa la lista). Las partes con “(x2)” se recorren 2 veces en el modo seguir, con “Brazo 1/2” y “2/2”.',
 };
 
 const padroes = [

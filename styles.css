@@ -750,7 +750,8 @@ body.wmode #menuBtn,body.wmode #homeBtn{display:none}
 .wfbar{position:fixed;left:0;right:0;bottom:0;z-index:20;display:flex;align-items:center;gap:8px;padding:10px 14px calc(10px + env(safe-area-inset-bottom));background:var(--card);box-shadow:0 -4px 18px rgb(0 0 0/.12)}
 .wfbar .rcn{display:flex;flex-direction:column;min-width:0}
 .wfbar .rcn small,.wfbar .rcn select{max-width:9em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px}
-.wfbar #wfnow{font-size:15px;white-space:nowrap}
+.wfbar #wfnow{font-size:15px;line-height:1.15;overflow-wrap:anywhere}
+.wfbar .rcn{flex:1 1 0}
 .wfbar .cam{display:grid;place-items:center;cursor:pointer;font-size:20px}
 #ytbox{margin:8px 0}
 .ytin{position:relative;aspect-ratio:16/9;border-radius:14px;overflow:hidden;background:#000}

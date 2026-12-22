@@ -555,6 +555,13 @@ const textos = {
   '“Exportar” → “Arquivo PDF” agora cria o PDF no próprio celular: depois é só tocar em “Abrir ou enviar…” (leitores de PDF, Drive, WhatsApp, e-mail) ou “Salvar no celular”. As fotos da receita saem junto; as sem carreira vão para “Fotos”, no fim.': '「書き出し」→「PDFファイル」でスマホ上でPDFを作成。あとは「開く・送る…」（PDFリーダー、ドライブ、WhatsApp、メール）か「スマホに保存」。レシピの写真も入り、段のない写真は最後の「写真」にまとまります。',
   'Foto da receita como capa: ao abrir uma foto, “Usar como capa da receita”. Botão “all around” (ou “em toda a volta”) na barra de pontos. Carreiras como C1 (português) e R1 (inglês).': 'レシピの写真を表紙に：写真を開いて「レシピの表紙にする」。編み目バーに「all around」ボタン。段は C1（ポルトガル語）、R1（英語）と表記。',
   'Contagem automática mais cuidadosa com “all around”: sem saber os pontos da carreira anterior, o app não chuta. A página da receita mostra “Visualização”, o cartão das receitas escritas ganhou capa com lápis, e o topo do projeto não tem mais o logo.': '「all around」の自動計算が慎重に：前の段の目数がわからないときは推測しません。レシピページは「プレビュー」表示、書いたレシピのカードに鉛筆の表紙、作品ページの上部からロゴを外しました。',
+  'Tabela de cores': '配色表',
+  'cor do fio a partir daqui; as cores viram uma tabela no começo da receita': 'ここからの糸の色。色はレシピの最初に表としてまとまります',
+  'lista de materiais no começo (fio, agulha, olhinhos, enchimento)': '最初に材料リスト（糸、かぎ針、目、わた）',
+  'item de lista': 'リストの項目',
+  'parte da peça; “(x2)” mostra “fazer 2”, e o modo seguir passa pela parte 2 vezes (1/2, 2/2)': 'パーツ。「(x2)」で「2つ作る」と表示し、追いかけモードではそのパーツを2回たどります（1/2、2/2）',
+  'Tabela de cores: as linhas 🎨 viram um quadro no começo da receita (ex.: R1–5 Bege, R6 Marrom), separado por parte. Também sai no PDF.': '配色表：🎨 の行がレシピの最初に表としてまとまります（例：R1–5 ベージュ、R6 茶色）。パーツごとに分かれ、PDFにも入ります。',
+  'Amigurumi: botão 🧶 cria a lista de materiais no começo (Enter continua a lista). Partes com “(x2)” são percorridas 2 vezes no modo seguir, com “Braço 1/2” e “2/2”.': 'あみぐるみ：🧶 ボタンで最初に材料リストを作成（Enterでリストが続きます）。「(x2)」のパーツは追いかけモードで2回たどり、「腕 1/2」「2/2」と表示します。',
 };
 
 const padroes = [

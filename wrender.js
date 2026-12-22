@@ -123,7 +123,42 @@ export function parse(text) {
     prev = nums || prev;
     it._all = all;
   }
+  // posições do modo seguir: uma parte "(x2)" é percorrida 2 vezes (Braço 1 de 2, Braço 2 de 2)
+  let pos = 0, P = null, rel = 0;
+  const close = () => { if (P) { P.L = rel; pos = P.ps + rel * P.m; P = null; } };
+  for (const it of items) {
+    if (it.t === 'part') { close(); P = it; it.ps = pos; it.m = Math.max(1, it.mult || 1); rel = 0; continue; }
+    if (it.t !== 'round') continue;
+    if (P) { it.P = P; it.ps = P.ps; it.rel = rel; it.m = P.m; rel += it.n; }
+    else { it.ps = pos; it.rel = 0; it.m = 1; it.L = it.n; pos += it.n; }
+  }
+  close();
+  for (const it of items) if (it.P) { it.L = it.P.L; it.i0 = it.ps + it.rel; delete it.P; } else if (it.t === 'round') it.i0 = it.ps;
   return items;
+}
+// onde a carreira está em relação à posição atual: feita, atual ou por fazer (na volta atual da parte)
+export function rstate(cur, d) {
+  if (cur == null) return { s: '' };
+  const L = d.L || d.n, end = d.ps + L * d.m;
+  if (cur >= end) return { s: 'done', c: d.m - 1 };
+  if (cur < d.ps) return { s: '', c: 0 };
+  const c = Math.floor((cur - d.ps) / L), r = (cur - d.ps) % L;
+  if (r >= d.rel + d.n) return { s: 'done', c };
+  if (r >= d.rel) return { s: 'cur', c, prog: d.n > 1 ? `${r - d.rel + 1}/${d.n}` : '' };
+  return { s: '', c };
+}
+// tabela de cores: carreiras seguidas da mesma cor viram uma linha (R1–R3 · Amarelo)
+export function colorTable(items) {
+  const rows = [];
+  for (const it of items) {
+    if (it.t === 'part') { rows.push({ part: it.title }); continue; }
+    if (it.t !== 'round' || !it.color) continue;
+    const last = rows[rows.length - 1];
+    if (last && !last.part && last.name === it.color.name && last.word === it.word && last.b + 1 === it.a) last.b = it.b;
+    else rows.push({ name: it.color.name, hex: it.color.hex, word: it.word, a: it.a, b: it.b });
+  }
+  // partes sem nenhuma cor não entram
+  return rows.filter((r, k) => !r.part || (rows[k + 1] && !rows[k + 1].part));
 }
 export function guessHex(name) {
   const n = norm(name);
@@ -161,6 +196,7 @@ export async function fontCss(f) {
   } catch { return ''; }
 }
 
+const MAT = /^(materiais|material|materials|materiales|materiaux|材料|материалы|材料・道具)\b/;
 export const photoKey = (part, a) => `${norm(part)}|${a}`;
 
 /* opts: { esc, link, style, scheme, font, cur (modo seguir), photos: key→[url], nota, glossary, timeHref } */
@@ -173,28 +209,41 @@ export function render(r, o) {
     .replace(/\{([^{}]*)\}/g, '<em class="wnote">$1</em>')
     .replace(/!([^!\n]+)!/g, '<strong class="wwarn">$1</strong>')
     .replace(/\*([^*\n]+)\*/g, '<span class="wrep">*$1*</span>');
-  let prev = 0;
+  let prev = 0, inMat = false, matOpen = false;
   const out = [], used = new Set();
+  const closeMat = () => { if (!matOpen) return ''; matOpen = false; return '</ul></div>'; };
   const cur = o.cur;
   for (const it of items) {
-    if (it.t === 'gap') { out.push('<div class="wgap"></div>'); continue; }
+    if (it.t === 'gap') { if (!inMat) out.push('<div class="wgap"></div>'); continue; }
+    if (it.t !== 'text' && it.t !== 'gap' && inMat) { out.push(closeMat()); inMat = false; }
     if (it.t === 'color') { out.push(`<p class="wcolor"><i style="background:${esc(it.hex || 'transparent')}"></i>${esc(it.name)}</p>`); continue; }
-    if (it.t === 'part') { prev = 0; out.push(`<h3 class="wpart">${inline(it.title)}${it.mult > 1 ? ` <span class="wmult">${esc(tr('fazer'))} ${it.mult}</span>` : ''}</h3>`); continue; }
-    if (it.t === 'text') { out.push(`<p class="wline">${inline(it.line)}</p>`); continue; }
+    if (it.t === 'part') {
+      prev = 0; inMat = MAT.test(norm(it.title));
+      if (inMat) { out.push(`<div class="wmat"><h3 class="wpart">${inline(it.title)}</h3><ul>`); matOpen = true; continue; }
+      const st = cur != null && it.m > 1 ? rstate(cur, { ps: it.ps, L: it.L, m: it.m, rel: 0, n: it.L }) : null;
+      const copy = st && cur >= it.ps && cur < it.ps + it.L * it.m ? st.c + 1 : 0;
+      out.push(`${closeMat()}<h3 class="wpart"${cur != null && it.m > 1 ? ` data-ps="${it.ps}" data-l="${it.L}" data-m="${it.m}"` : ''}>${inline(it.title)}${it.mult > 1 ? ` <span class="wmult">${esc(tr('fazer'))} ${it.mult}</span>` : ''}${cur != null && it.m > 1 ? `<span class="fcopy">${copy ? `${copy}/${it.m}` : ''}</span>` : ''}</h3>`); continue;
+    }
+    if (it.t === 'text') {
+      const li = it.line.match(/^\s*[-•*]\s+(.*)$/);
+      if (inMat) { out.push(`<li>${inline(li ? li[1] : it.line)}</li>`); continue; }
+      out.push(li ? `<p class="wline wli">${inline(li[1])}</p>` : `<p class="wline">${inline(it.line)}</p>`); continue;
+    }
     const auto = it.countN == null ? autoCount(it._all, prev, o.nota) : null;
     const count = it.count ? esc(it.count) : auto ? String(auto) : '';
     prev = it.countN ?? auto ?? 0;
     const range = it.n > 1 ? `${it.a}–${it.b}` : String(it.a);
-    const state = cur == null ? '' : cur >= it.i0 + it.n ? ' done' : cur >= it.i0 ? ' cur' : '';
-    const prog = cur != null && it.n > 1 && state === ' cur' ? ` <span class="fprog">${cur - it.i0 + 1}/${it.n}</span>` : '<span class="fprog"></span>';
+    const rs = rstate(cur, it), state = rs.s ? ' ' + rs.s : '';
+    const prog = ` <span class="fprog">${rs.prog || ''}</span>`;
     used.add(photoKey(it.part, it.a));
     const ph = (o.photos?.[photoKey(it.part, it.a)] || []).map(u => `<img class="wph" src="${u}" alt="" loading="lazy">`).join('');
-    out.push(`<div class="rd${cur != null ? ' frow' : ''}${state}"${cur != null ? ` data-act="wgo" data-i="${it.i0}" data-n="${it.n}"` : ''}${it.color?.hex ? ` style="--y:${esc(it.color.hex)}"` : ''} data-r="${it.a}" data-range="${range}">
+    out.push(`<div class="rd${cur != null ? ' frow' : ''}${state}"${cur != null ? ` data-act="wgo" data-i="${it.i0}" data-n="${it.n}" data-ps="${it.ps}" data-l="${it.L}" data-m="${it.m}" data-rel="${it.rel}"` : ''}${it.color?.hex ? ` style="--y:${esc(it.color.hex)}"` : ''} data-r="${it.a}" data-range="${range}">
       <div class="rh"><span class="rnum">${state === ' done' ? '✓' : range}</span><span class="rlab">${esc(lab(it.word, range))}${prog}</span></div>
       <div class="rb">${ph ? `<div class="wphs">${ph}</div>` : ''}${it.lines.map(x => `<p class="ln">${inline(x)}</p>`).join('')}</div>
       <div class="rc">${count ? `<span class="cnt${it.count ? '' : ' auto'}"${it.count ? '' : ` title="${esc(tr('Contagem automática, confira'))}"`}>${it.count ? '' : '≈ '}${count}</span>` : ''}</div>
     </div>`);
   }
+  out.push(closeMat());
   // fotos sem carreira (ou de carreira que saiu do texto) vão juntas no fim
   const rest = Object.entries(o.photos || {}).filter(([k]) => !used.has(k)).flatMap(([, l]) => l);
   if (rest.length) out.push(`<div class="wphgal"><h4>${esc(tr('Fotos'))}</h4><div>${rest.map(u => `<img class="wph" src="${u}" alt="" loading="lazy">`).join('')}</div></div>`);
@@ -206,13 +255,27 @@ export function render(r, o) {
     const seen = new Set(), list = used.filter(([a, m]) => !seen.has(m) && seen.add(m));
     if (list.length) gl = `<div class="wgl"><h4>${esc(tr('Pontos desta receita'))} (${o.nota === 'pt' ? 'PT' : o.nota.toUpperCase()})</h4>${list.map(([a, m]) => `<b>${esc(a)}</b><span>${esc(tr(m))}</span>`).join('')}</div>`;
   }
-  return `<div class="wr s-${o.style} c-${o.scheme} f-${o.font}"><div translate="no">${gl}</div><div class="wbody" translate="no">${out.join('')}</div></div>`;
+  let ct = '';
+  if (o.colors !== false) {
+    const rows = colorTable(items);
+    if (rows.some(r => !r.part)) ct = `<div class="wct"><h4>${esc(tr('Cores'))}</h4>${rows.map(r => r.part ? `<p class="wctp">${esc(r.part)}</p>` : `<p><b>${esc(lab(r.word, r.a === r.b ? r.a : `${r.a}–${r.b}`))}</b><i style="background:${esc(r.hex || 'transparent')}"></i><span>${esc(r.name)}</span></p>`).join('')}</div>`;
+  }
+  return `<div class="wr s-${o.style} c-${o.scheme} f-${o.font}"><div translate="no">${gl}${ct}</div><div class="wbody" translate="no">${out.join('')}</div></div>`;
 }
 
 // linhas que o modo seguir percorre (faixas "Rnd 7-12" viram 6 carreiras)
 export function steps(text) {
-  const out = [];
-  for (const it of parse(text)) if (it.t === 'round') for (let k = it.a; k <= it.b; k++) out.push({ label: lab(it.word, k), part: it.part, a: it.a, range: it.n > 1 ? `${it.a}–${it.b}` : '' });
+  const items = parse(text), out = [];
+  const add = (it, c) => { for (let k = it.a; k <= it.b; k++) out.push({ label: lab(it.word, k) + (it.m > 1 ? ` · ${it.part} ${c + 1}/${it.m}` : ''), part: it.part, a: it.a, range: it.n > 1 ? `${it.a}–${it.b}` : '' }); };
+  for (let k = 0; k < items.length; k++) {
+    const it = items[k];
+    if (it.t === 'part') {
+      const rounds = []; let j = k + 1; for (; j < items.length && items[j].t !== 'part'; j++) if (items[j].t === 'round') rounds.push(items[j]);
+      for (let c = 0; c < it.m; c++) for (const r of rounds) add(r, c);
+      k = j - 1; continue;
+    }
+    if (it.t === 'round') add(it, 0);
+  }
   return out;
 }
 
@@ -252,6 +315,20 @@ export const CSS = `
 .wr .wphgal{margin-top:14px}
 .wr .wphgal h4{margin:0 0 6px;font-size:.8em;letter-spacing:.05em;text-transform:uppercase;color:var(--wn)}
 .wr .wphgal div{display:flex;flex-wrap:wrap;gap:6px}
+.wr .wct{background:var(--wcard);border-radius:14px;padding:10px 12px;margin:0 0 12px;font-size:.86em;display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:3px 12px}
+.wr .wct h4{grid-column:1/-1;margin:0 0 4px;font-size:.8em;letter-spacing:.05em;text-transform:uppercase;color:var(--wn)}
+.wr .wct p{display:flex;align-items:center;gap:6px;margin:0}
+.wr .wct b{min-width:3.6em;color:var(--wh)}
+.wr .wct i{width:13px;height:13px;border-radius:50%;border:1px solid rgb(0 0 0/.2);flex:none}
+.wr .wct .wctp{grid-column:1/-1;font-weight:800;margin-top:4px;color:var(--wn)}
+.wr .wmat{background:var(--wcard);border-radius:14px;padding:4px 12px 8px;margin:0 0 12px}
+.wr .wmat .wpart{margin:8px 0 4px}
+.wr .wmat ul{margin:0;padding-left:20px}
+.wr .wmat li{margin:2px 0}
+.wr .wli{padding-left:16px;position:relative}
+.wr .wli::before{content:"•";position:absolute;left:4px;color:var(--wh)}
+.wr .fcopy{margin-left:auto;font-size:.8em;font-weight:800;padding:1px 9px;border-radius:999px;background:var(--wf);color:var(--wh);text-transform:none;letter-spacing:0}
+.wr .fcopy:empty{display:none}
 .wr .fprog{font-size:.8em;font-weight:800;color:var(--wh)}
 /* blocos */
 .wr.s-blocos .rd{display:grid;grid-template-columns:36px 1fr;gap:2px 10px;background:var(--wcard);border-radius:14px;padding:10px 12px 10px 8px;margin-bottom:8px;border-left:6px solid var(--y,var(--wline))}

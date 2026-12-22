@@ -555,6 +555,13 @@ const textos = {
   '“Exportar” → “Arquivo PDF” agora cria o PDF no próprio celular: depois é só tocar em “Abrir ou enviar…” (leitores de PDF, Drive, WhatsApp, e-mail) ou “Salvar no celular”. As fotos da receita saem junto; as sem carreira vão para “Fotos”, no fim.': '“导出”→“PDF 文件”现在直接在手机上生成 PDF：之后点“打开或发送…”（PDF 阅读器、云盘、WhatsApp、邮件）或“保存到手机”。图解照片会一起导出，没有对应圈的照片放在最后的“照片”里。',
   'Foto da receita como capa: ao abrir uma foto, “Usar como capa da receita”. Botão “all around” (ou “em toda a volta”) na barra de pontos. Carreiras como C1 (português) e R1 (inglês).': '图解照片可设为封面：打开照片，选“设为图解封面”。针法栏新增“all around”按钮。圈号写作 C1（葡语）和 R1（英语）。',
   'Contagem automática mais cuidadosa com “all around”: sem saber os pontos da carreira anterior, o app não chuta. A página da receita mostra “Visualização”, o cartão das receitas escritas ganhou capa com lápis, e o topo do projeto não tem mais o logo.': '“all around”的自动计算更谨慎：不知道上一圈针数时不会乱猜。图解页面显示“预览”，手写图解卡片有铅笔封面，作品页顶部不再显示标志。',
+  'Tabela de cores': '配色表',
+  'cor do fio a partir daqui; as cores viram uma tabela no começo da receita': '从这里开始的线色；颜色会在图解开头汇成一张表',
+  'lista de materiais no começo (fio, agulha, olhinhos, enchimento)': '开头的材料清单（线、钩针、眼睛、填充棉）',
+  'item de lista': '列表项',
+  'parte da peça; “(x2)” mostra “fazer 2”, e o modo seguir passa pela parte 2 vezes (1/2, 2/2)': '作品的一个部分；“(x2)”显示“做 2 个”，跟织模式会把这部分走两遍（1/2、2/2）',
+  'Tabela de cores: as linhas 🎨 viram um quadro no começo da receita (ex.: R1–5 Bege, R6 Marrom), separado por parte. Também sai no PDF.': '配色表：🎨 行会在图解开头汇成一张表（例如 R1–5 米色、R6 棕色），按部分分开，也会导出到 PDF。',
+  'Amigurumi: botão 🧶 cria a lista de materiais no começo (Enter continua a lista). Partes com “(x2)” são percorridas 2 vezes no modo seguir, com “Braço 1/2” e “2/2”.': '玩偶：🧶 按钮会在开头建立材料清单（按回车继续列表）。带“(x2)”的部分在跟织模式中走两遍，显示“手臂 1/2”和“2/2”。',
 };
 
 const padroes = [
