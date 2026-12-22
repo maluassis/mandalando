@@ -1,5 +1,8 @@
 // Novidades de cada versão, da mais nova para a mais antiga. Ao lançar uma versão, acrescente uma entrada no topo.
 export const NEWS = [
+  { v: '0.29.1', d: '2026-12-22', items: [
+    'Fotos: botão “☁️ Nuvem e arquivos” no projeto, nas fotos da receita e nas Ideias. Abre os arquivos do celular, onde aparecem OneDrive, Google Drive e outros apps de nuvem instalados.',
+  ] },
   { v: '0.29.0', d: '2026-12-22', items: [
     'Sua marca nas receitas autorais: nome, contato, aviso e logo no topo e no rodapé do PDF e da página exportada, com o número da página em cada folha. Crie em Ajustes → Você ou no próprio Exportar.',
     'Receitas ficam para escrever e guardar; o modo seguir agora abre pelo projeto (“Seguir a receita com o contador”). Na receita, “Começar projeto com esta receita” leva até lá.',

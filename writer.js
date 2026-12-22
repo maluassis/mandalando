@@ -269,12 +269,14 @@ export function createWriter(api) {
   const refreshStrip = rid => { const el = $('#wphstrip'); const r = recipe(rid); if (el && r) el.innerHTML = stripHtml(r); };
   function photoAsk(rid, st) {
     openDlg(`<div class="dform"><h2>Foto da receita</h2><p class="hint">${st ? `<span>Vai para a carreira</span> <b translate="no">${esc(st.label)}</b>.` : '<span>Ponha o cursor numa carreira antes, para a foto ficar ao lado dela.</span>'}</p>
-      <div class="actions"><label class="btn primary upl">📷 Câmera<input type="file" accept="image/*" capture="environment" class="wphin"></label><label class="btn upl">🖼 Galeria<input type="file" accept="image/*" class="wphin"></label></div>
+      <div class="actions"><label class="btn primary upl">📷 Câmera<input type="file" accept="image/*" capture="environment" class="wphin"></label><label class="btn upl">🖼 Galeria<input type="file" accept="image/*" class="wphin"></label><label class="btn upl">☁️ Nuvem e arquivos<input type="file" accept="*/*" class="wphin"></label></div>
+      <p class="hint">“Nuvem e arquivos” abre os arquivos do celular, com OneDrive, Google Drive e outros apps de nuvem instalados.</p>
       <div class="actions end"><button type="button" class="btn ghost" data-close>Cancelar</button></div></div>`);
     for (const inp of document.querySelectorAll('#dlg .wphin')) inp.onchange = async e => {
       const f = e.target.files[0]; if (!f) return;
+      if (!api.isImg(f)) return toast('Escolha uma imagem');
       document.getElementById('dlg').close();
-      const ph = await addPhoto(rid, st, f); refreshStrip(rid);
+      const ph = await addPhoto(rid, st, f); if (!ph) return; refreshStrip(rid);
       toast(st ? `Foto salva na receita (${st.label})` : 'Foto salva na receita');
       photoEdit(rid, ph.id);
     };
@@ -306,7 +308,8 @@ export function createWriter(api) {
   }
   async function addPhoto(rid, st, file) {
     const r = recipe(rid); if (!r) return;
-    const blob = await shrink(file, 1400);
+    const blob = await api.toImage(file, 1400);
+    if (!blob) { toast('Esse formato de foto o celular não abre (ex.: HEIC). Salve como JPG e tente de novo.'); return null; }
     const ph = { id: uid(), key: st?.key || '', label: st?.label || '', blob, createdAt: Date.now() };
     await save('recipes', { ...r, photos: [...(r.photos || []), ph] });
     return ph;

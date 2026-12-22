@@ -590,9 +590,18 @@ const textos = {
   'Voltar para a receita': 'レシピに戻る',
   'Sua marca nas receitas autorais: nome, contato, aviso e logo no topo e no rodapé do PDF e da página exportada, com o número da página em cada folha. Crie em Ajustes → Você ou no próprio Exportar.': '自作レシピにあなたのブランド：書き出したPDFとページの上と下に名前・連絡先・注意書き・ロゴ、各ページにページ番号。「設定 → あなた」または書き出し画面で作成できます。',
   'Receitas ficam para escrever e guardar; o modo seguir agora abre pelo projeto (“Seguir a receita com o contador”). Na receita, “Começar projeto com esta receita” leva até lá.': 'レシピは書いて保存する場所に。追いかけモードは作品から開きます（「カウンターと一緒にレシピを追いかける」）。レシピの「このレシピで作品を始める」から始められます。',
+  '☁️ Nuvem e arquivos': '☁️ クラウドとファイル',
+  'OneDrive, Google Drive e outros apps de arquivos': 'OneDrive、Googleドライブなどのファイルアプリ',
+  'Da nuvem e arquivos': 'クラウドとファイルから',
+  '“Nuvem e arquivos” abre os arquivos do celular, com OneDrive, Google Drive e outros apps de nuvem instalados.': '「クラウドとファイル」でスマホのファイルを開きます。インストール済みのOneDriveやGoogleドライブなども選べます。',
+  'Escolha uma imagem': '画像を選んでください',
+  'Esse formato de foto o celular não abre (ex.: HEIC). Salve como JPG e tente de novo.': 'この写真の形式はスマホで開けません（例：HEIC）。JPGで保存してもう一度お試しください。',
+  'Fotos: botão “☁️ Nuvem e arquivos” no projeto, nas fotos da receita e nas Ideias. Abre os arquivos do celular, onde aparecem OneDrive, Google Drive e outros apps de nuvem instalados.': '写真：作品・レシピの写真・アイデアに「☁️ クラウドとファイル」ボタン。スマホのファイルが開き、インストール済みのOneDriveやGoogleドライブなどが表示されます。',
 };
 
 const padroes = [
+  [/^(\d+) arquivo\(s\) sem ser imagem ficaram de fora$/, '画像でないファイル $1 件を除外しました'],
+  [/^(\d+) foto\(s\) num formato que o celular não abre \(ex\.: HEIC\)\. Salve como JPG e tente de novo\.$/, 'スマホで開けない形式の写真が $1 枚あります（例：HEIC）。JPGで保存してもう一度お試しください。'],
   [/^Foto salva na receita \((.+)\)$/, '写真をレシピに保存しました（$1）'],
   [/^(\d+) pontos$/, '$1目'],
   [/^Foto salva no projeto \((.+)\)$/, '写真を作品に保存しました（$1）'],

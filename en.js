@@ -592,9 +592,18 @@ const textos = {
   'Voltar para a receita': 'Back to the recipe',
   'Sua marca nas receitas autorais: nome, contato, aviso e logo no topo e no rodapé do PDF e da página exportada, com o número da página em cada folha. Crie em Ajustes → Você ou no próprio Exportar.': 'Your brand on your own recipes: name, contact, note and logo at the top and bottom of the exported PDF and page, with page numbers on every sheet. Set it up in Settings → You or right in Export.',
   'Receitas ficam para escrever e guardar; o modo seguir agora abre pelo projeto (“Seguir a receita com o contador”). Na receita, “Começar projeto com esta receita” leva até lá.': 'Recipes are for writing and keeping; follow mode now opens from the project (“Follow the recipe with the counter”). On the recipe, “Start a project with this recipe” takes you there.',
+  '☁️ Nuvem e arquivos': '☁️ Cloud and files',
+  'OneDrive, Google Drive e outros apps de arquivos': 'OneDrive, Google Drive and other file apps',
+  'Da nuvem e arquivos': 'From cloud and files',
+  '“Nuvem e arquivos” abre os arquivos do celular, com OneDrive, Google Drive e outros apps de nuvem instalados.': '“Cloud and files” opens your phone’s files, including OneDrive, Google Drive and other installed cloud apps.',
+  'Escolha uma imagem': 'Choose an image',
+  'Esse formato de foto o celular não abre (ex.: HEIC). Salve como JPG e tente de novo.': 'Your phone can’t open this photo format (e.g. HEIC). Save it as JPG and try again.',
+  'Fotos: botão “☁️ Nuvem e arquivos” no projeto, nas fotos da receita e nas Ideias. Abre os arquivos do celular, onde aparecem OneDrive, Google Drive e outros apps de nuvem instalados.': 'Photos: “☁️ Cloud and files” button on projects, recipe photos and Ideas. It opens your phone’s files, where OneDrive, Google Drive and other installed cloud apps show up.',
 };
 
 const padroes = [
+  [/^(\d+) arquivo\(s\) sem ser imagem ficaram de fora$/, '$1 non-image file(s) left out'],
+  [/^(\d+) foto\(s\) num formato que o celular não abre \(ex\.: HEIC\)\. Salve como JPG e tente de novo\.$/, '$1 photo(s) in a format your phone can’t open (e.g. HEIC). Save as JPG and try again.'],
   [/^Foto salva na receita \((.+)\)$/, 'Photo saved in the recipe ($1)'],
   [/^(\d+) pontos$/, '$1 stitches'],
   [/^Foto salva no projeto \((.+)\)$/, 'Photo saved to the project ($1)'],

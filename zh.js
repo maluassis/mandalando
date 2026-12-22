@@ -590,9 +590,18 @@ const textos = {
   'Voltar para a receita': '返回图解',
   'Sua marca nas receitas autorais: nome, contato, aviso e logo no topo e no rodapé do PDF e da página exportada, com o número da página em cada folha. Crie em Ajustes → Você ou no próprio Exportar.': '原创图解上的品牌：导出的 PDF 和网页顶部与页脚会显示名字、联系方式、说明和标志，每页都有页码。在“设置 → 你”或导出时创建。',
   'Receitas ficam para escrever e guardar; o modo seguir agora abre pelo projeto (“Seguir a receita com o contador”). Na receita, “Começar projeto com esta receita” leva até lá.': '图解用来书写和保存；跟织模式现在从作品打开（“用计数器跟织图解”）。在图解页点“用这份图解开始作品”即可。',
+  '☁️ Nuvem e arquivos': '☁️ 云端和文件',
+  'OneDrive, Google Drive e outros apps de arquivos': 'OneDrive、Google 云端硬盘和其他文件应用',
+  'Da nuvem e arquivos': '来自云端和文件',
+  '“Nuvem e arquivos” abre os arquivos do celular, com OneDrive, Google Drive e outros apps de nuvem instalados.': '“云端和文件”会打开手机文件，包括已安装的 OneDrive、Google 云端硬盘等云应用。',
+  'Escolha uma imagem': '请选择图片',
+  'Esse formato de foto o celular não abre (ex.: HEIC). Salve como JPG e tente de novo.': '手机无法打开这种照片格式（例如 HEIC）。请存为 JPG 后再试。',
+  'Fotos: botão “☁️ Nuvem e arquivos” no projeto, nas fotos da receita e nas Ideias. Abre os arquivos do celular, onde aparecem OneDrive, Google Drive e outros apps de nuvem instalados.': '照片：作品、图解照片和灵感里新增“☁️ 云端和文件”按钮。会打开手机文件，可以看到已安装的 OneDrive、Google 云端硬盘等云应用。',
 };
 
 const padroes = [
+  [/^(\d+) arquivo\(s\) sem ser imagem ficaram de fora$/, '已跳过 $1 个非图片文件'],
+  [/^(\d+) foto\(s\) num formato que o celular não abre \(ex\.: HEIC\)\. Salve como JPG e tente de novo\.$/, '$1 张照片的格式手机无法打开（例如 HEIC）。请存为 JPG 后再试。'],
   [/^Foto salva na receita \((.+)\)$/, '照片已保存到图解（$1）'],
   [/^(\d+) pontos$/, '$1 针'],
   [/^Foto salva no projeto \((.+)\)$/, '照片已保存到作品（$1）'],

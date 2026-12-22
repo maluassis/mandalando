@@ -599,9 +599,18 @@ const textos = {
   'Voltar para a receita': 'Назад к схеме',
   'Sua marca nas receitas autorais: nome, contato, aviso e logo no topo e no rodapé do PDF e da página exportada, com o número da página em cada folha. Crie em Ajustes → Você ou no próprio Exportar.': 'Ваша марка на авторских схемах: имя, контакт, подпись и логотип вверху и внизу экспортированного PDF и страницы, с номером страницы на каждом листе. Настраивается в «Настройки → Вы» или прямо в «Экспорт».',
   'Receitas ficam para escrever e guardar; o modo seguir agora abre pelo projeto (“Seguir a receita com o contador”). Na receita, “Começar projeto com esta receita” leva até lá.': 'Схемы — чтобы писать и хранить; режим «следовать» теперь открывается из проекта («Следовать схеме со счётчиком»). На странице схемы «Начать проект по этой схеме» ведёт туда.',
+  '☁️ Nuvem e arquivos': '☁️ Облако и файлы',
+  'OneDrive, Google Drive e outros apps de arquivos': 'OneDrive, Google Диск и другие файловые приложения',
+  'Da nuvem e arquivos': 'Из облака и файлов',
+  '“Nuvem e arquivos” abre os arquivos do celular, com OneDrive, Google Drive e outros apps de nuvem instalados.': '«Облако и файлы» открывает файлы телефона, включая OneDrive, Google Диск и другие установленные облачные приложения.',
+  'Escolha uma imagem': 'Выберите изображение',
+  'Esse formato de foto o celular não abre (ex.: HEIC). Salve como JPG e tente de novo.': 'Телефон не открывает этот формат фото (напр. HEIC). Сохраните как JPG и попробуйте снова.',
+  'Fotos: botão “☁️ Nuvem e arquivos” no projeto, nas fotos da receita e nas Ideias. Abre os arquivos do celular, onde aparecem OneDrive, Google Drive e outros apps de nuvem instalados.': 'Фото: кнопка «☁️ Облако и файлы» в проекте, в фото схемы и в Идеях. Открывает файлы телефона, где видны OneDrive, Google Диск и другие установленные облачные приложения.',
 };
 
 const padroes = [
+  [/^(\d+) arquivo\(s\) sem ser imagem ficaram de fora$/, 'Пропущено файлов, не являющихся изображениями: $1'],
+  [/^(\d+) foto\(s\) num formato que o celular não abre \(ex\.: HEIC\)\. Salve como JPG e tente de novo\.$/, 'Фото в неподдерживаемом формате (напр. HEIC): $1. Сохраните как JPG и попробуйте снова.'],
   [/^Foto salva na receita \((.+)\)$/, 'Фото сохранено в схеме ($1)'],
   [/^(\d+) pontos$/, '$1 петель'],
   [/^Foto salva no projeto \((.+)\)$/, 'Фото сохранено в проекте ($1)'],

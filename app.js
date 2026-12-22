@@ -8,7 +8,7 @@ import { LANG, LANGS, LOCALE, setLang, langChosen, suggestLang, startTranslating
 import { createStock, ICON_SCAN } from './stock.js';
 import { createCatalog } from './catalog.js';
 import { createWriter } from './writer.js';
-const APP_VERSION = '0.29.0';
+const APP_VERSION = '0.29.1';
 
 /* ---------- utilidades ---------- */
 const $ = (s, r = document) => r.querySelector(s);
@@ -393,6 +393,12 @@ async function rotateBlob(blob, deg) {
   c.width = img.height; c.height = img.width;
   const g = c.getContext('2d'); g.translate(c.width / 2, c.height / 2); g.rotate(deg * Math.PI / 180); g.drawImage(img, -img.width / 2, -img.height / 2);
   return new Promise(ok => c.toBlob(ok, 'image/jpeg', .9));
+}
+const isImg = f => /^image\//.test(f.type) || /\.(jpe?g|png|webp|gif|heic|heif|avif|bmp)$/i.test(f.name || '');
+// imagem pronta para guardar, ou null quando o navegador não consegue abrir o formato
+async function toImage(file, max = 1600) {
+  const out = await shrink(file, max);
+  return out !== file || /^image\/(jpeg|png|webp|gif|avif|bmp)$/.test(file.type) ? out : null;
 }
 async function shrink(file, max = 1600) {
   try {
@@ -811,7 +817,7 @@ function tDiary(p) {
 function tPhotos(p) {
   const ph = photosOf(p.id);
   return `<section class="band">
-    <label class="btn primary upl">+ Adicionar fotos<input type="file" accept="image/*" multiple id="photoIn" data-pid="${p.id}"></label><label class="btn upl">📷 Tirar foto<input type="file" accept="image/*" capture="environment" id="photoCam" data-pid="${p.id}"></label>
+    <label class="btn primary upl">+ Adicionar fotos<input type="file" accept="image/*" multiple id="photoIn" data-pid="${p.id}"></label><label class="btn upl">📷 Tirar foto<input type="file" accept="image/*" capture="environment" id="photoCam" data-pid="${p.id}"></label><label class="btn upl" title="OneDrive, Google Drive e outros apps de arquivos">☁️ Nuvem e arquivos<input type="file" accept="*/*" multiple id="photoCloud" data-pid="${p.id}"></label>
     <div class="photos">${ph.map(f => `<button class="photo" data-act="pview" data-id="${f.id}">${f.blob ? `<img src="${imgUrl(f)}" alt="${esc(f.caption || 'Foto do projeto')}" loading="lazy">` : '<span class="phwait">Baixando do OneDrive…</span>'}<span>${fmtDate(f.date)}</span>${f.final ? '<span class="fin">Final</span>' : ''}</button>`).join('')}</div>
     ${ph.length ? '' : '<div class="empty"><p>Fotos do progresso e do resultado final aparecem aqui.</p></div>'}
   </section>`;
@@ -964,7 +970,7 @@ const COL = {
   insp: {
     route: 'inspiracoes', one: 'ideia', many: 'ideias', items: () => S.insp, img: i => inspImg(i),
     title: 'Inspirações', desc: 'Pins, vídeos e ideias para os próximos projetos. No Pinterest, toque em Compartilhar e escolha este app.',
-    add: () => `<button type="button" data-act="iadd">${icon('inspiracoes')}<span>Nova inspiração</span></button><label class="upl">${icon('fotos')}<span>Várias fotos</span><input type="file" accept="image/*" multiple id="imgsIn"></label>`,
+    add: () => `<button type="button" data-act="iadd">${icon('inspiracoes')}<span>Nova inspiração</span></button><label class="upl">${icon('fotos')}<span>Várias fotos</span><input type="file" accept="image/*" multiple id="imgsIn"></label><label class="upl">${icon('fotos')}<span>Da nuvem e arquivos</span><input type="file" accept="*/*" multiple id="imgsCloud"></label>`,
     text: i => [i.title, i.note, ...(i.tags || [])].join(' '),
     empty: 'Salve aqui os pins e vídeos que você quer fazer um dia.', listCls: 'masonry',
     card: (i, attrs) => `<button class="icard" ${attrs}>
@@ -2335,21 +2341,28 @@ document.addEventListener('click', async e => {
 });
 document.addEventListener('change', async e => {
   const t = e.target;
-  if (t.id === 'photoIn' || t.id === 'photoCam') {
-    const pid = t.dataset.pid, files = [...t.files]; if (!files.length) return;
+  if (t.id === 'photoIn' || t.id === 'photoCam' || t.id === 'photoCloud') {
+    const pid = t.dataset.pid, all = [...t.files]; t.value = ''; if (!all.length) return;
+    // pela nuvem e arquivos dá para escolher qualquer arquivo: fica só o que é imagem
+    const files = all.filter(isImg); if (!files.length) return toast('Nenhuma imagem');
     toast(files.length > 1 ? `Salvando ${files.length} fotos…` : 'Salvando foto…');
     let last = '';
-    for (const f of files) { last = uid(); await save('photos', { id: last, projectId: pid, blob: await shrink(f), date: today(), caption: '', final: false, createdAt: Date.now() }); }
+    let bad = 0;
+    for (const f of files) { const blob = await toImage(f); if (!blob) { bad++; continue; } last = uid(); await save('photos', { id: last, projectId: pid, blob, date: today(), caption: '', final: false, createdAt: Date.now() }); }
+    const badMsg = bad ? `${bad} foto(s) num formato que o celular não abre (ex.: HEIC). Salve como JPG e tente de novo.` : '';
+    if (!last) return toast(badMsg);
+    if (badMsg) setTimeout(() => toast(badMsg), 2600);
     const p = proj(pid); if (p) await save('projects', p);
-    toast(files.length > 1 ? 'Fotos adicionadas' : 'Foto adicionada'); render();
+    const skip = all.length - files.length;
+    toast((files.length - bad > 1 ? 'Fotos adicionadas' : 'Foto adicionada') + (skip ? ` · ${skip} arquivo(s) sem ser imagem ficaram de fora` : '')); render();
     // uma foto só: já abre para girar, pôr legenda ou marcar como final
-    if (files.length === 1) photoView(last);
+    if (files.length - bad === 1) photoView(last);
   } else if (t.id === 'importIn' && t.files[0]) importBackup(t.files[0]);
   else if (t.id === 'rdpart' && RD) openPart(RD, t.value);
   else if (t.id === 'rdproj') go(`#ler-${t.dataset.rid}-${t.value}`);
   else if (t.id === 'wfproj') go(`#seguir-${t.dataset.rid}-${t.value}`);
   else if (t.dataset.addpart && t.files.length) { const files = [...t.files]; t.value = ''; await addParts(t.dataset.addpart, files); }
-  else if (t.id === 'imgsIn' && t.files.length) { const files = [...t.files]; t.value = ''; addImages(files); }
+  else if ((t.id === 'imgsIn' || t.id === 'imgsCloud') && t.files.length) { const files = [...t.files]; t.value = ''; addImages(files); }
   else if (t.id === 'pdfIn' && t.files.length) { const files = [...t.files]; t.value = ''; afterAdd(await addPdfs(files), { ask: true }); }
   else if (t.id === 'autoReset') { const p = proj(lastHash.match(/^p-([a-z0-9]+)/)?.[1]); if (p) { counters(p).autoReset = t.checked; save('projects', p); } }
   else if (t.id === 'fAutoReset') setMeta('freecnt', { ...freeCnt(), autoReset: t.checked });
@@ -2395,6 +2408,7 @@ Object.assign(ACT, catalog.acts);
 const writer = createWriter({ S, save, esc, toast, openDlg, go, render, uid, $, $$, prefs, setPref, setMeta, safeUrl, recipe, ask, shrink, today, proj, counters, readerProject, fmtDate,
   timerBtn, wake: { on: () => !!wakeLock, set: on => setWake(on, true) },
   setRows: async (p, v) => { const c = counters(p); if (v > c.rows && c.autoReset) c.stitches = 0; c.rows = v; if (p.status !== 'andamento' || !p.startDate) await touchProject(p); else await save('projects', p); },
+  toImage, isImg,
   curCategory: () => { const c = VS.recipes.cat; return c && c !== '*' ? c : ''; }, MINE_CAT });
 Object.assign(ACT, writer.acts);
 
