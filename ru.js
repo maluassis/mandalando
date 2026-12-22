@@ -606,6 +606,7 @@ const textos = {
   'Escolha uma imagem': 'Выберите изображение',
   'Esse formato de foto o celular não abre (ex.: HEIC). Salve como JPG e tente de novo.': 'Телефон не открывает этот формат фото (напр. HEIC). Сохраните как JPG и попробуйте снова.',
   'Fotos: botão “☁️ Nuvem e arquivos” no projeto, nas fotos da receita e nas Ideias. Abre os arquivos do celular, onde aparecem OneDrive, Google Drive e outros apps de nuvem instalados.': 'Фото: кнопка «☁️ Облако и файлы» в проекте, в фото схемы и в Идеях. Открывает файлы телефона, где видны OneDrive, Google Диск и другие установленные облачные приложения.',
+  'Sua marca: o logo também pode vir da nuvem (OneDrive, Google Drive) pelo botão “☁️ Nuvem e arquivos”.': 'Ваша марка: логотип можно взять и из облака (OneDrive, Google Диск) кнопкой «☁️ Облако и файлы».',
 };
 
 const padroes = [

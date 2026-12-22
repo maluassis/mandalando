@@ -597,6 +597,7 @@ const textos = {
   'Escolha uma imagem': '请选择图片',
   'Esse formato de foto o celular não abre (ex.: HEIC). Salve como JPG e tente de novo.': '手机无法打开这种照片格式（例如 HEIC）。请存为 JPG 后再试。',
   'Fotos: botão “☁️ Nuvem e arquivos” no projeto, nas fotos da receita e nas Ideias. Abre os arquivos do celular, onde aparecem OneDrive, Google Drive e outros apps de nuvem instalados.': '照片：作品、图解照片和灵感里新增“☁️ 云端和文件”按钮。会打开手机文件，可以看到已安装的 OneDrive、Google 云端硬盘等云应用。',
+  'Sua marca: o logo também pode vir da nuvem (OneDrive, Google Drive) pelo botão “☁️ Nuvem e arquivos”.': '你的品牌：标志也可以通过“☁️ 云端和文件”按钮从云端（OneDrive、Google 云端硬盘）选择。',
 };
 
 const padroes = [

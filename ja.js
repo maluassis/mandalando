@@ -597,6 +597,7 @@ const textos = {
   'Escolha uma imagem': '画像を選んでください',
   'Esse formato de foto o celular não abre (ex.: HEIC). Salve como JPG e tente de novo.': 'この写真の形式はスマホで開けません（例：HEIC）。JPGで保存してもう一度お試しください。',
   'Fotos: botão “☁️ Nuvem e arquivos” no projeto, nas fotos da receita e nas Ideias. Abre os arquivos do celular, onde aparecem OneDrive, Google Drive e outros apps de nuvem instalados.': '写真：作品・レシピの写真・アイデアに「☁️ クラウドとファイル」ボタン。スマホのファイルが開き、インストール済みのOneDriveやGoogleドライブなどが表示されます。',
+  'Sua marca: o logo também pode vir da nuvem (OneDrive, Google Drive) pelo botão “☁️ Nuvem e arquivos”.': 'あなたのブランド：ロゴも「☁️ クラウドとファイル」ボタンからクラウド（OneDrive・Googleドライブ）で選べます。',
 };
 
 const padroes = [

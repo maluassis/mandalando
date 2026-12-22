@@ -413,12 +413,14 @@ export function createWriter(api) {
       <label class="f">Nome ou marca<input name="name" translate="no" value="${esc(b.name ?? S.meta.user?.name ?? '')}" placeholder="Ex.: Mandalas da Amanda"></label>
       <label class="f">Contato (Instagram, site, e-mail)<input name="handle" translate="no" value="${esc(b.handle || '')}" placeholder="Ex.: @mandalasdaamanda"></label>
       <label class="f">Aviso no rodapé<textarea name="note" rows="2">${esc(b.note ?? tr('Receita autoral. Uso pessoal: não reproduza nem venda esta receita sem autorização.'))}</textarea></label>
-      <div class="f"><span>Logo</span><div class="crow"><img id="br-logo" src="${b.logo || ''}" alt="" style="width:64px;height:64px;object-fit:contain;border-radius:10px;background:var(--bg)${b.logo ? '' : ';display:none'}">
-        <label class="btn small upl">${b.logo ? 'Trocar' : 'Escolher imagem'}<input type="file" accept="image/*" id="br-file"></label>${b.logo ? '<button type="button" class="btn small ghost" id="br-del">Tirar logo</button>' : ''}</div></div>
+      <div class="f" style="display:grid;gap:6px"><b>Logo</b><div class="crow" style="flex-wrap:wrap"><img id="br-logo" src="${b.logo || ''}" alt="" style="width:64px;height:64px;object-fit:contain;border-radius:10px;background:var(--bg)${b.logo ? '' : ';display:none'}">
+        <label class="btn small upl">${b.logo ? 'Trocar' : 'Escolher imagem'}<input type="file" accept="image/*" id="br-file" class="brin"></label><label class="btn small upl">☁️ Nuvem e arquivos<input type="file" accept="*/*" class="brin"></label>${b.logo ? '<button type="button" class="btn small ghost" id="br-del">Tirar logo</button>' : ''}</div></div>
       <div class="actions end"><button type="button" class="btn ghost" data-close>Cancelar</button><button class="btn primary">Salvar</button></div></form>`,
       async fd => { await setPref('brand', { name: fd.get('name').trim(), handle: fd.get('handle').trim(), note: fd.get('note').trim(), logo: logo || '' }); toast('Marca salva'); setTimeout(() => after ? after() : render()); });
     let logo = b.logo || '';
-    $('#br-file').onchange = async e => { const f = e.target.files[0]; if (!f) return; logo = await logoUrl(f); const im = $('#br-logo'); im.src = logo; im.style.display = ''; };
+    $$('.brin').forEach(inp => inp.onchange = async e => { const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+      if (!api.isImg(f)) return toast('Escolha uma imagem');
+      try { logo = await logoUrl(f); } catch { return toast('Esse formato de foto o celular não abre (ex.: HEIC). Salve como JPG e tente de novo.'); } const im = $('#br-logo'); im.src = logo; im.style.display = ''; });
     const del = $('#br-del'); if (del) del.onclick = () => { logo = ''; $('#br-logo').style.display = 'none'; del.remove(); };
   }
   // logo pequeno em PNG (mantém fundo transparente)

@@ -598,6 +598,7 @@ const textos = {
   'Escolha uma imagem': 'Elige una imagen',
   'Esse formato de foto o celular não abre (ex.: HEIC). Salve como JPG e tente de novo.': 'El móvil no abre este formato de foto (ej.: HEIC). Guárdala como JPG e inténtalo de nuevo.',
   'Fotos: botão “☁️ Nuvem e arquivos” no projeto, nas fotos da receita e nas Ideias. Abre os arquivos do celular, onde aparecem OneDrive, Google Drive e outros apps de nuvem instalados.': 'Fotos: botón “☁️ Nube y archivos” en el proyecto, en las fotos de la receta y en Ideas. Abre los archivos del móvil, donde aparecen OneDrive, Google Drive y otras apps de nube instaladas.',
+  'Sua marca: o logo também pode vir da nuvem (OneDrive, Google Drive) pelo botão “☁️ Nuvem e arquivos”.': 'Tu marca: el logo también puede venir de la nube (OneDrive, Google Drive) con el botón “☁️ Nube y archivos”.',
 };
 
 const padroes = [
