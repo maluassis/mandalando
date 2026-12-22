@@ -679,6 +679,7 @@ const textos = {
   'Nenhum projeto finalizado neste ano': 'No projects finished this year',
   'Retrospectiva: em Projetos, “✨ Retrospectiva” mostra o seu ano no crochê (projetos finalizados, horas, fotos, mês mais produtivo) e monta uma imagem com o mosaico dos projetos, pronta para postar.': 'Year in review: in Projects, “✨ Year in review” shows your year in crochet (finished projects, hours, photos, most productive month) and builds an image with a mosaic of your projects, ready to post.',
   'Formulário do projeto: “Receita salva” agora abre a lista das suas receitas com busca, em vez do menu comprido.': 'Project form: “Saved recipe” now opens your recipe list with search instead of the long menu.',
+  'Projeto: botões de voltar e editar mais visíveis sobre a foto de capa.': 'Project: back and edit buttons easier to see over the cover photo.',
 };
 
 const padroes = [

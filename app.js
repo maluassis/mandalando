@@ -8,7 +8,7 @@ import { LANG, LANGS, LOCALE, setLang, langChosen, suggestLang, startTranslating
 import { createStock, ICON_SCAN } from './stock.js';
 import { createCatalog } from './catalog.js';
 import { createWriter } from './writer.js';
-const APP_VERSION = '0.32.0';
+const APP_VERSION = '0.32.1';
 
 /* ---------- utilidades ---------- */
 const $ = (s, r = document) => r.querySelector(s);
@@ -768,7 +768,7 @@ function vProject(id, tab) {
   const body = { contador: tCounter, diario: tDiary, fotos: tPhotos, resumo: tSummary }[tab] || tSummary;
   const hasCover = !!coverOf(p);
   return `<header class="phead${hasCover ? '' : ' nophoto'}">${hasCover ? coverHtml(p) : ''}
-    <div class="top"><a class="icon-btn" href="#projetos" aria-label="Voltar">‹</a><a class="icon-btn" href="#editar-${id}" aria-label="Editar projeto">✎</a></div>
+    <div class="top"><a class="icon-btn" href="#projetos" aria-label="Voltar"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></a><a class="icon-btn" href="#editar-${id}" aria-label="Editar projeto">✎</a></div>
     <div class="txt"><span class="pill ${p.status}">${STATUS[p.status] || ''}</span><h1>${esc(p.name)}</h1>${metaLine ? `<p class="meta">${metaLine}</p>` : ''}${BIZ ? bizCall('projectChip', p) : ''}</div></header>
   <nav class="tabs scroll">${Object.entries(tabs).map(([k, l]) => `<a href="#p-${id}-${k}" ${k === tab ? 'aria-current="page"' : ''}>${l}</a>`).join('')}</nav>
   ${body(p)}`;

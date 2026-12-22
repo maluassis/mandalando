@@ -677,6 +677,7 @@ const textos = {
   'Nenhum projeto finalizado neste ano': 'この年に完成した作品はありません',
   'Retrospectiva: em Projetos, “✨ Retrospectiva” mostra o seu ano no crochê (projetos finalizados, horas, fotos, mês mais produtivo) e monta uma imagem com o mosaico dos projetos, pronta para postar.': '1年のふりかえり：「作品」の「✨ 1年のふりかえり」で、かぎ針編みの1年（完成作品・時間・写真・いちばん作った月）を表示し、作品のモザイク画像を作成。そのまま投稿できます。',
   'Formulário do projeto: “Receita salva” agora abre a lista das suas receitas com busca, em vez do menu comprido.': '作品フォーム：「保存したレシピ」は長いメニューではなく、検索付きのレシピ一覧が開くようになりました。',
+  'Projeto: botões de voltar e editar mais visíveis sobre a foto de capa.': '作品：表紙写真の上の「戻る」「編集」ボタンを見やすく。',
 };
 
 const padroes = [
