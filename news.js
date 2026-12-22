@@ -1,5 +1,8 @@
 // Novidades de cada versão, da mais nova para a mais antiga. Ao lançar uma versão, acrescente uma entrada no topo.
 export const NEWS = [
+  { v: '0.16.0', d: '2026-12-22', items: [
+    'Função Negócios (opcional): ligue em Ajustes → Negócios para calcular o preço das peças, o valor da sua hora e cuidar das encomendas.',
+  ] },
   { v: '0.15.1', d: '2026-12-22', items: [
     'Marcações e anotações das receitas vão para o OneDrive e aparecem no Obsidian, numa seção “Anotações” no fim da nota da receita.',
     'Dá para corrigir o texto de uma anotação no Obsidian: a mudança volta para o app.',

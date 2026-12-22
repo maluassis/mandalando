@@ -4,7 +4,7 @@ import { pdfInfo, openReader } from './reader.js';
 import { recipeParts, pdfKey } from './md.js';
 import { illusSvg, ILLUS_KEYS } from './illus.js';
 import { NEWS, newer } from './news.js';
-const APP_VERSION = '0.15.1';
+const APP_VERSION = '0.16.0';
 
 /* ---------- utilidades ---------- */
 const $ = (s, r = document) => r.querySelector(s);
@@ -153,6 +153,7 @@ const SET_CATS = [
   ['aparencia', 'Aparência', () => `${(PALETTES.find(x => x.id === palId) || myPals().find(x => x.id === palId))?.n || ''} · ${({ auto: 'tema automático', light: 'tema claro', dark: 'tema escuro' })[themeId]}${fsId !== '1' ? ' · letra ' + FS.find(x => x[0] === fsId)[1].toLowerCase() : ''}`],
   ['contador', 'Contador e leitor', () => [prefs().vibrate ? 'vibra ao contar' : 'sem vibração', prefs().rdDark ? 'leitor no escuro' : 'leitor claro'].join(' · ')],
   ['nuvem', 'Nuvem e sincronização', () => sync.connected() ? 'OneDrive conectado' : 'Não conectado'],
+  ['negocios', 'Negócios', () => !bizPrefs().on ? 'desligado' : BIZ ? 'ligado' : BIZ_ERR ? 'não carregou' : 'ligado · sem módulo'],
   ['dados', 'Backup e dados', () => `${S.projects.length} projetos · ${S.insp.length} ideias · ${S.recipes.length} receitas`],
   ['sobre', 'Sobre e instalação', () => `versão ${APP_VERSION}`],
 ];
@@ -178,6 +179,33 @@ async function showNews() {
   openDlg(`<form class="dform"><h2>O que há de novo</h2>${newsHtml(list.slice(0, 4))}
     ${list.length > 4 ? `<p class="hint">E mais ${list.length - 4} ${list.length - 4 === 1 ? 'versão' : 'versões'} em Ajustes → Sobre.</p>` : '<p class="hint">Esta lista fica em Ajustes → Sobre.</p>'}
     <div class="actions end"><button class="btn primary">Legal!</button></div></form>`, () => {});
+}
+/* ---------- módulo Negócios (opcional, carregado de fora) ----------
+   O código da função Negócios fica num repositório privado e é publicado num endereço próprio.
+   Este app só guarda o endereço e, com a função ligada, carrega o módulo e mostra as telas dele. */
+let BIZ = null, BIZ_ERR = '';
+const bizPrefs = () => ({ on: false, url: '', ...(S.meta.biz_cfg || {}) });
+function bizApi() {
+  return { S, save, setMeta, delMeta, esc, toast, toastUndo, openDlg, ask, go, render, uid, today, fmtMin, minutesOf, proj, counters, $, $$, get dlg() { return dlg; }, version: APP_VERSION };
+}
+async function loadBiz() {
+  const c = bizPrefs(); BIZ = null; BIZ_ERR = '';
+  if (!c.on || !c.url) return;
+  try {
+    const mod = await import(/* @vite-ignore */ c.url);
+    const b = await mod.default(bizApi());
+    if (!b || typeof b.render !== 'function') throw new Error('o arquivo não parece ser o módulo Negócios');
+    for (const [k, fn] of Object.entries(b.acts || {})) ACT[k] = fn;
+    BIZ = b;
+  } catch (e) { BIZ_ERR = e.message || String(e); }
+}
+const bizCall = (fn, ...a) => { try { return BIZ?.[fn]?.(...a) || ''; } catch (e) { return ''; } };
+function vBiz(sub) {
+  const c = bizPrefs();
+  if (BIZ) { try { return BIZ.render(sub); } catch (e) { return `<section class="band"><p class="warn">O módulo Negócios deu erro: ${esc(e.message)}</p></section>`; } }
+  return `<header class="sethead band"><h1>Negócios</h1>${mandalaSvg('spin')}</header><section class="band"><div class="card">
+    <p>${!c.on ? 'A função Negócios está desligada.' : !c.url ? 'Falta o endereço do módulo Negócios.' : `Não consegui carregar o módulo: ${esc(BIZ_ERR)}`}</p>
+    <a class="btn primary" href="#ajustes-negocios">Ajustes de Negócios</a></div></section>`;
 }
 const SET_PAGES = {
   voce: () => `<form class="card" id="nameform"><h2>Seu nome</h2><p>Aparece na saudação da página inicial.</p>
@@ -213,6 +241,17 @@ const SET_PAGES = {
       <label class="btn upl">Restaurar backup<input type="file" accept="application/json,.json" id="importIn"></label></div>
       <p class="hint" id="usage" style="margin-top:12px">${S.projects.length} projetos · ${S.photos.length} fotos · ${S.insp.length} inspirações · ${S.recipes.length} receitas</p></div>
     <div class="card"><h2>Apagar tudo</h2><p>Remove todos os projetos, fotos e inspirações deste aparelho.</p><button class="btn danger" data-act="wipe">Apagar todos os dados</button></div>`,
+  negocios: () => {
+    const c = bizPrefs();
+    return `<div class="card"><h2>Função Negócios</h2>
+      <p>Para quem vende ou quer vender: preço das peças, valor da sua hora e encomendas. Desligada, nada disso aparece.</p>
+      <label class="switch"><input type="checkbox" id="bizOn" ${c.on ? 'checked' : ''}> Usar o Mandalando para vender</label></div>
+    ${c.on ? `<form class="card" id="bizform"><h2>Endereço do módulo</h2>
+      <p class="muted">O módulo Negócios fica num endereço à parte. Cole aqui o endereço do arquivo <b>negocios.js</b>.</p>
+      <label class="f">Endereço<input name="url" type="url" value="${esc(c.url)}" placeholder="https://…/negocios.js" autocomplete="off" inputmode="url"></label>
+      <p class="${BIZ ? 'ok' : 'hint'}">${BIZ ? `✓ Módulo carregado${BIZ.version ? ` (versão ${esc(BIZ.version)})` : ''}. <a href="#negocios">Abrir Negócios</a>` : BIZ_ERR ? `⚠ Não carregou: ${esc(BIZ_ERR)}` : c.url ? 'Ainda não carregado.' : ''}</p>
+      <div class="actions end"><button class="btn primary">Salvar e carregar</button></div></form>` : ''}`;
+  },
   sobre: () => {
     const standalone = matchMedia('(display-mode: standalone)').matches;
     return `<div class="card"><h2>Instalar no celular</h2>
@@ -396,6 +435,7 @@ function render() {
     html = vProject(m[1], tab);
   }
   else if (h === 'contador') { sec = 'contador'; html = vFreeCounter(); }
+  else if ((m = h.match(/^negocios(?:-(.+))?$/))) { sec = 'inicio'; html = vBiz(m[1]); }
   else if (h === 'inspiracoes') { sec = 'inspiracoes'; html = vCollection('insp'); }
   else if (h === 'receitas') { sec = 'receitas'; html = vCollection('recipes'); }
   else if ((m = h.match(/^rec-([a-z0-9]+)$/))) { sec = 'receitas'; html = vRecipe(m[1]); }
@@ -471,6 +511,7 @@ function vToday() {
   <section class="band tgrid">
     ${name ? '' : `<form class="card namecard" id="nameform"><label class="f">Qual é o seu nome?<input id="u-name" name="name" placeholder="Para a saudação aqui em cima" autocomplete="given-name"></label><button class="btn primary">Salvar</button></form>`}
     ${curHtml}
+    ${BIZ ? bizCall('homeCard') : ''}
     <div class="card week"><h2>Últimos 7 dias</h2>
       <p class="wk"><b>${fmtMin(weekMin)}</b> de crochê em ${weekSess} ${weekSess === 1 ? 'sessão' : 'sessões'}</p>
       <div class="bars">${days.map((d, k) => `<div class="bcol"><div class="btrack"><i style="height:${mins[k] ? Math.max(8, mins[k] / max * 100) : 0}%" title="${fmtMin(mins[k])}"></i></div><span>${parseYmd(d).toLocaleDateString('pt-BR', { weekday: 'short' }).replace('.', '').slice(0, 3)}</span></div>`).join('')}</div>
@@ -528,7 +569,7 @@ function vProject(id, tab) {
   const hasCover = !!coverOf(p);
   return `<header class="phead${hasCover ? '' : ' nophoto'}">${hasCover ? coverHtml(p) : ''}
     <div class="top"><a class="icon-btn" href="#projetos" aria-label="Voltar">‹</a>${mandalaSvg('spin tlogo')}<a class="icon-btn" href="#editar-${id}" aria-label="Editar projeto">✎</a></div>
-    <div class="txt"><span class="pill ${p.status}">${STATUS[p.status] || ''}</span><h1>${esc(p.name)}</h1>${metaLine ? `<p class="meta">${metaLine}</p>` : ''}</div></header>
+    <div class="txt"><span class="pill ${p.status}">${STATUS[p.status] || ''}</span><h1>${esc(p.name)}</h1>${metaLine ? `<p class="meta">${metaLine}</p>` : ''}${BIZ ? bizCall('projectChip', p) : ''}</div></header>
   <nav class="tabs scroll">${Object.entries(tabs).map(([k, l]) => `<a href="#p-${id}-${k}" ${k === tab ? 'aria-current="page"' : ''}>${l}</a>`).join('')}</nav>
   ${body(p)}`;
 }
@@ -1710,7 +1751,8 @@ async function exportBackup() {
   const photos = await Promise.all(S.photos.map(async f => ({ ...f, blob: f.blob ? await blobToDataUrl(f.blob) : null })));
   const insp = await Promise.all(S.insp.map(async i => ({ ...i, image: i.image ? await blobToDataUrl(i.image) : null })));
   const recipes = await Promise.all(S.recipes.map(async r => { const n = withParts(r, await Promise.all(recipeParts(r).map(async pt => ({ ...pt, pdf: pt.pdf ? await blobToDataUrl(pt.pdf) : null })))); return { ...n, thumb: r.thumb ? await blobToDataUrl(r.thumb) : null }; }));
-  const data = { app: 'diario-croche', version: 2, exportedAt: new Date().toISOString(), projects: S.projects, sessions: S.sessions, photos, insp, recipes };
+  const biz = Object.values(S.meta).filter(m => /^biz/.test(m?.id || ''));
+  const data = { app: 'diario-croche', version: 2, exportedAt: new Date().toISOString(), projects: S.projects, sessions: S.sessions, photos, insp, recipes, biz };
   const name = `mandalando-backup-${today()}.json`;
   const file = new File([JSON.stringify(data)], name, { type: 'application/json' });
   try {
@@ -1732,6 +1774,7 @@ async function importBackup(file) {
     for (const r of d.recipes || []) await save('recipes', { ...withParts(r, recipeParts(r).map(pt => ({ ...pt, pdf: typeof pt.pdf === 'string' ? dataUrlToBlob(pt.pdf) : null }))), thumb: r.thumb ? dataUrlToBlob(r.thumb) : null });
     for (const m of d.marks || []) if (m?.id?.startsWith?.('mk:')) await setMeta(m.id, { parts: m.parts || {} }); // backup da 0.14
     await migrateMarks();
+    for (const m of d.biz || []) if (/^biz/.test(m?.id || '')) await setMeta(m.id, Object.fromEntries(Object.entries(m).filter(([k]) => k !== 'id')));
     toast('Backup restaurado'); render();
   } catch (e) { toast('Não deu para restaurar: ' + e.message); }
 }
@@ -2020,9 +2063,11 @@ document.addEventListener('change', async e => {
   else if (t.id === 'autoReset') { const p = proj(lastHash.match(/^p-([a-z0-9]+)/)?.[1]); if (p) { counters(p).autoReset = t.checked; save('projects', p); } }
   else if (t.id === 'fAutoReset') setMeta('freecnt', { ...freeCnt(), autoReset: t.checked });
   else if (t.id === 'wake') setWake(t.checked);
+  else if (t.id === 'bizOn') { await setMeta('biz_cfg', { ...bizPrefs(), on: t.checked }); await loadBiz(); render(); }
 });
 document.addEventListener('submit', async e => {
   if (e.target.id === 'pform') { e.preventDefault(); submitProject(e.target); }
+  else if (e.target.id === 'bizform') { e.preventDefault(); const url = String(new FormData(e.target).get('url') || '').trim(); await setMeta('biz_cfg', { ...bizPrefs(), url }); toast('Carregando o módulo…'); await loadBiz(); toast(BIZ ? 'Módulo Negócios carregado' : 'Não carregou: ' + BIZ_ERR); render(); }
   else if (e.target.id === 'syncform') { e.preventDefault(); await sync.saveSettings(new FormData(e.target)); render(); }
   else if (e.target.id === 'nameform') { e.preventDefault(); const n = $('#u-name', e.target).value.trim(); await setMeta('user', { name: n }); toast(n ? `Prazer, ${n}!` : 'Nome removido'); render(); }
 });
@@ -2126,6 +2171,7 @@ showSplash();
   await removeExamples();
   await fixDupParts().catch(() => {});
   await migrateMarks().catch(() => {});
+  await loadBiz();
   await sync.handleRedirect();
   render();
   const sharing = new URLSearchParams(location.search).has('compartilhado');
