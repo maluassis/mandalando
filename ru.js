@@ -540,6 +540,14 @@ const textos = {
   'Fotos dentro da receita: 📷 no editor ou no modo seguir guarda a foto ao lado da carreira. “Exportar” gera PDF ou página para compartilhar, com ou sem fotos.': 'Фото внутри схемы: 📷 в редакторе или в режиме «следовать» сохраняет фото рядом с рядом. «Экспорт» создаёт PDF или страницу, с фото или без.',
   'Editar o texto ficou mais fácil: toque no texto da receita, ou use ✎. “✓ Salvar e terminar” agora fica embaixo. Suas criações ficam na categoria “Minhas receitas”.': 'Править текст стало проще: нажмите на текст схемы или ✎. «✓ Сохранить и закончить» теперь внизу. Ваши авторские схемы попадают в категорию «Мои схемы».',
   'Fotos do projeto: botão “📷 Tirar foto” para abrir a câmera, e ↺ ↻ para girar a foto.': 'Фото проекта: кнопка «📷 Сфотографировать» открывает камеру, а ↺ ↻ поворачивают фото.',
+  '📷 Foto': '📷 Фото',
+  'Foto da receita': 'Фото схемы',
+  'Vai para a carreira': 'Будет в ряду',
+  'Ponha o cursor numa carreira antes, para a foto ficar ao lado dela.': 'Сначала поставьте курсор на ряд, чтобы фото оказалось рядом с ним.',
+  '📷 Câmera': '📷 Камера',
+  '🖼 Galeria': '🖼 Галерея',
+  'Pronto': 'Готово',
+  'No editor de receitas, “📷 Foto” embaixo: câmera ou galeria, a foto fica na carreira onde está o cursor. As fotos aparecem em miniatura no editor; tocar abre para girar, mudar de carreira ou tirar.': 'В редакторе схемы внизу «📷 Фото»: камера или галерея, фото попадает в ряд, где стоит курсор. Фото видны миниатюрами в редакторе; нажмите, чтобы повернуть, перенести в другой ряд или убрать.',
 };
 
 const padroes = [

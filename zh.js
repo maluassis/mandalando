@@ -531,6 +531,14 @@ const textos = {
   'Fotos dentro da receita: 📷 no editor ou no modo seguir guarda a foto ao lado da carreira. “Exportar” gera PDF ou página para compartilhar, com ou sem fotos.': '图解里的照片：在编辑器或跟织模式中用 📷 拍照，照片会放在对应圈旁边。“导出”可生成 PDF 或分享网页，可选是否包含照片。',
   'Editar o texto ficou mais fácil: toque no texto da receita, ou use ✎. “✓ Salvar e terminar” agora fica embaixo. Suas criações ficam na categoria “Minhas receitas”.': '编辑文字更方便：点按图解文字或用 ✎。“✓ 保存并完成”现在在下方。你自己的作品会放在“我的图解”分类里。',
   'Fotos do projeto: botão “📷 Tirar foto” para abrir a câmera, e ↺ ↻ para girar a foto.': '作品照片：“📷 拍照”按钮可直接打开相机，↺ ↻ 可旋转照片。',
+  '📷 Foto': '📷 照片',
+  'Foto da receita': '图解照片',
+  'Vai para a carreira': '放在这一圈：',
+  'Ponha o cursor numa carreira antes, para a foto ficar ao lado dela.': '先把光标放在某一圈上，照片就会放在它旁边。',
+  '📷 Câmera': '📷 相机',
+  '🖼 Galeria': '🖼 相册',
+  'Pronto': '完成',
+  'No editor de receitas, “📷 Foto” embaixo: câmera ou galeria, a foto fica na carreira onde está o cursor. As fotos aparecem em miniatura no editor; tocar abre para girar, mudar de carreira ou tirar.': '图解编辑器下方新增“📷 照片”：可用相机或相册，照片会放在光标所在的圈。照片在编辑器里显示为缩略图，点按可旋转、换到其他圈或移除。',
 };
 
 const padroes = [

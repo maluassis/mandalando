@@ -531,6 +531,14 @@ const textos = {
   'Fotos dentro da receita: 📷 no editor ou no modo seguir guarda a foto ao lado da carreira. “Exportar” gera PDF ou página para compartilhar, com ou sem fotos.': 'レシピの中に写真：エディターや追いかけモードの 📷 で、写真を段の横に保存。「書き出し」でPDFや共有用ページを作成（写真あり・なしを選べます）。',
   'Editar o texto ficou mais fácil: toque no texto da receita, ou use ✎. “✓ Salvar e terminar” agora fica embaixo. Suas criações ficam na categoria “Minhas receitas”.': 'テキストの編集が簡単に：レシピのテキストをタップするか ✎ を使います。「✓ 保存して終了」は下に移動。自作のレシピは「自分のレシピ」カテゴリーに入ります。',
   'Fotos do projeto: botão “📷 Tirar foto” para abrir a câmera, e ↺ ↻ para girar a foto.': '作品の写真：「📷 写真を撮る」でカメラが開き、↺ ↻ で写真を回転できます。',
+  '📷 Foto': '📷 写真',
+  'Foto da receita': 'レシピの写真',
+  'Vai para a carreira': 'この段に入ります：',
+  'Ponha o cursor numa carreira antes, para a foto ficar ao lado dela.': '先にカーソルを段に置くと、写真がその段の横に入ります。',
+  '📷 Câmera': '📷 カメラ',
+  '🖼 Galeria': '🖼 ギャラリー',
+  'Pronto': '完了',
+  'No editor de receitas, “📷 Foto” embaixo: câmera ou galeria, a foto fica na carreira onde está o cursor. As fotos aparecem em miniatura no editor; tocar abre para girar, mudar de carreira ou tirar.': 'レシピエディターの下に「📷 写真」：カメラかギャラリーから選ぶと、カーソルのある段に入ります。写真はエディターに小さく表示され、タップで回転・段の変更・削除ができます。',
 };
 
 const padroes = [

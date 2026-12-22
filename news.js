@@ -1,5 +1,8 @@
 // Novidades de cada versão, da mais nova para a mais antiga. Ao lançar uma versão, acrescente uma entrada no topo.
 export const NEWS = [
+  { v: '0.26.1', d: '2026-12-22', items: [
+    'No editor de receitas, “📷 Foto” embaixo: câmera ou galeria, a foto fica na carreira onde está o cursor. As fotos aparecem em miniatura no editor; tocar abre para girar, mudar de carreira ou tirar.',
+  ] },
   { v: '0.26.0', d: '2026-12-22', items: [
     'Receitas escritas com três estilos (Blocos, Tabela e Lista), duas opções de cores (Paleta do app ou Vitral) e seis letras. Escolha em “Aa Aparência” na receita ou no modo seguir.',
     'Contagem de pontos: o app conta sozinho as carreiras simples (aparece com ≈), e o botão Σ escreve a contagem no fim da carreira.',

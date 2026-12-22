@@ -533,6 +533,14 @@ const textos = {
   'Fotos dentro da receita: 📷 no editor ou no modo seguir guarda a foto ao lado da carreira. “Exportar” gera PDF ou página para compartilhar, com ou sem fotos.': 'Photos inside the recipe: 📷 in the editor or follow mode keeps the photo beside the round. “Export” makes a PDF or a page to share, with or without photos.',
   'Editar o texto ficou mais fácil: toque no texto da receita, ou use ✎. “✓ Salvar e terminar” agora fica embaixo. Suas criações ficam na categoria “Minhas receitas”.': 'Editing the text is easier: tap the recipe text, or use ✎. “✓ Save and finish” is now at the bottom. Your own designs go in the “My recipes” category.',
   'Fotos do projeto: botão “📷 Tirar foto” para abrir a câmera, e ↺ ↻ para girar a foto.': 'Project photos: “📷 Take photo” button opens the camera, and ↺ ↻ rotate the photo.',
+  '📷 Foto': '📷 Photo',
+  'Foto da receita': 'Recipe photo',
+  'Vai para a carreira': 'It goes on round',
+  'Ponha o cursor numa carreira antes, para a foto ficar ao lado dela.': 'Put the cursor on a round first, so the photo goes beside it.',
+  '📷 Câmera': '📷 Camera',
+  '🖼 Galeria': '🖼 Gallery',
+  'Pronto': 'Done',
+  'No editor de receitas, “📷 Foto” embaixo: câmera ou galeria, a foto fica na carreira onde está o cursor. As fotos aparecem em miniatura no editor; tocar abre para girar, mudar de carreira ou tirar.': 'In the recipe editor, “📷 Photo” at the bottom: camera or gallery, and the photo goes on the round where the cursor is. Photos show as thumbnails in the editor; tap one to rotate it, move it to another round or remove it.',
 };
 
 const padroes = [

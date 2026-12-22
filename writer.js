@@ -79,7 +79,6 @@ export function createWriter(api) {
         ${b('[ ]', 'sym')}${b('( )', 'sym')}${b('{ }', 'sym')}${b('* *', 'sym')}${b('×', 'sym')}${b(',', 'sym')}${b('! !', 'sym')}
         <button type="button" class="wb lab" data-wact="count" title="Contar os pontos desta carreira" aria-label="Contar os pontos desta carreira">Σ</button>
         <button type="button" class="wb lab" data-wact="color" title="Cor do fio" aria-label="Cor do fio">🎨</button>
-        <label class="wb lab" title="Foto desta carreira" aria-label="Foto desta carreira">📷<input type="file" accept="image/*" id="weditphoto" hidden></label>
         <button type="button" class="wb lab" data-wact="help" title="Como escrever" aria-label="Como escrever">?</button>
       </div>
       <div class="wrowb wst">${N.st.map(s => b(s)).join('')}${custom().map(s => b(s, 'mine')).join('')}
@@ -97,7 +96,8 @@ export function createWriter(api) {
       <div id="ytbox" hidden></div>
       <div id="wbarbox">${bar()}</div>
       <textarea id="wtext" spellcheck="false" autocapitalize="off" placeholder="O primeiro botão da barra começa a carreira 1. Ao pular de linha, o número da próxima aparece sozinho.">${esc(r.text || '')}</textarea>
-      <div class="wfoot"><p class="hint" id="wsaved">Salva sozinho enquanto você escreve.</p><a class="btn primary small" href="#rec-${id}" id="wdone">✓ Salvar e terminar</a></div>
+      <div class="wphstrip" id="wphstrip">${stripHtml(r)}</div>
+      <div class="wfoot"><button type="button" class="btn small" id="wphbtn">📷 Foto</button><p class="hint" id="wsaved">Salva sozinho enquanto você escreve.</p><a class="btn primary small" href="#rec-${id}" id="wdone">✓ Salvar e terminar</a></div>
     </section>`;
   }
 
@@ -234,8 +234,9 @@ export function createWriter(api) {
       else if (act === 'help') return help();
       ta.focus();
     });
-    const eph = $('#weditphoto');
-    if (eph) eph.onchange = async e => { const f = e.target.files[0]; e.target.value = ''; if (!f) return; const st = stepAt(ta); await addPhoto(id, st, f); toast(st ? `Foto salva na receita (${st.label})` : 'Foto salva na receita'); };
+    // 📷: câmera ou galeria; a foto fica na carreira onde estava o cursor
+    $('#wphbtn').onclick = async () => { const st = stepAt(ta); await flush(); photoAsk(id, st); };
+    $('#wphstrip').onclick = async e => { const b = e.target.closest('[data-ph]'), add = e.target.closest('.wphadd'); if (!b && !add) return; const st = stepAt(ta); await flush(); if (b) photoEdit(id, b.dataset.ph); else photoAsk(id, st); };
     $('#wnot').onchange = async e => { await setPref('notation', e.target.value); box.innerHTML = bar(); };
     if (!ta.value) setTimeout(() => ta.focus(), 50);
   }
@@ -248,10 +249,48 @@ export function createWriter(api) {
     for (let k = before.length - 1; k >= 0; k--) { if (/^\s*#/.test(before[k])) break; const m = before[k].match(LABEL); if (m) return { label: `${m[2]} ${m[3]}`, key: WR.photoKey(part, +m[3]), line: k }; if (!before[k].trim()) break; }
     return null;
   }
+  const stripHtml = r => {
+    const list = (r.photos || []).filter(p => p.blob);
+    return list.length ? `${list.map(p => `<button type="button" class="wphit" data-ph="${p.id}"><img src="${photoUrl(p)}" alt=""><span translate="no">${esc(p.label || '—')}</span></button>`).join('')}<button type="button" class="wphit wphadd" aria-label="Foto">＋</button>` : '';
+  };
+  const refreshStrip = rid => { const el = $('#wphstrip'); const r = recipe(rid); if (el && r) el.innerHTML = stripHtml(r); };
+  function photoAsk(rid, st) {
+    openDlg(`<div class="dform"><h2>Foto da receita</h2><p class="hint">${st ? `<span>Vai para a carreira</span> <b translate="no">${esc(st.label)}</b>.` : '<span>Ponha o cursor numa carreira antes, para a foto ficar ao lado dela.</span>'}</p>
+      <div class="actions"><label class="btn primary upl">📷 Câmera<input type="file" accept="image/*" capture="environment" class="wphin"></label><label class="btn upl">🖼 Galeria<input type="file" accept="image/*" class="wphin"></label></div>
+      <div class="actions end"><button type="button" class="btn ghost" data-close>Cancelar</button></div></div>`);
+    for (const inp of document.querySelectorAll('#dlg .wphin')) inp.onchange = async e => {
+      const f = e.target.files[0]; if (!f) return;
+      document.getElementById('dlg').close();
+      const ph = await addPhoto(rid, st, f); refreshStrip(rid);
+      toast(st ? `Foto salva na receita (${st.label})` : 'Foto salva na receita');
+      photoEdit(rid, ph.id);
+    };
+  }
+  async function rotateBlob(blob, deg) {
+    const img = await createImageBitmap(blob), c = document.createElement('canvas');
+    c.width = img.height; c.height = img.width;
+    const g = c.getContext('2d'); g.translate(c.width / 2, c.height / 2); g.rotate(deg * Math.PI / 180); g.drawImage(img, -img.width / 2, -img.height / 2);
+    return new Promise(ok => c.toBlob(ok, 'image/jpeg', .9));
+  }
+  // foto aberta: girar, trocar de carreira ou tirar
+  function photoEdit(rid, pid) {
+    const r = recipe(rid), ph = r?.photos?.find(p => p.id === pid); if (!ph) return;
+    const st = stepsOf(r), seen = new Set(), opts = st.filter(x => { const k = WR.photoKey(x.part, x.a); return !seen.has(k) && seen.add(k); });
+    openDlg(`<div class="dform"><img id="wpe-img" src="${photoUrl(ph)}" alt="" style="width:100%;max-height:55vh;object-fit:contain;border-radius:12px">
+      <div class="phrot"><button type="button" class="btn small" data-rot="-90" aria-label="Girar para a esquerda">↺ Girar</button><button type="button" class="btn small" data-rot="90" aria-label="Girar para a direita">Girar ↻</button></div>
+      ${opts.length ? `<label class="f">Carreira<select id="wpe-step"><option value="">—</option>${opts.map(x => { const k = WR.photoKey(x.part, x.a); return `<option value="${esc(k)}" data-l="${esc(x.range ? x.label.replace(/\d+$/, x.range) : x.label)}" ${k === ph.key ? 'selected' : ''} translate="no">${esc((x.part ? x.part + ' · ' : '') + (x.range ? x.label.replace(/\d+$/, x.range) : x.label))}</option>`; }).join('')}</select></label>` : ''}
+      <div class="actions end"><button type="button" class="btn danger" id="wpe-del">Tirar</button><button type="button" class="btn primary" data-close>Pronto</button></div></div>`);
+    const upd = async patch => { const cur = recipe(rid); await save('recipes', { ...cur, photos: (cur.photos || []).map(p => p.id === pid ? { ...p, ...patch } : p) }); refreshStrip(rid); };
+    for (const b of document.querySelectorAll('#dlg [data-rot]')) b.onclick = async () => { const cur = recipe(rid).photos.find(p => p.id === pid); const blob = await rotateBlob(cur.blob, +b.dataset.rot); await upd({ blob }); $('#wpe-img').src = photoUrl({ ...cur, blob }); };
+    const sel = $('#wpe-step'); if (sel) sel.onchange = () => upd({ key: sel.value, label: sel.value ? sel.selectedOptions[0].dataset.l : '' });
+    $('#wpe-del').onclick = async () => { if (!await ask('Tirar esta foto da receita?', 'Tirar')) return; const cur = recipe(rid); await save('recipes', { ...cur, photos: (cur.photos || []).filter(p => p.id !== pid) }); refreshStrip(rid); if (!location.hash.startsWith('#escrever-')) render(); };
+  }
   async function addPhoto(rid, st, file) {
     const r = recipe(rid); if (!r) return;
     const blob = await shrink(file, 1400);
-    await save('recipes', { ...r, photos: [...(r.photos || []), { id: uid(), key: st?.key || '', label: st?.label || '', blob, createdAt: Date.now() }] });
+    const ph = { id: uid(), key: st?.key || '', label: st?.label || '', blob, createdAt: Date.now() };
+    await save('recipes', { ...r, photos: [...(r.photos || []), ph] });
+    return ph;
   }
   // Σ: escreve a contagem "(18)" no fim da carreira do cursor
   function countLine(ta) {
@@ -416,7 +455,7 @@ ${tests}
   function photosCard(r) {
     const list = (r.photos || []).filter(p => p.blob);
     if (!list.length) return '';
-    return `<div class="card wphotos"><h2>Fotos da receita</h2><p class="hint">Aparecem ao lado da carreira e podem sair no PDF.</p><div class="wpgrid">${list.map(p => `<figure><img class="wph1" src="${photoUrl(p)}" alt=""><figcaption translate="no">${esc(p.label || '—')}</figcaption><button class="icon-btn" data-act="wphdel" data-id="${r.id}" data-p="${p.id}" aria-label="Tirar foto">×</button></figure>`).join('')}</div></div>`;
+    return `<div class="card wphotos"><h2>Fotos da receita</h2><p class="hint">Aparecem ao lado da carreira e podem sair no PDF.</p><div class="wpgrid">${list.map(p => `<figure><img class="wph1" src="${photoUrl(p)}" alt="" data-act="wphedit" data-id="${r.id}" data-p="${p.id}"><figcaption translate="no">${esc(p.label || '—')}</figcaption><button class="icon-btn" data-act="wphdel" data-id="${r.id}" data-p="${p.id}" aria-label="Tirar foto">×</button></figure>`).join('')}</div></div>`;
   }
 
   function myStitches() {
@@ -590,6 +629,7 @@ ${tests}
     acts: {
       wnew: () => create(),
       wlook: () => lookDlg(),
+      wphedit: el => photoEdit(el.dataset.id, el.dataset.p),
       wexport: el => exportDlg(el.dataset.id),
       wphdel: async el => { if (!await ask('Tirar esta foto da receita?', 'Tirar')) return; const r = recipe(el.dataset.id); await save('recipes', { ...r, photos: (r.photos || []).filter(p => p.id !== el.dataset.p) }); render(); },
       wvideo: el => toggleVideo(el),

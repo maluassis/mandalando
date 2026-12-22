@@ -797,3 +797,10 @@ body.wedmode{overflow:hidden}
 .wedit .wfoot .btn{min-height:40px}
 .ractions{margin-bottom:22px}
 .phrot{display:flex;justify-content:center;gap:8px;margin:8px 0 0}
+.wphstrip{display:flex;gap:6px;overflow-x:auto;margin-top:6px;flex-shrink:0}
+.wphstrip:empty{display:none}
+.wphit{flex:0 0 auto;width:64px;border:0;background:none;padding:0;display:flex;flex-direction:column;align-items:center;gap:2px;cursor:pointer;color:var(--muted);font:600 11px/1.2 inherit}
+.wphit img{width:64px;height:64px;object-fit:cover;border-radius:10px}
+.wphit span{max-width:64px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.wphadd{height:64px;border:2px dashed var(--line);border-radius:10px;font-size:24px;justify-content:center}
+.wpgrid img{cursor:pointer}

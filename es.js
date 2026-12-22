@@ -532,6 +532,14 @@ const textos = {
   'Fotos dentro da receita: 📷 no editor ou no modo seguir guarda a foto ao lado da carreira. “Exportar” gera PDF ou página para compartilhar, com ou sem fotos.': 'Fotos dentro de la receta: 📷 en el editor o en el modo seguir guarda la foto junto a la vuelta. “Exportar” genera PDF o una página para compartir, con o sin fotos.',
   'Editar o texto ficou mais fácil: toque no texto da receita, ou use ✎. “✓ Salvar e terminar” agora fica embaixo. Suas criações ficam na categoria “Minhas receitas”.': 'Editar el texto es más fácil: toca el texto de la receta o usa ✎. “✓ Guardar y terminar” ahora está abajo. Tus creaciones quedan en la categoría “Mis recetas”.',
   'Fotos do projeto: botão “📷 Tirar foto” para abrir a câmera, e ↺ ↻ para girar a foto.': 'Fotos del proyecto: botón “📷 Hacer foto” para abrir la cámara, y ↺ ↻ para girar la foto.',
+  '📷 Foto': '📷 Foto',
+  'Foto da receita': 'Foto de la receta',
+  'Vai para a carreira': 'Va en la vuelta',
+  'Ponha o cursor numa carreira antes, para a foto ficar ao lado dela.': 'Pon el cursor en una vuelta antes, para que la foto quede junto a ella.',
+  '📷 Câmera': '📷 Cámara',
+  '🖼 Galeria': '🖼 Galería',
+  'Pronto': 'Listo',
+  'No editor de receitas, “📷 Foto” embaixo: câmera ou galeria, a foto fica na carreira onde está o cursor. As fotos aparecem em miniatura no editor; tocar abre para girar, mudar de carreira ou tirar.': 'En el editor de recetas, “📷 Foto” abajo: cámara o galería, y la foto queda en la vuelta donde está el cursor. Las fotos aparecen en miniatura en el editor; al tocar se abren para girar, cambiar de vuelta o quitar.',
 };
 
 const padroes = [
