@@ -3,7 +3,7 @@ import { createSync } from './sync.js';
 import { pdfInfo, openReader } from './reader.js';
 import { recipeParts, pdfKey } from './md.js';
 import { illusSvg, ILLUS_KEYS } from './illus.js';
-const APP_VERSION = '0.13.2';
+const APP_VERSION = '0.13.3';
 
 /* ---------- utilidades ---------- */
 const $ = (s, r = document) => r.querySelector(s);
@@ -362,6 +362,7 @@ function render() {
     sec = tab === 'contador' ? 'contador' : 'projetos';
     html = vProject(m[1], tab);
   }
+  else if (h === 'contador') { sec = 'contador'; html = vFreeCounter(); }
   else if (h === 'inspiracoes') { sec = 'inspiracoes'; html = vCollection('insp'); }
   else if (h === 'receitas') { sec = 'receitas'; html = vCollection('recipes'); }
   else if ((m = h.match(/^rec-([a-z0-9]+)$/))) { sec = 'receitas'; html = vRecipe(m[1]); }
@@ -372,7 +373,8 @@ function render() {
   else html = vToday();
   app.innerHTML = (storageOk ? '' : `<p class="warn">Este navegador não deixou salvar dados. O que você anotar agora some ao fechar a página. Instale o app para guardar tudo no aparelho.</p>`) + html;
   const last = S.meta.last?.projectId;
-  $('#navCounter').href = last && proj(last) ? `#p-${last}-contador` : '#projetos';
+  const ct = counterTarget();
+  $('#navCounter').href = ct ? `#p-${ct.id}-contador` : '#contador';
   for (const a of $$('#nav a')) a.toggleAttribute('aria-current', a.dataset.sec === sec) && a.setAttribute('aria-current', 'page');
   if (changed) window.scrollTo(0, 0);
   if (rm) mountReader(rm[1], rm[2]);
@@ -496,6 +498,32 @@ function vProject(id, tab) {
     <div class="txt"><span class="pill ${p.status}">${STATUS[p.status] || ''}</span><h1>${esc(p.name)}</h1>${metaLine ? `<p class="meta">${metaLine}</p>` : ''}</div></header>
   <nav class="tabs scroll">${Object.entries(tabs).map(([k, l]) => `<a href="#p-${id}-${k}" ${k === tab ? 'aria-current="page"' : ''}>${l}</a>`).join('')}</nav>
   ${body(p)}`;
+}
+
+// botão Contador: último projeto aberto (se não terminou); senão o projeto em andamento mais recente; senão o contador livre
+function counterTarget() {
+  const l = proj(S.meta.last?.projectId);
+  if (l && !l.deleted && l.status !== 'finalizado') return l;
+  return S.projects.filter(p => !p.deleted && p.status === 'andamento').sort((a, b) => (b.updatedAt || b.createdAt || 0) - (a.updatedAt || a.createdAt || 0))[0] || null;
+}
+const freeCnt = () => ({ rows: 0, stitches: 0, autoReset: true, ...(S.meta.freecnt || {}) });
+function vFreeCounter() {
+  const c = freeCnt();
+  const box = (k, label, cls) => `<div class="cbox ${cls}"><span class="lbl">${label}</span><output class="big" id="v-${k}">${c[k]}</output>
+      <div class="cbtns"><button class="minus" data-act="fcnt" data-k="${k}" data-d="-1" aria-label="Diminuir ${label.toLowerCase()}">−</button><button class="plus" data-act="fcnt" data-k="${k}" data-d="1" aria-label="Aumentar ${label.toLowerCase()}">+</button></div></div>`;
+  const open = S.projects.filter(p => !p.deleted && p.status !== 'finalizado').sort((a, b) => (b.updatedAt || b.createdAt || 0) - (a.updatedAt || a.createdAt || 0));
+  return `<header class="sethead band"><div><h1>Contador livre</h1><p class="muted" style="margin:6px 0 0">Para contar rápido, sem projeto.</p></div>${mandalaSvg('spin')}</header>
+  <section class="band counter">
+    ${box('rows', 'Carreira', 'main')}
+    ${box('stitches', 'Pontos', 'sub')}
+    <div class="crow">
+      <label class="switch"><input type="checkbox" id="fAutoReset" ${c.autoReset ? 'checked' : ''}> Zerar pontos a cada carreira</label>
+      <label class="switch"><input type="checkbox" id="wake" ${wakeLock ? 'checked' : ''}> Manter tela ligada</label>
+    </div>
+    <div class="crow"><button class="btn small" data-act="fsave">Guardar num projeto novo</button><button class="btn small ghost" data-act="freset">Zerar</button></div>
+    ${open.length ? `<div class="card"><h2>Contar num projeto</h2><p class="muted">Abre o contador do projeto, com cronômetro e diário.</p>
+      <div class="chips wrap">${open.slice(0, 8).map(p => `<a class="chip" href="#p-${p.id}-contador">${esc(p.name)}</a>`).join('')}</div></div>` : ''}
+  </section>`;
 }
 
 function tCounter(p) {
@@ -1681,6 +1709,30 @@ const ACT = {
     const wasPlanned = p.status !== 'andamento' || !p.startDate;
     if (wasPlanned) { await touchProject(p); render(); } else save('projects', p);
   },
+  fcnt: async el => {
+    if (prefs().vibrate) navigator.vibrate?.(12);
+    const c = freeCnt(), k = el.dataset.k, d = +el.dataset.d;
+    c[k] = Math.max(0, (c[k] || 0) + d);
+    if (k === 'rows' && d > 0 && c.autoReset) c.stitches = 0;
+    for (const key of ['rows', 'stitches']) { const v = $(`#v-${key}`); if (v) v.textContent = c[key]; }
+    S.meta.freecnt = c; await setMeta('freecnt', c);
+  },
+  freset: async () => {
+    const c = freeCnt(); if (!c.rows && !c.stitches) return;
+    const before = { ...c }; c.rows = 0; c.stitches = 0; S.meta.freecnt = c; await setMeta('freecnt', c); render();
+    toastUndo('Contador zerado', async () => { S.meta.freecnt = before; await setMeta('freecnt', before); render(); });
+  },
+  fsave: () => {
+    const c = freeCnt();
+    nameDialog('Guardar num projeto novo', '', 'Criar projeto', async n => {
+      if (!n) return false;
+      const id = uid();
+      await save('projects', { id, createdAt: Date.now(), name: n, status: 'andamento', startDate: today(), endDate: '', pattern: { source: '', title: '', author: '', link: '' }, yarns: [], hooks: '', notes: '', counters: { rows: c.rows, stitches: c.stitches, rowGoal: 0, stitchGoal: 0, autoReset: c.autoReset } });
+      const z = { ...c, rows: 0, stitches: 0 }; S.meta.freecnt = z; await setMeta('freecnt', z);
+      toast(`Projeto “${n}” criado com a contagem`); go(`#p-${id}-contador`);
+    });
+    const i = $('input', dlg); if (i) i.placeholder = 'Ex.: Touca azul';
+  },
   cgoal: () => {
     const p = proj(lastHash.match(/^p-([a-z0-9]+)/)?.[1]); if (!p) return;
     const c = counters(p);
@@ -1850,6 +1902,7 @@ document.addEventListener('change', async e => {
   else if (t.id === 'imgsIn' && t.files.length) { const files = [...t.files]; t.value = ''; addImages(files); }
   else if (t.id === 'pdfIn' && t.files.length) { const files = [...t.files]; t.value = ''; afterAdd(await addPdfs(files), { ask: true }); }
   else if (t.id === 'autoReset') { const p = proj(lastHash.match(/^p-([a-z0-9]+)/)?.[1]); if (p) { counters(p).autoReset = t.checked; save('projects', p); } }
+  else if (t.id === 'fAutoReset') setMeta('freecnt', { ...freeCnt(), autoReset: t.checked });
   else if (t.id === 'wake') setWake(t.checked);
 });
 document.addEventListener('submit', async e => {
