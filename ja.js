@@ -271,6 +271,8 @@ const textos = {
   'Receitas e ideias também em lista compacta: toque no botão ao lado de Selecionar.': '編み図とアイデアをコンパクトなリストでも表示：「選択」の横のボタンをタップ。',
   'Capa da receita: a primeira página do PDF é o padrão, mas dá para usar uma imagem sua em Editar.': '編み図の表紙：初期設定は PDF の1ページ目ですが、「編集」で好きな画像にできます。',
   /* 0.23.0: catálogo */
+  'Últimos projetos': '最近の作品',
+  'Início: novo bloco “Últimos projetos”. Ligue, tire ou mude de lugar em “Personalizar o início”.': 'ホームに「最近の作品」ブロックを追加。「ホームをカスタマイズ」で表示・非表示や順番を変えられます。',
   'Tipo': '種類',
   'Catálogo e portfólio': 'カタログとポートフォリオ',
   'Catálogo': 'カタログ',

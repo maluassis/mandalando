@@ -1,5 +1,8 @@
 // Novidades de cada versão, da mais nova para a mais antiga. Ao lançar uma versão, acrescente uma entrada no topo.
 export const NEWS = [
+  { v: '0.23.1', d: '2026-12-22', items: [
+    'Início: novo bloco “Últimos projetos”. Ligue, tire ou mude de lugar em “Personalizar o início”.',
+  ] },
   { v: '0.23.0', d: '2026-12-22', items: [
     'Catálogo e portfólio: escolha projetos e o que entra (fotos, descrição, materiais, preço, campos seus) e compartilhe uma página ou salve em PDF. Fica em Projetos.',
     'O ☰ e a casinha saem da frente quando você rola para baixo e voltam ao rolar para cima.',

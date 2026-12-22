@@ -271,6 +271,8 @@ const textos = {
   'Receitas e ideias também em lista compacta: toque no botão ao lado de Selecionar.': '图解和灵感也可以用紧凑列表显示：点“选择”旁边的按钮。',
   'Capa da receita: a primeira página do PDF é o padrão, mas dá para usar uma imagem sua em Editar.': '图解封面：默认是 PDF 第一页，也可以在“编辑”中换成自己的图片。',
   /* 0.23.0: catálogo */
+  'Últimos projetos': '最近的作品',
+  'Início: novo bloco “Últimos projetos”. Ligue, tire ou mude de lugar em “Personalizar o início”.': '首页：新增“最近的作品”板块，可在“自定义首页”中开关或移动。',
   'Tipo': '类型',
   'Catálogo e portfólio': '目录与作品集',
   'Catálogo': '目录',

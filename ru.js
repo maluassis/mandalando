@@ -280,6 +280,8 @@ const textos = {
   'Receitas e ideias também em lista compacta: toque no botão ao lado de Selecionar.': 'Схемы и идеи можно показать компактным списком: кнопка рядом с «Выбрать».',
   'Capa da receita: a primeira página do PDF é o padrão, mas dá para usar uma imagem sua em Editar.': 'Обложка схемы: по умолчанию первая страница PDF, но в «Изменить» можно поставить своё изображение.',
   /* 0.23.0: catálogo */
+  'Últimos projetos': 'Последние проекты',
+  'Início: novo bloco “Últimos projetos”. Ligue, tire ou mude de lugar em “Personalizar o início”.': 'Главная: новый блок «Последние проекты». Включайте, убирайте и двигайте его в «Настроить главную».',
   'Tipo': 'Тип',
   'Catálogo e portfólio': 'Каталог и портфолио',
   'Catálogo': 'Каталог',

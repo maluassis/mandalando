@@ -7,7 +7,7 @@ import { NEWS, newer } from './news.js';
 import { LANG, LANGS, LOCALE, setLang, langChosen, suggestLang, startTranslating } from './i18n.js';
 import { createStock, ICON_SCAN } from './stock.js';
 import { createCatalog } from './catalog.js';
-const APP_VERSION = '0.23.0';
+const APP_VERSION = '0.23.1';
 
 /* ---------- utilidades ---------- */
 const $ = (s, r = document) => r.querySelector(s);
@@ -530,6 +530,9 @@ function vToday() {
       <p class="wk"><b>${fmtMin(weekMin)}</b> de crochê em ${weekSess} ${weekSess === 1 ? 'sessão' : 'sessões'}</p>
       <div class="bars">${days.map((d, k) => `<div class="bcol"><div class="btrack"><i style="height:${mins[k] ? Math.max(8, mins[k] / max * 100) : 0}%" title="${fmtMin(mins[k])}"></i></div><span>${parseYmd(d).toLocaleDateString(LOCALE, { weekday: 'short' }).replace('.', '').slice(0, 3)}</span></div>`).join('')}</div>
     </div>`,
+    recentes: () => { const l = S.projects.filter(p => !p.deleted).sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0)).slice(0, 8);
+      return l.length ? `<div class="sec"><div class="sechead"><h2>Últimos projetos</h2><a href="#projetos">Ver todos</a></div>
+      <div class="hscroll">${l.map(p => `<a class="mini" href="#p-${p.id}">${coverHtml(p, 'mcover')}<b>${esc(p.name)}</b><span>${STATUS[p.status] || ''}</span></a>`).join('')}</div></div>` : ''; },
     agulhas: () => others.length ? `<div class="sec"><div class="sechead"><h2>Também nas agulhas</h2><a href="#projetos">Ver todos</a></div>
       <div class="hscroll">${others.map(p => `<a class="mini" href="#p-${p.id}">${coverHtml(p, 'mcover')}<b>${esc(p.name)}</b><span>Carreira ${counters(p).rows}</span></a>`).join('')}</div></div>` : '',
     ideias: () => `<div class="sec"><div class="sechead"><h2>Inspirações recentes</h2><span class="shacts"><button class="btn small" data-act="iadd">+ Nova</button><a href="#inspiracoes">Ver todas</a></span></div>
@@ -602,7 +605,7 @@ document.addEventListener('click', e => {
 }, true);
 document.addEventListener('toggle', e => { if (e.target.matches?.('details.pop') && e.target.open) for (const d of $$('details.pop[open]')) if (d !== e.target) d.open = false; }, true);
 
-const HOME_BLOCKS = [['continuar', 'Continuar o projeto'], ['atalhos', 'Atalhos'], ['negocios', 'Negócios'], ['semana', 'Últimos 7 dias'], ['agulhas', 'Também nas agulhas'],
+const HOME_BLOCKS = [['continuar', 'Continuar o projeto'], ['atalhos', 'Atalhos'], ['negocios', 'Negócios'], ['semana', 'Últimos 7 dias'], ['agulhas', 'Também nas agulhas'], ['recentes', 'Últimos projetos'],
   ['ideias', 'Inspirações recentes'], ['receitas', 'Receitas recentes'], ['estoque', 'Estoque']];
 // [id, nome, destino (#rota ou ação), mostrar só se]
 const SHORTS = [['novo', 'Novo projeto', '#novo'], ['contador', 'Contador', () => counterHref()], ['escanear', 'Escanear código', 'act:stscan'], ['estoque', 'Estoque', '#estoque'],

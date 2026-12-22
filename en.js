@@ -273,6 +273,8 @@ const textos = {
   'Receitas e ideias também em lista compacta: toque no botão ao lado de Selecionar.': 'Patterns and ideas also as a compact list: tap the button next to Select.',
   'Capa da receita: a primeira página do PDF é o padrão, mas dá para usar uma imagem sua em Editar.': 'Pattern cover: the first page of the PDF is the default, but you can use your own image in Edit.',
   /* 0.23.0: catálogo */
+  'Últimos projetos': 'Recent projects',
+  'Início: novo bloco “Últimos projetos”. Ligue, tire ou mude de lugar em “Personalizar o início”.': 'Home: new “Recent projects” block. Turn it on, off or move it in “Customize home”.',
   'Tipo': 'Type',
   'Catálogo e portfólio': 'Catalog and portfolio',
   'Catálogo': 'Catalog',
