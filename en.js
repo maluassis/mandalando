@@ -541,6 +541,22 @@ const textos = {
   '🖼 Galeria': '🖼 Gallery',
   'Pronto': 'Done',
   'No editor de receitas, “📷 Foto” embaixo: câmera ou galeria, a foto fica na carreira onde está o cursor. As fotos aparecem em miniatura no editor; tocar abre para girar, mudar de carreira ou tirar.': 'In the recipe editor, “📷 Photo” at the bottom: camera or gallery, and the photo goes on the round where the cursor is. Photos show as thumbnails in the editor; tap one to rotate it, move it to another round or remove it.',
+  'Usar como capa da receita': 'Use as recipe cover',
+  'Capa da receita trocada': 'Recipe cover changed',
+  'Foto tirada da capa': 'Photo removed from the cover',
+  'Arquivo PDF': 'PDF file',
+  'Montando o PDF…': 'Making the PDF…',
+  'Não consegui montar o PDF. Tente “Página” e salve pela impressão.': 'I couldn’t make the PDF. Try “Page” and save it from the print menu.',
+  'PDF pronto': 'PDF ready',
+  'Abrir ou enviar…': 'Open or send…',
+  'Salvar no celular': 'Save to phone',
+  '“Abrir ou enviar…” mostra os apps do celular: leitores de PDF, Drive, WhatsApp, e-mail.': '“Open or send…” shows the apps on your phone: PDF readers, Drive, WhatsApp, email.',
+  'Não deu para abrir a lista de apps. Use “Salvar no celular”.': 'Couldn’t open the app list. Use “Save to phone”.',
+  'PDF salvo nos downloads': 'PDF saved to downloads',
+  'Visualização': 'Preview',
+  '“Exportar” → “Arquivo PDF” agora cria o PDF no próprio celular: depois é só tocar em “Abrir ou enviar…” (leitores de PDF, Drive, WhatsApp, e-mail) ou “Salvar no celular”. As fotos da receita saem junto; as sem carreira vão para “Fotos”, no fim.': '“Export” → “PDF file” now makes the PDF right on your phone: then tap “Open or send…” (PDF readers, Drive, WhatsApp, email) or “Save to phone”. Recipe photos go in too; those without a round go under “Photos” at the end.',
+  'Foto da receita como capa: ao abrir uma foto, “Usar como capa da receita”. Botão “all around” (ou “em toda a volta”) na barra de pontos. Carreiras como C1 (português) e R1 (inglês).': 'Recipe photo as cover: open a photo and choose “Use as recipe cover”. “all around” button on the stitch bar. Rounds written as C1 (Portuguese) and R1 (English).',
+  'Contagem automática mais cuidadosa com “all around”: sem saber os pontos da carreira anterior, o app não chuta. A página da receita mostra “Visualização”, o cartão das receitas escritas ganhou capa com lápis, e o topo do projeto não tem mais o logo.': 'Automatic count is more careful with “all around”: without the previous round’s stitches, the app doesn’t guess. The recipe page shows “Preview”, written recipe cards have a pencil cover, and the project header no longer has the logo.',
 };
 
 const padroes = [

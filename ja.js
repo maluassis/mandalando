@@ -539,6 +539,22 @@ const textos = {
   '🖼 Galeria': '🖼 ギャラリー',
   'Pronto': '完了',
   'No editor de receitas, “📷 Foto” embaixo: câmera ou galeria, a foto fica na carreira onde está o cursor. As fotos aparecem em miniatura no editor; tocar abre para girar, mudar de carreira ou tirar.': 'レシピエディターの下に「📷 写真」：カメラかギャラリーから選ぶと、カーソルのある段に入ります。写真はエディターに小さく表示され、タップで回転・段の変更・削除ができます。',
+  'Usar como capa da receita': 'レシピの表紙にする',
+  'Capa da receita trocada': 'レシピの表紙を変更しました',
+  'Foto tirada da capa': '表紙から写真を外しました',
+  'Arquivo PDF': 'PDFファイル',
+  'Montando o PDF…': 'PDFを作成中…',
+  'Não consegui montar o PDF. Tente “Página” e salve pela impressão.': 'PDFを作れませんでした。「ページ」を選んで印刷メニューから保存してください。',
+  'PDF pronto': 'PDFができました',
+  'Abrir ou enviar…': '開く・送る…',
+  'Salvar no celular': 'スマホに保存',
+  '“Abrir ou enviar…” mostra os apps do celular: leitores de PDF, Drive, WhatsApp, e-mail.': '「開く・送る…」でスマホのアプリ（PDFリーダー、ドライブ、WhatsApp、メール）が表示されます。',
+  'Não deu para abrir a lista de apps. Use “Salvar no celular”.': 'アプリの一覧を開けませんでした。「スマホに保存」を使ってください。',
+  'PDF salvo nos downloads': 'PDFをダウンロードに保存しました',
+  'Visualização': 'プレビュー',
+  '“Exportar” → “Arquivo PDF” agora cria o PDF no próprio celular: depois é só tocar em “Abrir ou enviar…” (leitores de PDF, Drive, WhatsApp, e-mail) ou “Salvar no celular”. As fotos da receita saem junto; as sem carreira vão para “Fotos”, no fim.': '「書き出し」→「PDFファイル」でスマホ上でPDFを作成。あとは「開く・送る…」（PDFリーダー、ドライブ、WhatsApp、メール）か「スマホに保存」。レシピの写真も入り、段のない写真は最後の「写真」にまとまります。',
+  'Foto da receita como capa: ao abrir uma foto, “Usar como capa da receita”. Botão “all around” (ou “em toda a volta”) na barra de pontos. Carreiras como C1 (português) e R1 (inglês).': 'レシピの写真を表紙に：写真を開いて「レシピの表紙にする」。編み目バーに「all around」ボタン。段は C1（ポルトガル語）、R1（英語）と表記。',
+  'Contagem automática mais cuidadosa com “all around”: sem saber os pontos da carreira anterior, o app não chuta. A página da receita mostra “Visualização”, o cartão das receitas escritas ganhou capa com lápis, e o topo do projeto não tem mais o logo.': '「all around」の自動計算が慎重に：前の段の目数がわからないときは推測しません。レシピページは「プレビュー」表示、書いたレシピのカードに鉛筆の表紙、作品ページの上部からロゴを外しました。',
 };
 
 const padroes = [

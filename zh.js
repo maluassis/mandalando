@@ -539,6 +539,22 @@ const textos = {
   '🖼 Galeria': '🖼 相册',
   'Pronto': '完成',
   'No editor de receitas, “📷 Foto” embaixo: câmera ou galeria, a foto fica na carreira onde está o cursor. As fotos aparecem em miniatura no editor; tocar abre para girar, mudar de carreira ou tirar.': '图解编辑器下方新增“📷 照片”：可用相机或相册，照片会放在光标所在的圈。照片在编辑器里显示为缩略图，点按可旋转、换到其他圈或移除。',
+  'Usar como capa da receita': '设为图解封面',
+  'Capa da receita trocada': '已更换图解封面',
+  'Foto tirada da capa': '已从封面移除照片',
+  'Arquivo PDF': 'PDF 文件',
+  'Montando o PDF…': '正在生成 PDF…',
+  'Não consegui montar o PDF. Tente “Página” e salve pela impressão.': '无法生成 PDF。请试试“网页”，再从打印菜单保存。',
+  'PDF pronto': 'PDF 已生成',
+  'Abrir ou enviar…': '打开或发送…',
+  'Salvar no celular': '保存到手机',
+  '“Abrir ou enviar…” mostra os apps do celular: leitores de PDF, Drive, WhatsApp, e-mail.': '“打开或发送…”会列出手机上的应用：PDF 阅读器、云盘、WhatsApp、邮件。',
+  'Não deu para abrir a lista de apps. Use “Salvar no celular”.': '无法打开应用列表。请用“保存到手机”。',
+  'PDF salvo nos downloads': 'PDF 已保存到下载',
+  'Visualização': '预览',
+  '“Exportar” → “Arquivo PDF” agora cria o PDF no próprio celular: depois é só tocar em “Abrir ou enviar…” (leitores de PDF, Drive, WhatsApp, e-mail) ou “Salvar no celular”. As fotos da receita saem junto; as sem carreira vão para “Fotos”, no fim.': '“导出”→“PDF 文件”现在直接在手机上生成 PDF：之后点“打开或发送…”（PDF 阅读器、云盘、WhatsApp、邮件）或“保存到手机”。图解照片会一起导出，没有对应圈的照片放在最后的“照片”里。',
+  'Foto da receita como capa: ao abrir uma foto, “Usar como capa da receita”. Botão “all around” (ou “em toda a volta”) na barra de pontos. Carreiras como C1 (português) e R1 (inglês).': '图解照片可设为封面：打开照片，选“设为图解封面”。针法栏新增“all around”按钮。圈号写作 C1（葡语）和 R1（英语）。',
+  'Contagem automática mais cuidadosa com “all around”: sem saber os pontos da carreira anterior, o app não chuta. A página da receita mostra “Visualização”, o cartão das receitas escritas ganhou capa com lápis, e o topo do projeto não tem mais o logo.': '“all around”的自动计算更谨慎：不知道上一圈针数时不会乱猜。图解页面显示“预览”，手写图解卡片有铅笔封面，作品页顶部不再显示标志。',
 };
 
 const padroes = [

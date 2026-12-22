@@ -548,6 +548,22 @@ const textos = {
   '🖼 Galeria': '🖼 Галерея',
   'Pronto': 'Готово',
   'No editor de receitas, “📷 Foto” embaixo: câmera ou galeria, a foto fica na carreira onde está o cursor. As fotos aparecem em miniatura no editor; tocar abre para girar, mudar de carreira ou tirar.': 'В редакторе схемы внизу «📷 Фото»: камера или галерея, фото попадает в ряд, где стоит курсор. Фото видны миниатюрами в редакторе; нажмите, чтобы повернуть, перенести в другой ряд или убрать.',
+  'Usar como capa da receita': 'Сделать обложкой схемы',
+  'Capa da receita trocada': 'Обложка схемы изменена',
+  'Foto tirada da capa': 'Фото убрано с обложки',
+  'Arquivo PDF': 'Файл PDF',
+  'Montando o PDF…': 'Собираю PDF…',
+  'Não consegui montar o PDF. Tente “Página” e salve pela impressão.': 'Не удалось собрать PDF. Попробуйте «Страница» и сохраните через печать.',
+  'PDF pronto': 'PDF готов',
+  'Abrir ou enviar…': 'Открыть или отправить…',
+  'Salvar no celular': 'Сохранить на телефон',
+  '“Abrir ou enviar…” mostra os apps do celular: leitores de PDF, Drive, WhatsApp, e-mail.': '«Открыть или отправить…» показывает приложения телефона: просмотрщики PDF, Диск, WhatsApp, почту.',
+  'Não deu para abrir a lista de apps. Use “Salvar no celular”.': 'Не удалось открыть список приложений. Используйте «Сохранить на телефон».',
+  'PDF salvo nos downloads': 'PDF сохранён в загрузках',
+  'Visualização': 'Просмотр',
+  '“Exportar” → “Arquivo PDF” agora cria o PDF no próprio celular: depois é só tocar em “Abrir ou enviar…” (leitores de PDF, Drive, WhatsApp, e-mail) ou “Salvar no celular”. As fotos da receita saem junto; as sem carreira vão para “Fotos”, no fim.': '«Экспорт» → «Файл PDF» теперь создаёт PDF прямо на телефоне: затем «Открыть или отправить…» (просмотрщики PDF, Диск, WhatsApp, почта) или «Сохранить на телефон». Фото схемы попадают в PDF; фото без ряда — в раздел «Фото» в конце.',
+  'Foto da receita como capa: ao abrir uma foto, “Usar como capa da receita”. Botão “all around” (ou “em toda a volta”) na barra de pontos. Carreiras como C1 (português) e R1 (inglês).': 'Фото схемы как обложка: откройте фото и выберите «Сделать обложкой схемы». Кнопка «all around» на панели петель. Ряды записываются как C1 (португальский) и R1 (английский).',
+  'Contagem automática mais cuidadosa com “all around”: sem saber os pontos da carreira anterior, o app não chuta. A página da receita mostra “Visualização”, o cartão das receitas escritas ganhou capa com lápis, e o topo do projeto não tem mais o logo.': 'Автоподсчёт осторожнее с «all around»: без числа петель предыдущего ряда приложение не гадает. На странице схемы — «Просмотр», у карточек записанных схем обложка с карандашом, в шапке проекта больше нет логотипа.',
 };
 
 const padroes = [

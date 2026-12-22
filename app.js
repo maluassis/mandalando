@@ -8,7 +8,7 @@ import { LANG, LANGS, LOCALE, setLang, langChosen, suggestLang, startTranslating
 import { createStock, ICON_SCAN } from './stock.js';
 import { createCatalog } from './catalog.js';
 import { createWriter } from './writer.js';
-const APP_VERSION = '0.26.1';
+const APP_VERSION = '0.26.2';
 
 /* ---------- utilidades ---------- */
 const $ = (s, r = document) => r.querySelector(s);
@@ -731,7 +731,7 @@ function vProject(id, tab) {
   const body = { contador: tCounter, diario: tDiary, fotos: tPhotos, resumo: tSummary }[tab] || tSummary;
   const hasCover = !!coverOf(p);
   return `<header class="phead${hasCover ? '' : ' nophoto'}">${hasCover ? coverHtml(p) : ''}
-    <div class="top"><a class="icon-btn" href="#projetos" aria-label="Voltar">‹</a>${mandalaSvg('spin tlogo')}<a class="icon-btn" href="#editar-${id}" aria-label="Editar projeto">✎</a></div>
+    <div class="top"><a class="icon-btn" href="#projetos" aria-label="Voltar">‹</a><a class="icon-btn" href="#editar-${id}" aria-label="Editar projeto">✎</a></div>
     <div class="txt"><span class="pill ${p.status}">${STATUS[p.status] || ''}</span><h1>${esc(p.name)}</h1>${metaLine ? `<p class="meta">${metaLine}</p>` : ''}${BIZ ? bizCall('projectChip', p) : ''}</div></header>
   <nav class="tabs scroll">${Object.entries(tabs).map(([k, l]) => `<a href="#p-${id}-${k}" ${k === tab ? 'aria-current="page"' : ''}>${l}</a>`).join('')}</nav>
   ${body(p)}`;
@@ -811,7 +811,6 @@ function tPhotos(p) {
   const ph = photosOf(p.id);
   return `<section class="band">
     <label class="btn primary upl">+ Adicionar fotos<input type="file" accept="image/*" multiple id="photoIn" data-pid="${p.id}"></label><label class="btn upl">📷 Tirar foto<input type="file" accept="image/*" capture="environment" id="photoCam" data-pid="${p.id}"></label>
-    <p class="hint" style="margin-top:8px">No celular dá para tirar a foto na hora ou escolher da galeria.</p>
     <div class="photos">${ph.map(f => `<button class="photo" data-act="pview" data-id="${f.id}">${f.blob ? `<img src="${imgUrl(f)}" alt="${esc(f.caption || 'Foto do projeto')}" loading="lazy">` : '<span class="phwait">Baixando do OneDrive…</span>'}<span>${fmtDate(f.date)}</span>${f.final ? '<span class="fin">Final</span>' : ''}</button>`).join('')}</div>
     ${ph.length ? '' : '<div class="empty"><p>Fotos do progresso e do resultado final aparecem aqui.</p></div>'}
   </section>`;
@@ -978,7 +977,7 @@ const COL = {
     add: () => `<button type="button" data-act="wnew">${icon('escrever')}<span>Escrever receita</span></button><label class="upl">${icon('receitas')}<span>Adicionar PDF</span><input type="file" accept="application/pdf,.pdf" multiple id="pdfIn"></label>${sync.connected() ? `<button type="button" data-act="odimport">${icon('nuvem')}<span>Importar do OneDrive</span></button>` : ''}`,
     text: r => [r.title, r.author, r.note, r.text, ...(r.tags || [])].join(' '),
     empty: 'Adicione os PDFs das suas receitas. No Samsung Notes, use Compartilhar → Arquivo PDF e escolha o Mandalando.', listCls: 'rgrid',
-    card: (r, attrs) => `<button class="rcard" ${attrs}>${r.thumb ? `<img src="${imgUrl(r, 'thumb')}" alt="" loading="lazy">` : `<div class="ph" style="--c:${palColor(r.id)}">${esc(r.title || 'Receita')}</div>`}
+    card: (r, attrs) => `<button class="rcard" ${attrs}>${r.thumb ? `<img src="${imgUrl(r, 'thumb')}" alt="" loading="lazy">` : r.written ? `<div class="ph wcov" style="--c:${palColor(r.id)}">${icon('escrever')}</div>` : `<div class="ph" style="--c:${palColor(r.id)}">${esc(r.title || 'Receita')}</div>`}
       <div class="t"><b>${esc(r.title || 'Sem título')}</b><small>${esc([r.mine ? 'Criação sua' : r.author, r.written && !recipeParts(r).length && (r.wstatus ? writer.situName(r.wstatus) : 'Escrita'), recipeParts(r).length > 1 ? `${recipeParts(r).length} partes` : r.pages && `${r.pages} ${r.pages === 1 ? 'página' : 'páginas'}`].filter(Boolean).join(' · '))}</small></div></button>`,
     open: 'ropen',
   },
@@ -1676,7 +1675,7 @@ function vRecipe(id) {
     <div class="actions ractions">${W ? `${writer.hasText(r) ? `<a class="btn primary" href="#seguir-${id}">Seguir a receita</a>` : ''}<a class="btn${writer.hasText(r) ? '' : ' primary'}" href="#escrever-${id}">${icon('escrever')}<span>${writer.hasText(r) ? 'Editar o texto' : 'Começar a escrever'}</span></a>` : `<a class="btn primary" href="#ler-${id}">Ler receita</a>`}<button class="btn" data-act="rproj" data-id="${id}">Começar projeto com esta receita</button></div>
     ${np > 1 ? partsCard(r) : ''}
     ${projs.length ? `<div class="card"><h2>Projetos com esta receita</h2>${projs.map(p => `<div class="rprow"><a href="#p-${p.id}">${esc(p.name)}</a><span class="pill ${p.status}">${STATUS[p.status] || ''}</span>${W ? `<a class="btn small" href="#seguir-${id}-${p.id}">Seguir com o contador</a>` : `<a class="btn small" href="#ler-${id}-${p.id}">Ler com o contador</a>`}</div>`).join('')}</div>` : ''}
-    ${W && writer.hasText(r) ? `<div class="card wcard" data-id="${id}"><div class="sechead"><h2>Receita</h2><span class="wctools"><button class="chip small" data-act="wlook">Aa Aparência</button><button class="chip small" data-act="wexport" data-id="${id}">Exportar</button><a class="chip small" href="#escrever-${id}">✎ Editar</a></span></div>${writer.textHtml(r)}<p class="hint wtap">Toque no texto para editar.</p></div>` : ''}
+    ${W && writer.hasText(r) ? `<div class="card wcard" data-id="${id}"><div class="sechead"><h2>Visualização</h2><span class="wctools"><button class="chip small" data-act="wlook">Aparência</button><button class="chip small" data-act="wexport" data-id="${id}">Exportar</button><a class="chip small" href="#escrever-${id}">✎ Editar</a></span></div>${writer.textHtml(r)}<p class="hint wtap">Toque no texto para editar.</p></div>` : ''}
     ${W ? writer.photosCard(r) : ''}
     ${W ? writer.testsCard(r) : ''}
     ${r.note ? `<div class="card"><h2>Notas</h2><p class="notes">${esc(r.note)}</p></div>` : ''}
@@ -1687,12 +1686,12 @@ function vRecipe(id) {
 // capa: a primeira página do PDF é o padrão; a pessoa pode pôr uma imagem e depois voltar ao PDF
 async function coverFrom(fd, cur) {
   const f = fd.get('cover');
-  if (f && f.size) return { thumb: await shrink(f, 700), coverCustom: true, pdfThumb: cur.coverCustom ? cur.pdfThumb : cur.thumb || null };
+  if (f && f.size) return { thumb: await shrink(f, 700), coverCustom: true, coverPhoto: null, pdfThumb: cur.coverCustom ? cur.pdfThumb : cur.thumb || null };
   if (fd.get('pdfcover') && cur.coverCustom) {
     let thumb = cur.pdfThumb || null;
     const pdf = recipeParts(cur)[0]?.pdf;
     if (!thumb && pdf) thumb = (await pdfInfo(pdf).catch(() => ({}))).thumb || null;
-    return { thumb, coverCustom: false, pdfThumb: null };
+    return { thumb, coverCustom: false, coverPhoto: null, pdfThumb: null };
   }
   return {};
 }

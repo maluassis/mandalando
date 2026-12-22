@@ -4,9 +4,9 @@
 import { tr } from './i18n.js';
 import * as WR from './wrender.js';
 const NOTATIONS = {
-  us: { name: 'US (sc, hdc, dc)', label: 'Rnd', st: ['ch', 'sl st', 'sc', 'hdc', 'dc', 'tr', 'MR', 'inc', 'dec', 'sc2tog', 'dc2tog', 'FLO', 'BLO', 'popcorn', 'puff', 'bobble', 'st', 'sts', 'sk', 'rep', 'turn'] },
-  uk: { name: 'UK (dc, htr, tr)', label: 'Rnd', st: ['ch', 'ss', 'dc', 'htr', 'tr', 'dtr', 'MR', 'inc', 'dec', 'dc2tog', 'tr2tog', 'FLO', 'BLO', 'popcorn', 'puff', 'bobble', 'st', 'sts', 'sk', 'rep', 'turn'] },
-  pt: { name: 'Português (pb, pa)', label: 'C', st: ['corr', 'pbx', 'pb', 'mpa', 'pa', 'pad', 'anel mágico', 'aum', 'dim', 'pipoca', 'puff', 'ponto fantasia', 'alça da frente', 'alça de trás', 'pt', 'pts', 'pular', 'repetir', 'virar'] },
+  us: { name: 'US (sc, hdc, dc)', label: 'R', st: ['all around', 'ch', 'sl st', 'sc', 'hdc', 'dc', 'tr', 'MR', 'inc', 'dec', 'sc2tog', 'dc2tog', 'FLO', 'BLO', 'popcorn', 'puff', 'bobble', 'st', 'sts', 'sk', 'rep', 'turn'] },
+  uk: { name: 'UK (dc, htr, tr)', label: 'R', st: ['all around', 'ch', 'ss', 'dc', 'htr', 'tr', 'dtr', 'MR', 'inc', 'dec', 'dc2tog', 'tr2tog', 'FLO', 'BLO', 'popcorn', 'puff', 'bobble', 'st', 'sts', 'sk', 'rep', 'turn'] },
+  pt: { name: 'Português (pb, pa)', label: 'C', st: ['em toda a volta', 'corr', 'pbx', 'pb', 'mpa', 'pa', 'pad', 'anel mágico', 'aum', 'dim', 'pipoca', 'puff', 'ponto fantasia', 'alça da frente', 'alça de trás', 'pt', 'pts', 'pular', 'repetir', 'virar'] },
 };
 const SITU = [['rascunho', 'Rascunho'], ['testando', 'Testando'], ['pronta', 'Pronta']];
 // "Rnd 3:", "Row 12.", "R5:", "C4:", "Carreira 2 -", "Volta 7:" no começo da linha
@@ -155,9 +155,9 @@ export function createWriter(api) {
     for (let k = lines.length - 1; k >= 0; k--) {
       if (/^\s*#/.test(lines[k])) break; // parte nova: recomeça do 1
       const m = lines[k].match(LABEL);
-      if (m) return `${m[2]} ${+(m[4] || m[3]) + 1}: `;
+      if (m) return `${WR.lab(m[2], +(m[4] || m[3]) + 1)}: `;
     }
-    return `${NOTATIONS[notation()].label} 1: `;
+    return `${WR.lab(NOTATIONS[notation()].label, 1)}: `;
   }
   function newLine(ta) {
     // vírgula que sobrou no fim da carreira sai ao pular de linha
@@ -170,7 +170,7 @@ export function createWriter(api) {
       // carreira vazia + Enter: para de numerar (como numa lista)
       ta.setRangeText('', ls, a, 'end'); ta.dispatchEvent(new Event('input', { bubbles: true })); return true;
     }
-    insert(ta, '\n' + `${m[1]}${m[2]} ${+(m[4] || m[3]) + 1}: `);
+    insert(ta, '\n' + `${m[1]}${WR.lab(m[2], +(m[4] || m[3]) + 1)}: `);
     return true;
   }
 
@@ -246,7 +246,7 @@ export function createWriter(api) {
     const before = ta.value.slice(0, ta.selectionStart).split('\n');
     let part = '';
     for (const l of ta.value.slice(0, ta.selectionStart).split('\n')) { const p = l.match(/^\s*#{1,3}\s*(.+)$/); if (p) part = p[1].replace(/\s*\((?:×|x)\s*\d+\)\s*$/i, ''); }
-    for (let k = before.length - 1; k >= 0; k--) { if (/^\s*#/.test(before[k])) break; const m = before[k].match(LABEL); if (m) return { label: `${m[2]} ${m[3]}`, key: WR.photoKey(part, +m[3]), line: k }; if (!before[k].trim()) break; }
+    for (let k = before.length - 1; k >= 0; k--) { if (/^\s*#/.test(before[k])) break; const m = before[k].match(LABEL); if (m) return { label: WR.lab(m[2], m[3]), key: WR.photoKey(part, +m[3]), line: k }; if (!before[k].trim()) break; }
     return null;
   }
   const stripHtml = r => {
@@ -279,11 +279,17 @@ export function createWriter(api) {
     openDlg(`<div class="dform"><img id="wpe-img" src="${photoUrl(ph)}" alt="" style="width:100%;max-height:55vh;object-fit:contain;border-radius:12px">
       <div class="phrot"><button type="button" class="btn small" data-rot="-90" aria-label="Girar para a esquerda">↺ Girar</button><button type="button" class="btn small" data-rot="90" aria-label="Girar para a direita">Girar ↻</button></div>
       ${opts.length ? `<label class="f">Carreira<select id="wpe-step"><option value="">—</option>${opts.map(x => { const k = WR.photoKey(x.part, x.a); return `<option value="${esc(k)}" data-l="${esc(x.range ? x.label.replace(/\d+$/, x.range) : x.label)}" ${k === ph.key ? 'selected' : ''} translate="no">${esc((x.part ? x.part + ' · ' : '') + (x.range ? x.label.replace(/\d+$/, x.range) : x.label))}</option>`; }).join('')}</select></label>` : ''}
+      <label class="switch"><input type="checkbox" id="wpe-cover" ${r.coverPhoto === pid ? 'checked' : ''}> Usar como capa da receita</label>
       <div class="actions end"><button type="button" class="btn danger" id="wpe-del">Tirar</button><button type="button" class="btn primary" data-close>Pronto</button></div></div>`);
+    // capa: uma cópia pequena da foto vira a imagem da receita nas listas e na página
+    const setCover = async (on, blob) => { const cur = recipe(rid); const pdfThumb = cur.coverCustom ? cur.pdfThumb : cur.thumb || null;
+      await save('recipes', on ? { ...cur, thumb: await shrink(blob, 700), coverCustom: true, coverPhoto: pid, pdfThumb } : { ...cur, thumb: cur.pdfThumb || null, coverCustom: false, coverPhoto: null, pdfThumb: null }); };
+    $('#wpe-cover').onchange = async e => { await setCover(e.target.checked, recipe(rid).photos.find(p => p.id === pid).blob); toast(e.target.checked ? 'Capa da receita trocada' : 'Foto tirada da capa'); };
+    document.getElementById('dlg').addEventListener('close', () => { if (!location.hash.startsWith('#escrever-')) render(); }, { once: true });
     const upd = async patch => { const cur = recipe(rid); await save('recipes', { ...cur, photos: (cur.photos || []).map(p => p.id === pid ? { ...p, ...patch } : p) }); refreshStrip(rid); };
-    for (const b of document.querySelectorAll('#dlg [data-rot]')) b.onclick = async () => { const cur = recipe(rid).photos.find(p => p.id === pid); const blob = await rotateBlob(cur.blob, +b.dataset.rot); await upd({ blob }); $('#wpe-img').src = photoUrl({ ...cur, blob }); };
+    for (const b of document.querySelectorAll('#dlg [data-rot]')) b.onclick = async () => { const cur = recipe(rid).photos.find(p => p.id === pid); const blob = await rotateBlob(cur.blob, +b.dataset.rot); await upd({ blob }); if (recipe(rid).coverPhoto === pid) await setCover(true, blob); $('#wpe-img').src = photoUrl({ ...cur, blob }); };
     const sel = $('#wpe-step'); if (sel) sel.onchange = () => upd({ key: sel.value, label: sel.value ? sel.selectedOptions[0].dataset.l : '' });
-    $('#wpe-del').onclick = async () => { if (!await ask('Tirar esta foto da receita?', 'Tirar')) return; const cur = recipe(rid); await save('recipes', { ...cur, photos: (cur.photos || []).filter(p => p.id !== pid) }); refreshStrip(rid); if (!location.hash.startsWith('#escrever-')) render(); };
+    $('#wpe-del').onclick = async () => { if (!await ask('Tirar esta foto da receita?', 'Tirar')) return; const cur = recipe(rid); const unc = cur.coverPhoto === pid ? { thumb: cur.pdfThumb || null, coverCustom: false, coverPhoto: null, pdfThumb: null } : {}; await save('recipes', { ...cur, ...unc, photos: (cur.photos || []).filter(p => p.id !== pid) }); refreshStrip(rid); if (!location.hash.startsWith('#escrever-')) render(); };
   }
   async function addPhoto(rid, st, file) {
     const r = recipe(rid); if (!r) return;
@@ -373,17 +379,17 @@ export function createWriter(api) {
     const hasPh = (r.photos || []).some(p => p.blob), hasT = (r.tests || []).length;
     openDlg(`<form class="dform"><h2>Exportar receita</h2>
       <fieldset class="wkind"><legend>Formato</legend>
-        <label><input type="radio" name="fmt" value="pdf" checked><span>PDF</span></label>
+        <label><input type="radio" name="fmt" value="pdf" checked><span>Arquivo PDF</span></label>
         <label><input type="radio" name="fmt" value="html"><span>Página (para compartilhar)</span></label></fieldset>
       <label class="ck"><input type="checkbox" name="ph" ${hasPh ? 'checked' : 'disabled'}> <span>Fotos das carreiras</span>${hasPh ? '' : ' <span>(nenhuma ainda)</span>'}</label>
       <label class="ck"><input type="checkbox" name="gl" checked> Pontos desta receita</label>
       <label class="ck"><input type="checkbox" name="nt" ${r.note ? 'checked' : 'disabled'}> Notas</label>
-      <label class="ck"><input type="checkbox" name="ts" ${hasT ? '' : 'disabled'}> Diário de testes</label>
+      <label class="ck"><input type="checkbox" name="ts" ${hasT ? 'checked' : 'disabled'}> Diário de testes</label>
       <p class="hint">Sai no estilo, nas cores e na letra escolhidos em Aparência.</p>${r.mine ? '' : '<p class="hint">Como a receita é de outra pessoa, o crédito e o link vão junto.</p>'}
       <div class="actions end"><button type="button" class="btn ghost" data-close>Cancelar</button><button class="btn primary">Exportar</button></div></form>`,
       async fd => {
         const o = { ph: !!fd.get('ph'), gl: !!fd.get('gl'), nt: !!fd.get('nt'), ts: !!fd.get('ts') };
-        if (fd.get('fmt') === 'pdf') await openExport(rid, o); else await shareExport(rid, o);
+        if (fd.get('fmt') === 'pdf') makePdf(rid, o); else await shareExport(rid, o);
       });
   }
   const b2d = b => new Promise(ok => { const f = new FileReader(); f.onload = () => ok(f.result); f.readAsDataURL(b); });
@@ -423,17 +429,66 @@ ${body}
 ${tests}
 <p class="made">${r.mine ? '' : esc(T('Anotações pessoais. Para compartilhar, indique a receita original.')) + '<br>'}${esc(T('Feito com Mandalando'))}</p>
 </main>
-<button class="pdf" onclick="print()">${esc(T('Salvar como PDF'))}</button>
-<script>if(location.hash==='#pdf')addEventListener('load',()=>setTimeout(print,500))</script>
+${o.forPdf ? '' : `<button class="pdf" onclick="print()">${esc(T('Salvar como PDF'))}</button>`}
 </body></html>`;
   }
   const fname = r => `${(r.title || 'receita').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^\w]+/g, '-').replace(/^-|-$/g, '').toLowerCase() || 'receita'}.html`;
-  async function openExport(rid, o) {
-    const w = window.open('', '_blank');
-    toast('Montando a receita…');
-    const html = await buildExport(rid, o), url = URL.createObjectURL(new Blob([html], { type: 'text/html' })) + '#pdf';
-    if (w) w.location.href = url; else location.href = url;
-    toast('No menu da impressão, escolha “Salvar como PDF”.');
+  // PDF de verdade, montado no aparelho: a página da receita vira imagens em folhas A4, sem cortar carreira no meio
+  const loadScript = src => new Promise((ok, no) => { if (document.querySelector(`script[src="${src}"]`)) return ok(); const el = document.createElement('script'); el.src = src; el.onload = ok; el.onerror = no; document.head.append(el); });
+  async function makePdf(rid, o) {
+    const r = recipe(rid); if (!r) return;
+    toast('Montando o PDF…');
+    let frame;
+    try {
+      await Promise.all([loadScript('vendor/pdfmake/jspdf.umd.min.js'), loadScript('vendor/pdfmake/html2canvas-pro.min.js')]);
+      const html = await buildExport(rid, { ...o, forPdf: true });
+      const W = 794; // largura de uma folha A4 em pixels de tela
+      frame = document.createElement('iframe');
+      frame.style.cssText = `position:fixed;left:-10000px;top:0;width:${W}px;height:1200px;border:0;visibility:hidden`;
+      document.body.append(frame);
+      await new Promise(ok => { frame.onload = ok; frame.srcdoc = html; });
+      const doc = frame.contentDocument;
+      await Promise.race([doc.fonts?.ready, new Promise(ok => setTimeout(ok, 4000))]);
+      // fotos com carregamento preguiçoso não carregam numa página escondida: carrega todas já
+      await Promise.race([Promise.all([...doc.images].map(im => { im.loading = 'eager'; return im.complete ? 0 : new Promise(ok => { im.onload = im.onerror = ok; }); })), new Promise(ok => setTimeout(ok, 8000))]);
+      const body = doc.body, fullH = Math.ceil(doc.documentElement.scrollHeight);
+      frame.style.height = fullH + 'px';
+      const scale = 2, pageH = Math.floor(W * 297 / 210);
+      const canvas = await window.html2canvas(body, { scale, width: W, windowWidth: W, height: fullH, backgroundColor: getComputedStyle(body).backgroundColor || '#fff', useCORS: true, logging: false });
+      // onde cortar: nunca no meio de uma carreira, foto ou bloco
+      const blocks = [...doc.querySelectorAll('.rd,.wpart,.wgl,.wline,.wcolor,.ts,.wphgal img,h1,h2,.cr,.nt,.made')].map(el => { const b = el.getBoundingClientRect(); return [b.top, b.bottom]; });
+      const cuts = []; let y = 0;
+      while (y < fullH - 4) {
+        let end = Math.min(y + pageH, fullH);
+        if (end < fullH) { const cross = blocks.filter(([t, b]) => t < end && b > end && t > y + 80); if (cross.length) end = Math.min(...cross.map(([t]) => t)) - 4; }
+        cuts.push([y, end]); y = end;
+      }
+      const { jsPDF } = window.jspdf, pdf = new jsPDF({ unit: 'pt', format: 'a4', compress: true });
+      const PW = pdf.internal.pageSize.getWidth(), k = PW / W, bg = getComputedStyle(body).backgroundColor;
+      cuts.forEach(([a, b], n) => {
+        if (n) pdf.addPage();
+        const pc = document.createElement('canvas'); pc.width = W * scale; pc.height = Math.ceil((b - a) * scale);
+        const g = pc.getContext('2d'); g.fillStyle = bg || '#fff'; g.fillRect(0, 0, pc.width, pc.height);
+        g.drawImage(canvas, 0, a * scale, pc.width, pc.height, 0, 0, pc.width, pc.height);
+        if (bg) { pdf.setFillColor(bg); pdf.rect(0, 0, PW, pdf.internal.pageSize.getHeight(), 'F'); }
+        pdf.addImage(pc.toDataURL('image/jpeg', .88), 'JPEG', 0, 0, PW, (b - a) * k);
+      });
+      pdf.setProperties({ title: r.title || 'Receita', creator: 'Mandalando' });
+      const file = new File([pdf.output('blob')], fname(r).replace(/\.html$/, '.pdf'), { type: 'application/pdf' });
+      pdfReady(file);
+    } catch (e) { console.error(e); toast('Não consegui montar o PDF. Tente “Página” e salve pela impressão.'); }
+    finally { frame?.remove(); }
+  }
+  // o celular só deixa abrir a lista de apps depois de um toque, por isso o PDF pronto pede um toque
+  function pdfReady(file) {
+    const url = URL.createObjectURL(file), canShare = navigator.canShare?.({ files: [file] });
+    openDlg(`<div class="dform"><h2>PDF pronto</h2><p class="hint" translate="no">${esc(file.name)} · ${Math.max(1, Math.round(file.size / 1024))} KB</p>
+      <div class="actions">${canShare ? '<button type="button" class="btn primary" id="pdfshare">Abrir ou enviar…</button>' : ''}<a class="btn${canShare ? '' : ' primary'}" href="${url}" download="${esc(file.name)}" id="pdfdl">Salvar no celular</a><a class="btn ghost" href="${url}" target="_blank" rel="noopener">Ver</a></div>
+      <p class="hint">“Abrir ou enviar…” mostra os apps do celular: leitores de PDF, Drive, WhatsApp, e-mail.</p>
+      <div class="actions end"><button type="button" class="btn ghost" data-close>Fechar</button></div></div>`);
+    const sh = $('#pdfshare');
+    if (sh) sh.onclick = async () => { try { await navigator.share({ files: [file], title: file.name }); } catch (e) { if (e.name !== 'AbortError') toast('Não deu para abrir a lista de apps. Use “Salvar no celular”.'); } };
+    $('#pdfdl').addEventListener('click', () => setTimeout(() => toast('PDF salvo nos downloads'), 300));
   }
   async function shareExport(rid, o) {
     toast('Montando a receita…');
@@ -572,7 +627,7 @@ ${tests}
       const k = +el.dataset.i, nn = +el.dataset.n || 1, done = k + nn <= v, on = !done && v >= k;
       el.classList.toggle('done', done); el.classList.toggle('cur', on);
       const num = el.querySelector('.rnum'), lab = el.querySelector('.rlab'), pr = el.querySelector('.fprog');
-      const range = lab.textContent.replace(/\s*\d+\/\d+$/, '').trim().split(' ').pop();
+      const range = el.dataset.range;
       num.textContent = done ? '✓' : range;
       pr.textContent = on && nn > 1 ? `${v - k + 1}/${nn}` : '';
     }
@@ -631,7 +686,7 @@ ${tests}
       wlook: () => lookDlg(),
       wphedit: el => photoEdit(el.dataset.id, el.dataset.p),
       wexport: el => exportDlg(el.dataset.id),
-      wphdel: async el => { if (!await ask('Tirar esta foto da receita?', 'Tirar')) return; const r = recipe(el.dataset.id); await save('recipes', { ...r, photos: (r.photos || []).filter(p => p.id !== el.dataset.p) }); render(); },
+      wphdel: async el => { if (!await ask('Tirar esta foto da receita?', 'Tirar')) return; const r = recipe(el.dataset.id); const unc = r.coverPhoto === el.dataset.p ? { thumb: r.pdfThumb || null, coverCustom: false, coverPhoto: null, pdfThumb: null } : {}; await save('recipes', { ...r, ...unc, photos: (r.photos || []).filter(p => p.id !== el.dataset.p) }); render(); },
       wvideo: el => toggleVideo(el),
       wstep: el => { if (prefs().vibrate) navigator.vibrate?.(12); navigator.vibrate?.(+el.dataset.d > 0 ? 18 : [8, 40, 8]); setPos(curPos() + +el.dataset.d); },
       wgo: (el, e) => { const a = e?.target?.closest?.('a'); if (a) { window.open(a.href, '_blank', 'noopener'); return; } setPos(+el.dataset.i); },

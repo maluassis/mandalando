@@ -540,6 +540,22 @@ const textos = {
   '🖼 Galeria': '🖼 Galería',
   'Pronto': 'Listo',
   'No editor de receitas, “📷 Foto” embaixo: câmera ou galeria, a foto fica na carreira onde está o cursor. As fotos aparecem em miniatura no editor; tocar abre para girar, mudar de carreira ou tirar.': 'En el editor de recetas, “📷 Foto” abajo: cámara o galería, y la foto queda en la vuelta donde está el cursor. Las fotos aparecen en miniatura en el editor; al tocar se abren para girar, cambiar de vuelta o quitar.',
+  'Usar como capa da receita': 'Usar como portada de la receta',
+  'Capa da receita trocada': 'Portada de la receta cambiada',
+  'Foto tirada da capa': 'Foto quitada de la portada',
+  'Arquivo PDF': 'Archivo PDF',
+  'Montando o PDF…': 'Preparando el PDF…',
+  'Não consegui montar o PDF. Tente “Página” e salve pela impressão.': 'No pude generar el PDF. Prueba “Página” y guárdalo desde la impresión.',
+  'PDF pronto': 'PDF listo',
+  'Abrir ou enviar…': 'Abrir o enviar…',
+  'Salvar no celular': 'Guardar en el móvil',
+  '“Abrir ou enviar…” mostra os apps do celular: leitores de PDF, Drive, WhatsApp, e-mail.': '“Abrir o enviar…” muestra las apps del móvil: lectores de PDF, Drive, WhatsApp, correo.',
+  'Não deu para abrir a lista de apps. Use “Salvar no celular”.': 'No se pudo abrir la lista de apps. Usa “Guardar en el móvil”.',
+  'PDF salvo nos downloads': 'PDF guardado en descargas',
+  'Visualização': 'Vista previa',
+  '“Exportar” → “Arquivo PDF” agora cria o PDF no próprio celular: depois é só tocar em “Abrir ou enviar…” (leitores de PDF, Drive, WhatsApp, e-mail) ou “Salvar no celular”. As fotos da receita saem junto; as sem carreira vão para “Fotos”, no fim.': '“Exportar” → “Archivo PDF” ahora crea el PDF en el móvil: luego toca “Abrir o enviar…” (lectores de PDF, Drive, WhatsApp, correo) o “Guardar en el móvil”. Las fotos de la receta salen incluidas; las que no tienen vuelta van a “Fotos”, al final.',
+  'Foto da receita como capa: ao abrir uma foto, “Usar como capa da receita”. Botão “all around” (ou “em toda a volta”) na barra de pontos. Carreiras como C1 (português) e R1 (inglês).': 'Foto de la receta como portada: al abrir una foto, “Usar como portada de la receta”. Botón “all around” en la barra de puntos. Vueltas como C1 (portugués) y R1 (inglés).',
+  'Contagem automática mais cuidadosa com “all around”: sem saber os pontos da carreira anterior, o app não chuta. A página da receita mostra “Visualização”, o cartão das receitas escritas ganhou capa com lápis, e o topo do projeto não tem mais o logo.': 'Conteo automático más cuidadoso con “all around”: sin saber los puntos de la vuelta anterior, la app no adivina. La página de la receta muestra “Vista previa”, las tarjetas de recetas escritas tienen portada con lápiz y la cabecera del proyecto ya no tiene el logo.',
 };
 
 const padroes = [

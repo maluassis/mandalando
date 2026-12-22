@@ -8,6 +8,7 @@ import { tr } from './i18n.js';
 export const LABEL = /^(\s*)(rnds?|rounds?|rows?|r|c|carreira|volta|v)\s*(\d+)(?:\s*[-–]\s*(\d+)(?=\s*[-–:.)]))?(\s*[-–:.)]\s*)/i;
 const COLOR_LINE = /^\s*🎨\s*(.*?)\s*(?:\((#[0-9a-f]{3,8})\))?\s*$/i;
 const PART = /^\s*#{1,3}\s*(.+)$/;
+export const lab = (w, n) => w.length === 1 ? `${w}${n}` : `${w} ${n}`;
 const norm = s => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
 
 /* ---------- pontos: significado e quanto valem na contagem ---------- */
@@ -46,7 +47,7 @@ export function autoCount(text, prev, nota) {
     .replace(/\bsl[\s-]st\b/gi, 'slst').replace(/\banel\s+m[aá]gico\b/gi, 'am').replace(/\b(ch|corr)-(\d+)/gi, '$1 $2')
     .replace(/repeat from \* to \*\s*(\d+)\s*more times?/gi, (m, n) => ` ×${+n + 1} `).replace(/repeat from \* to \*\s*(\d+)\s*times?/gi, ' ×$1 ')
     .replace(/(\d+)\s*(?:times|vezes|veces)\b/gi, '×$1').replace(/(^|[\s)\]*])x\s*(\d+)/gi, '$1×$2') + ' ';
-  const around = /\b(around|each|every|cada|todos|todas|redor)\b/i.test(s);
+  const around = /\b(around|each|every|cada|todos|todas|redor|volta)\b/i.test(s);
   const toks = s.match(/×\s*\d+|\d+|[()[\]*,;]|[a-zà-ú][\w-]*/gi) || [];
   let i = 0, unknown = false, anyMult = false, anyNum = false;
   function seq(close) {
@@ -55,8 +56,8 @@ export function autoCount(text, prev, nota) {
       const t = toks[i];
       if (close && t === close) { i++; break; }
       if (t === ')' || t === ']' || t === ',' || t === ';') { i++; continue; }
-      if (t === '(' || t === '[') { i++; items.push({ v: seq(t === '(' ? ')' : ']') }); continue; }
-      if (t === '*') { i++; items.push({ v: seq('*') }); continue; }
+      if (t === '(' || t === '[') { i++; items.push({ v: seq(t === '(' ? ')' : ']'), group: true }); continue; }
+      if (t === '*') { i++; items.push({ v: seq('*'), group: true }); continue; }
       if (/^×/.test(t)) { const n = +t.replace(/\D/g, ''); i++; const last = items[items.length - 1]; if (last) { last.v *= n; anyMult = true; } continue; }
       if (/^\d+$/.test(t)) {
         const n = +t, nx = toks[i + 1]?.toLowerCase();
@@ -70,12 +71,20 @@ export function autoCount(text, prev, nota) {
       if (!GLUE.has(w)) unknown = true;
       i++;
     }
+    if (!close) top = items;
     return items.reduce((a, x) => a + x.v, 0);
   }
+  let top = [];
   let total = seq(null);
   if (unknown) return null;
   // "sc in each st around", "(dc, ch 1) all around": vezes os pontos da carreira anterior
-  if (around && prev && !anyMult && !anyNum) total *= prev;
+  if (around && !anyMult) {
+    // "sc in each st around" ou "(2 popcorn in ch-1 sp) all around": vezes a carreira anterior; "sc in next 2, inc around" o app não sabe contar
+    const oneGroup = top.filter(x => x.v).length === 1 && top.find(x => x.v).group;
+    if (anyNum && !oneGroup) return null;
+    if (!prev) return null;
+    total *= prev;
+  } // "all around" sem saber a carreira anterior: não chuta
   return total > 0 ? total : null;
 }
 
@@ -165,7 +174,7 @@ export function render(r, o) {
     .replace(/!([^!\n]+)!/g, '<strong class="wwarn">$1</strong>')
     .replace(/\*([^*\n]+)\*/g, '<span class="wrep">*$1*</span>');
   let prev = 0;
-  const out = [];
+  const out = [], used = new Set();
   const cur = o.cur;
   for (const it of items) {
     if (it.t === 'gap') { out.push('<div class="wgap"></div>'); continue; }
@@ -178,13 +187,17 @@ export function render(r, o) {
     const range = it.n > 1 ? `${it.a}–${it.b}` : String(it.a);
     const state = cur == null ? '' : cur >= it.i0 + it.n ? ' done' : cur >= it.i0 ? ' cur' : '';
     const prog = cur != null && it.n > 1 && state === ' cur' ? ` <span class="fprog">${cur - it.i0 + 1}/${it.n}</span>` : '<span class="fprog"></span>';
+    used.add(photoKey(it.part, it.a));
     const ph = (o.photos?.[photoKey(it.part, it.a)] || []).map(u => `<img class="wph" src="${u}" alt="" loading="lazy">`).join('');
-    out.push(`<div class="rd${cur != null ? ' frow' : ''}${state}"${cur != null ? ` data-act="wgo" data-i="${it.i0}" data-n="${it.n}"` : ''}${it.color?.hex ? ` style="--y:${esc(it.color.hex)}"` : ''} data-r="${it.a}">
-      <div class="rh"><span class="rnum">${state === ' done' ? '✓' : range}</span><span class="rlab">${esc(it.word)} ${range}${prog}</span></div>
+    out.push(`<div class="rd${cur != null ? ' frow' : ''}${state}"${cur != null ? ` data-act="wgo" data-i="${it.i0}" data-n="${it.n}"` : ''}${it.color?.hex ? ` style="--y:${esc(it.color.hex)}"` : ''} data-r="${it.a}" data-range="${range}">
+      <div class="rh"><span class="rnum">${state === ' done' ? '✓' : range}</span><span class="rlab">${esc(lab(it.word, range))}${prog}</span></div>
       <div class="rb">${ph ? `<div class="wphs">${ph}</div>` : ''}${it.lines.map(x => `<p class="ln">${inline(x)}</p>`).join('')}</div>
       <div class="rc">${count ? `<span class="cnt${it.count ? '' : ' auto'}"${it.count ? '' : ` title="${esc(tr('Contagem automática, confira'))}"`}>${it.count ? '' : '≈ '}${count}</span>` : ''}</div>
     </div>`);
   }
+  // fotos sem carreira (ou de carreira que saiu do texto) vão juntas no fim
+  const rest = Object.entries(o.photos || {}).filter(([k]) => !used.has(k)).flatMap(([, l]) => l);
+  if (rest.length) out.push(`<div class="wphgal"><h4>${esc(tr('Fotos'))}</h4><div>${rest.map(u => `<img class="wph" src="${u}" alt="" loading="lazy">`).join('')}</div></div>`);
   // pontos usados nesta receita, com o significado
   let gl = '';
   if (o.glossary !== false) {
@@ -199,7 +212,7 @@ export function render(r, o) {
 // linhas que o modo seguir percorre (faixas "Rnd 7-12" viram 6 carreiras)
 export function steps(text) {
   const out = [];
-  for (const it of parse(text)) if (it.t === 'round') for (let k = it.a; k <= it.b; k++) out.push({ label: `${it.word} ${k}`, part: it.part, a: it.a, range: it.n > 1 ? `${it.a}–${it.b}` : '' });
+  for (const it of parse(text)) if (it.t === 'round') for (let k = it.a; k <= it.b; k++) out.push({ label: lab(it.word, k), part: it.part, a: it.a, range: it.n > 1 ? `${it.a}–${it.b}` : '' });
   return out;
 }
 
@@ -236,6 +249,9 @@ export const CSS = `
 .wr .wchk{font-size:.8em;font-weight:800;color:#c0392b;margin-left:4px}
 .wr .wphs{float:right;display:flex;gap:4px;margin:0 0 4px 8px}
 .wr .wph{width:58px;height:58px;object-fit:cover;border-radius:10px;cursor:zoom-in}
+.wr .wphgal{margin-top:14px}
+.wr .wphgal h4{margin:0 0 6px;font-size:.8em;letter-spacing:.05em;text-transform:uppercase;color:var(--wn)}
+.wr .wphgal div{display:flex;flex-wrap:wrap;gap:6px}
 .wr .fprog{font-size:.8em;font-weight:800;color:var(--wh)}
 /* blocos */
 .wr.s-blocos .rd{display:grid;grid-template-columns:36px 1fr;gap:2px 10px;background:var(--wcard);border-radius:14px;padding:10px 12px 10px 8px;margin-bottom:8px;border-left:6px solid var(--y,var(--wline))}
@@ -250,7 +266,8 @@ export const CSS = `
 .wr.s-tabela .wpart{margin:0;border-radius:0}
 .wr.s-tabela .wgap,.wr.s-tabela .wcolor{margin:0;padding:4px 10px}
 .wr.s-tabela .wline{padding:6px 10px;margin:0;font-style:italic}
-.wr.s-tabela .rd{display:grid;grid-template-columns:1fr auto;border-top:1px solid var(--wbar);border-left:5px solid var(--y,transparent)}
+.wr.s-tabela .rd{display:grid;grid-template-columns:1fr auto;border-top:1px solid var(--wbar);box-shadow:inset 5px 0 0 var(--y,transparent)}
+.wr.s-tabela .rh{box-shadow:inset 5px 0 0 var(--y,transparent)}
 .wr.s-tabela .rh{grid-column:1/-1;background:var(--wbar);padding:3px 10px;font-weight:800;font-size:.85em;text-transform:uppercase;letter-spacing:.04em}
 .wr.s-tabela .rnum{display:none}
 .wr.s-tabela .rb{padding:7px 10px}
