@@ -1,5 +1,9 @@
 // Novidades de cada versão, da mais nova para a mais antiga. Ao lançar uma versão, acrescente uma entrada no topo.
 export const NEWS = [
+  { v: '0.15.1', d: '2026-12-22', items: [
+    'Marcações e anotações das receitas vão para o OneDrive e aparecem no Obsidian, numa seção “Anotações” no fim da nota da receita.',
+    'Dá para corrigir o texto de uma anotação no Obsidian: a mudança volta para o app.',
+  ] },
   { v: '0.15.0', d: '2026-12-22', items: [
     'Novidades da versão: aparecem uma vez depois de cada atualização e ficam em Ajustes → Sobre.',
     'Ao abrir uma categoria, aparece quantas receitas ou ideias ela tem. Com busca ou etiqueta, mostra quantas sobraram (ex.: “2 de 12 receitas”).',

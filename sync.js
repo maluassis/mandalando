@@ -309,6 +309,10 @@ export function createSync(api) {
         next.parts = parts; delete next.pdf; delete next.pdfName; delete next.size;
       }
       if (parsed.thumb && (!mt || mt.vpath !== parsed.thumb)) { map()['thumb:' + id] = { vpath: parsed.thumb }; next.thumb = null; }
+      // marcações: na nota vêm pela ordem das partes ("Parte 2"); aqui ficam pela parte
+      const ps = recipeParts(next), marks = {};
+      (parsed.marksByPart || []).forEach((list, k) => { if (list?.length && ps[k]) marks[ps[k].id] = list; });
+      next.marks = marks;
       await api.save('recipes', next, { remote: true });
       return keepDirty;
     }

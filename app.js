@@ -4,7 +4,7 @@ import { pdfInfo, openReader } from './reader.js';
 import { recipeParts, pdfKey } from './md.js';
 import { illusSvg, ILLUS_KEYS } from './illus.js';
 import { NEWS, newer } from './news.js';
-const APP_VERSION = '0.15.0';
+const APP_VERSION = '0.15.1';
 
 /* ---------- utilidades ---------- */
 const $ = (s, r = document) => r.querySelector(s);
@@ -1484,9 +1484,23 @@ let RD_GOTO = null; // abrir numa marcação: { part, page, y }
 let MARKING = false, MK_COLOR = 'amarelo';
 const MK_COLORS = [['amarelo', 'Amarelo'], ['verde', 'Verde'], ['rosa', 'Rosa'], ['azul', 'Azul'], ['laranja', 'Laranja']];
 // marcações e anotações ficam guardadas por receita (e por parte), iguais para todos os projetos
-const mkKey = rid => 'mk:' + rid;
-const marksOf = (rid, partId) => S.meta[mkKey(rid)]?.parts?.[partId] || [];
-async function saveMarks(rid, partId, list) { const cur = S.meta[mkKey(rid)]?.parts || {}; await setMeta(mkKey(rid), { parts: { ...cur, [partId]: list } }); }
+// ficam dentro da receita (r.marks, por parte), então vão junto para o OneDrive/Obsidian e para o backup
+const mkKey = rid => 'mk:' + rid; // formato antigo (0.14), guardado à parte neste aparelho
+const marksOf = (rid, partId) => recipe(rid)?.marks?.[partId] || [];
+async function saveMarks(rid, partId, list) {
+  const r = recipe(rid); if (!r) return;
+  const marks = { ...(r.marks || {}), [partId]: list };
+  if (!list.length) delete marks[partId];
+  await save('recipes', { ...r, marks });
+}
+async function migrateMarks() {
+  for (const m of Object.values(S.meta)) {
+    if (!m?.id?.startsWith?.('mk:')) continue;
+    const r = recipe(m.id.slice(3));
+    if (r) await save('recipes', { ...r, marks: { ...(m.parts || {}), ...(r.marks || {}) } });
+    await delMeta(m.id);
+  }
+}
 const mkBar = () => `<div class="mkbar" id="mkbar"><small>Passe o dedo sobre a linha para marcar. Toque numa marcação para escrever uma anotação.</small>${MK_COLORS.map(([v, n]) => `<button class="sw mk-${v}" data-act="mkcolor" data-v="${v}" aria-pressed="${MK_COLOR === v}" aria-label="${n}"></button>`).join('')}</div>`;
 // a posição, o zoom e a régua ficam guardados por projeto (e por parte): dois projetos com a mesma receita não se misturam
 const readerProject = (rid, pid) => proj(pid) || S.projects.filter(p => p.recipeId === rid && p.status !== 'finalizado').sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0))[0] || null;
@@ -1696,8 +1710,7 @@ async function exportBackup() {
   const photos = await Promise.all(S.photos.map(async f => ({ ...f, blob: f.blob ? await blobToDataUrl(f.blob) : null })));
   const insp = await Promise.all(S.insp.map(async i => ({ ...i, image: i.image ? await blobToDataUrl(i.image) : null })));
   const recipes = await Promise.all(S.recipes.map(async r => { const n = withParts(r, await Promise.all(recipeParts(r).map(async pt => ({ ...pt, pdf: pt.pdf ? await blobToDataUrl(pt.pdf) : null })))); return { ...n, thumb: r.thumb ? await blobToDataUrl(r.thumb) : null }; }));
-  const marks = Object.values(S.meta).filter(m => m?.id?.startsWith?.('mk:'));
-  const data = { app: 'diario-croche', version: 2, exportedAt: new Date().toISOString(), projects: S.projects, sessions: S.sessions, photos, insp, recipes, marks };
+  const data = { app: 'diario-croche', version: 2, exportedAt: new Date().toISOString(), projects: S.projects, sessions: S.sessions, photos, insp, recipes };
   const name = `mandalando-backup-${today()}.json`;
   const file = new File([JSON.stringify(data)], name, { type: 'application/json' });
   try {
@@ -1717,7 +1730,8 @@ async function importBackup(file) {
     for (const f of d.photos) await save('photos', { ...f, blob: f.blob ? dataUrlToBlob(f.blob) : null });
     for (const i of d.insp) await save('insp', { ...i, image: i.image ? dataUrlToBlob(i.image) : null });
     for (const r of d.recipes || []) await save('recipes', { ...withParts(r, recipeParts(r).map(pt => ({ ...pt, pdf: typeof pt.pdf === 'string' ? dataUrlToBlob(pt.pdf) : null }))), thumb: r.thumb ? dataUrlToBlob(r.thumb) : null });
-    for (const m of d.marks || []) if (m?.id?.startsWith?.('mk:')) await setMeta(m.id, { parts: m.parts || {} });
+    for (const m of d.marks || []) if (m?.id?.startsWith?.('mk:')) await setMeta(m.id, { parts: m.parts || {} }); // backup da 0.14
+    await migrateMarks();
     toast('Backup restaurado'); render();
   } catch (e) { toast('Não deu para restaurar: ' + e.message); }
 }
@@ -1877,7 +1891,7 @@ const ACT = {
   rdel: async el => {
     const r = recipe(el.dataset.id); if (!r) return;
     if (!await ask(`Excluir a receita “${r.title}”?${sync.connected() ? ' A nota e o PDF continuam no cofre do Obsidian, marcados como arquivados.' : ''}`)) return;
-    sync.onDelete('recipes', r); await removeRec('recipes', r.id, { remote: true }); delMeta('rd:' + r.id); delMeta(mkKey(r.id)); toast('Receita excluída'); go('#receitas');
+    sync.onDelete('recipes', r); await removeRec('recipes', r.id, { remote: true }); delMeta('rd:' + r.id); toast('Receita excluída'); go('#receitas');
   },
   rproj: async el => {
     const r = recipe(el.dataset.id); if (!r) return;
@@ -2111,6 +2125,7 @@ showSplash();
   if (S.meta.pal?.v && S.meta.pal.v !== palId) applyPalette(S.meta.pal.v);
   await removeExamples();
   await fixDupParts().catch(() => {});
+  await migrateMarks().catch(() => {});
   await sync.handleRedirect();
   render();
   const sharing = new URLSearchParams(location.search).has('compartilhado');

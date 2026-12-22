@@ -241,6 +241,33 @@ export function recipeParts(r) {
 }
 // chave da parte no mapa de sincronização (a 1ª parte dos registros antigos usa a chave antiga)
 export const pdfKey = (rid, partId) => !partId || partId === 'p0' ? 'pdf:' + rid : `pdf:${rid}:${partId}`;
+/* Marcações do leitor na nota da receita. Uma linha por marcação; o texto depois de ":" é a anotação (pode editar no Obsidian).
+   O fim da linha, entre %% %%, guarda a posição: %%mk:id:cor:x,y,w,h%% (frações da página). */
+const MK_HEAD = '## Anotações';
+const f4 = n => String(Math.round(n * 10000) / 10000);
+function marksToMd(r) {
+  const parts = recipeParts(r), lines = [];
+  parts.forEach((pt, k) => {
+    const list = [...(r.marks?.[pt.id] || [])].sort((a, b) => a.page - b.page || a.y - b.y);
+    for (const m of list) {
+      const where = `${parts.length > 1 ? `Parte ${k + 1} · ` : ''}página ${m.page + 1}`;
+      const note = (m.note || '').replace(/\s*\n\s*/g, ' ').replace(/%%/g, '%').trim();
+      lines.push(`- ${where}${note ? `: ${note}` : ' (marcação)'} %%mk:${m.id}:${m.color || 'amarelo'}:${[m.x, m.y, m.w, m.h].map(f4).join(',')}%%`);
+    }
+  });
+  return lines.length ? `${MK_HEAD}\n${lines.join('\n')}` : '';
+}
+function marksFromLines(lines) {
+  const byPart = [], extra = [];
+  for (const l of lines) {
+    if (!l.trim()) continue;
+    const m = l.match(/^\s*[-*]\s+(?:Parte\s+(\d+)\s*·\s*)?p[áa]gina\s+(\d+)\s*(?::\s*(.*?)|\(marca[çc][ãa]o\))?\s*%%mk:([\w-]+):(\w+):([\d.]+),([\d.]+),([\d.]+),([\d.]+)%%\s*$/i);
+    if (!m) { extra.push(l); continue; }
+    const k = Math.max(0, (+m[1] || 1) - 1);
+    (byPart[k] ??= []).push({ id: m[4], page: Math.max(0, +m[2] - 1), x: +m[6], y: +m[7], w: +m[8], h: +m[9], color: m[5], note: (m[3] || '').trim() });
+  }
+  return { byPart, extra };
+}
 export function recipeToMd(r, pdfPaths, thumbPath, keep = {}) {
   const pdfs = (Array.isArray(pdfPaths) ? pdfPaths : [pdfPaths]).filter(Boolean);
   const known = [['mandalando', 'receita'], ['mandalando_id', r.id], ['categoria', r.category || ''], ['etiquetas', r.tags || []],
@@ -249,7 +276,9 @@ export function recipeToMd(r, pdfPaths, thumbPath, keep = {}) {
     ['criada', r.createdAt ? new Date(r.createdAt).toISOString().slice(0, 10) : ''], ['editado', fmtEdited(r.updatedAt)]];
   if (r.deleted) known.push(['status', 'arquivado']);
   const front = writeFront(known, (keep.entries || []).filter(e => e.key !== 'status' || r.deleted), known.map(k => k[0]).concat('status'));
-  return [front, ...pdfs.map(x => `![[${x}]]`), r.note || ''].filter(Boolean).join('\n\n').replace(/\s*$/, '\n');
+  const mk = [marksToMd(r), ...(keep.mkExtra?.length ? [keep.mkExtra.join('\n')] : [])].filter(Boolean);
+  if (mk.length && !mk[0].startsWith(MK_HEAD)) mk.unshift(MK_HEAD);
+  return [front, ...pdfs.map(x => `![[${x}]]`), r.note || '', mk.join('\n')].filter(Boolean).join('\n\n').replace(/\s*$/, '\n');
 }
 export function recipeFromMd(text, name) {
   const { entries, body } = parseFront(text);
@@ -259,11 +288,17 @@ export function recipeFromMd(text, name) {
   const fromProp = (Array.isArray(f('pdf')) ? f('pdf') : [f('pdf')]).map(link).filter(Boolean);
   const fromBody = [];
   const rest = [];
+  const mkLines = [];
+  let inMk = false;
   for (const l of lines) {
+    if (/^##\s+anota[çc][õo]es\s*$/i.test(l.trim())) { inMk = true; continue; }
+    if (inMk && /^#{1,2}\s/.test(l)) inMk = false;
+    if (inMk) { mkLines.push(l); continue; }
     const m = l.trim().match(/^!\[\[([^\]|]+\.pdf)(?:[|#][^\]]*)?\]\]$/i);
     if (m) { fromBody.push(m[1].trim()); continue; }
     rest.push(l);
   }
+  const mk = marksFromLines(mkLines);
   // a ordem das partes é a da propriedade; PDFs só embutidos no texto entram depois
   const pdfs = [...fromProp];
   for (const x of fromBody) if (!pdfs.some(y => y.toLowerCase() === x.toLowerCase())) pdfs.push(x);
@@ -271,6 +306,6 @@ export function recipeFromMd(text, name) {
     id: str(f('mandalando_id')).trim() || null,
     archived: statusFromMd(f('status')) === 'arquivado',
     recipe: { title: name, category: str(f('categoria')).trim(), tags: list(f('etiquetas')), author: str(f('autoria')), source: str(f('origem')), link: str(f('link')).trim(), note: rest.join('\n').trim(), ...(+str(f('paginas')) > 0 ? { pages: +str(f('paginas')) } : {}) },
-    pdf: pdfs[0] || '', pdfs, thumb: link(f('capa')), keep: { entries }, ...parseEdited(f('editado')),
+    pdf: pdfs[0] || '', pdfs, thumb: link(f('capa')), keep: { entries, mkExtra: mk.extra }, marksByPart: mk.byPart, ...parseEdited(f('editado')),
   };
 }
