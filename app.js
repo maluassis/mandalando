@@ -3,7 +3,7 @@ import { createSync } from './sync.js';
 import { pdfInfo, openReader } from './reader.js';
 import { recipeParts, pdfKey } from './md.js';
 import { illusSvg, ILLUS_KEYS } from './illus.js';
-const APP_VERSION = '0.14.0';
+const APP_VERSION = '0.14.1';
 
 /* ---------- utilidades ---------- */
 const $ = (s, r = document) => r.querySelector(s);
@@ -2043,9 +2043,25 @@ async function handleShare() {
     history.replaceState(null, '', location.pathname + '#inspiracoes');
     const box = await readInbox();
     if (!box) { render(); return; }
-    const files = (box.files || []).map(f => new File([f.blob], f.name || 'arquivo', { type: f.type || f.blob.type }));
-    const pdfs = files.filter(f => f.type === 'application/pdf' || /\.pdf$/i.test(f.name)), imgs = files.filter(f => /^image\//.test(f.type));
-    if (pdfs.length) { history.replaceState(null, '', location.pathname + '#receitas'); render(); afterAdd(await addPdfs(pdfs, { category: '' }), { ask: true }); return; }
+    // o tipo e o nome que chegam nem sempre ajudam (alguns apps mandam sem tipo ou sem ".pdf"): confere o começo do arquivo
+    const sniff = async f => { const b = new Uint8Array(await f.slice(0, 8).arrayBuffer()), h = String.fromCharCode(...b);
+      if (h.startsWith('%PDF')) return 'pdf'; if (h.startsWith('PK')) return 'zip';
+      if (b[0] === 0xFF && b[1] === 0xD8 || h.startsWith('\x89PNG') || h.startsWith('GIF8') || h.startsWith('RIFF')) return 'img';
+      return f.type === 'application/pdf' || /\.pdf$/i.test(f.name) ? 'pdf' : /^image\//.test(f.type) ? 'img' : 'other'; };
+    const files = [];
+    for (const f of box.files || []) { const file = new File([f.blob], f.name || 'arquivo', { type: f.type || f.blob.type }); files.push({ file, kind: await sniff(file) }); }
+    const pick = k => files.filter(x => x.kind === k).map(x => x.file);
+    const fixName = f => /\.pdf$/i.test(f.name) ? f : new File([f], (f.name || 'Receita').replace(/\.[a-z0-9]{1,5}$/i, '') + '.pdf', { type: 'application/pdf' });
+    const pdfs = pick('pdf').map(fixName), imgs = pick('img').map(f => /^image\//.test(f.type) ? f : new File([f], f.name, { type: 'image/jpeg' })), skipped = files.length - pdfs.length - imgs.length;
+    const skipMsg = skipped ? (pick('zip').length ? ' Um dos arquivos veio compactado (.zip): o app não abre .zip. No Samsung Notes, compartilhe como PDF.' : ` ${skipped === 1 ? '1 arquivo não era PDF nem imagem e ficou de fora' : skipped + ' arquivos não eram PDF nem imagem e ficaram de fora'}.`) : '';
+    if (pdfs.length) {
+      history.replaceState(null, '', location.pathname + '#receitas'); render();
+      afterAdd(await addPdfs(pdfs, { category: '' }), { ask: true });
+      if (skipMsg) setTimeout(() => toast(skipMsg.trim()), 4500);
+      return;
+    }
+    if (imgs.length > 1) { history.replaceState(null, '', location.pathname + '#inspiracoes'); render(); await addImages(imgs); return; }
+    if (files.length && !imgs.length) { render(); toast(skipMsg.trim() || 'Não reconheci o que foi compartilhado.'); return; }
     const text = box.text || '', url = box.url || text.match(/https?:\/\/\S+/)?.[0] || '';
     const title = (box.title || text.replace(url, '').replace(/check out this pin!?/i, '').trim()).slice(0, 120);
     render();
