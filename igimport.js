@@ -119,19 +119,34 @@ export function open(api) {
   };
 
   function pick(posts) {
-    const done = new Set(S.projects.filter(p => p.ig).map(p => p.ig));
+    const done = new Set(S.projects.flatMap(p => [p.ig, ...(p.igAll || [])]).filter(Boolean));
     const sel = new Set(), urls = [];
     openDlg(`<div class="dform igimp igpick"><h2>Escolha os projetos</h2>
       <p class="hint">${posts.length} publicações. Toque nas que são projetos de crochê; o nome pode ser ajustado.</p>
       <div class="crow"><input id="igq" type="search" placeholder="Filtrar pela legenda (ex.: crochê, mandala)" style="flex:1 1 160px"><button type="button" class="btn small" id="igall">Marcar todas</button><button type="button" class="btn small ghost" id="ignone">Desmarcar</button></div>
+      <div class="chips wrap igview" role="group" aria-label="Visualização"><span class="hint">Ver:</span><button type="button" class="chip" data-v="nomes">▤ Com nomes</button><button type="button" class="chip" data-v="3">▦ 3</button><button type="button" class="chip" data-v="4">▦ 4</button></div>
       <div class="iggrid">${posts.map((p, i) => `<div class="igit${done.has(p.key) ? ' done' : ''}" data-i="${i}">
         <button type="button" class="igph" data-i="${i}" aria-pressed="false" ${done.has(p.key) ? 'disabled' : ''}><span class="igimg"></span>${p.imgs.length > 1 ? `<span class="ign">${p.imgs.length}</span>` : ''}<span class="igck">✓</span></button>
         <small>${p.date ? p.date.split('-').reverse().join('/') : ''}${done.has(p.key) ? ' · <b>já importado</b>' : ''}</small>
         <input class="igname" data-i="${i}" value="${esc(nameFrom(p.caption, p.date))}" aria-label="Nome do projeto" translate="no" ${done.has(p.key) ? 'disabled' : ''}>
         ${p.caption ? `<p class="igcap" translate="no">${esc(p.caption.slice(0, 120))}</p>` : ''}</div>`).join('')}</div>
-      <div class="actions end igbar"><button type="button" class="btn ghost" data-close>Cancelar</button><button type="button" class="btn primary" id="iggo" disabled>Importar</button></div></div>`);
+      <div class="igbar"><label class="ck"><input type="checkbox" id="igmerge"> Juntar as marcadas num projeto só</label>
+      <label class="f" id="igmrow" hidden>Nome do projeto<input id="igmname" translate="no"></label>
+      <div class="actions end"><button type="button" class="btn ghost" data-close>Cancelar</button><button type="button" class="btn primary" id="iggo" disabled>Importar</button></div></div></div>`);
     const grid = $('.iggrid'), go = $('#iggo');
-    const upd = () => { go.disabled = !sel.size; go.textContent = sel.size ? `Importar (${sel.size})` : 'Importar'; };
+    // visualização da grade (fica lembrada): com nomes ou só fotos, 3 ou 4 por linha
+    const setView = v => { grid.dataset.view = v; for (const c of document.querySelectorAll('.igview .chip')) c.setAttribute('aria-pressed', c.dataset.v === v); try { localStorage.setItem('igview', v); } catch { } };
+    setView(localStorage.getItem('igview') || 'nomes');
+    $('.igview').onclick = e => { const c = e.target.closest('.chip'); if (c) setView(c.dataset.v); };
+    const merge = () => $('#igmerge').checked && sel.size > 1;
+    const upd = () => {
+      go.disabled = !sel.size; go.textContent = merge() ? `Juntar ${sel.size} em 1 projeto` : sel.size ? `Importar (${sel.size})` : 'Importar';
+      $('#igmrow').hidden = !merge();
+      // nome sugerido: o da publicação mais recente entre as marcadas
+      const nm = $('#igmname'); if (merge() && !nm.dataset.typed) { const i = Math.min(...sel); nm.value = grid.querySelector(`.igname[data-i="${i}"]`).value; }
+    };
+    $('#igmerge').onchange = upd;
+    $('#igmname').oninput = e => { e.target.dataset.typed = '1'; };
     const toggle = (i, on) => { const b = grid.querySelector(`.igph[data-i="${i}"]`); if (!b || b.disabled) return; on ? sel.add(i) : sel.delete(i); b.setAttribute('aria-pressed', on); b.closest('.igit').classList.toggle('on', on); };
     grid.onclick = ev => { const b = ev.target.closest('.igph'); if (!b) return; const i = +b.dataset.i; toggle(i, !sel.has(i)); upd(); };
     const visible = () => [...grid.children].filter(el => !el.hidden).map(el => +el.dataset.i);
@@ -150,6 +165,26 @@ export function open(api) {
     go.onclick = async () => {
       const list = [...sel].sort((a, b) => a - b); go.disabled = true;
       let n = 0, imp = 0, ph = 0, bad = 0;
+      if (merge()) {
+        // um projeto com as fotos de todas: começa na mais antiga, termina na mais recente
+        const ps = list.map(i => posts[i]), id = uid(), old = [...ps].reverse();
+        const name = $('#igmname').value.trim() || grid.querySelector(`.igname[data-i="${list[0]}"]`).value.trim() || nameFrom(ps[0].caption, ps[0].date);
+        const dates = ps.map(p => p.date).filter(Boolean).sort();
+        const notes = old.filter(p => p.caption).map(p => `${p.date ? p.date.split('-').reverse().join('/') + ': ' : ''}${p.caption}`).join('\n\n');
+        const shots = [];
+        for (const p of ps) {
+          go.textContent = `Importando ${++n}/${list.length}…`;
+          for (const en of p.imgs) { try { const b = await toImage(await entryBlob(en)); b ? shots.push([b, p.date]) : bad++; } catch { bad++; } }
+        }
+        if (shots.length) {
+          await save('projects', { id, createdAt: Date.now(), name, status: 'finalizado', startDate: dates[0] || '', endDate: dates[dates.length - 1] || '', pattern: { source: '', title: '', author: '', link: '' }, yarns: [], hooks: '', notes, counters: { rows: 0, stitches: 0, rowGoal: 0, stitchGoal: 0, autoReset: false }, ig: ps[0].key, igAll: ps.map(p => p.key) });
+          for (const [k, [blob, date]] of shots.entries()) { await save('photos', { id: uid(), projectId: id, blob, date, caption: '', final: k === 0, createdAt: Date.now() + k }); ph++; }
+          imp = 1;
+        }
+        dlg.close();
+        toast(`${imp} projeto(s) importado(s) · ${ph} foto(s)` + (bad ? ` · ${bad} sem abrir` : ''));
+        location.hash = '#projetos'; render(); return;
+      }
       for (const i of list) {
         const p = posts[i], name = grid.querySelector(`.igname[data-i="${i}"]`).value.trim() || nameFrom(p.caption, p.date);
         go.textContent = `Importando ${++n}/${list.length}…`;

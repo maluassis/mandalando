@@ -35,7 +35,12 @@ for (const k of Object.keys(G)) for (const [a, , w] of G[k]) if (w != null) WEIG
 const GLUE = new Set(('in into the a an of next same st sts stitch stitches each every around all join with to first 1st top ring and times time more repeat rep from on ' +
   'turn back front loop loops only space sp chain beginning starting standing last over total ' +
   'em no na nos nas o a os as de do da dos das ao cada ponto pontos pt pts seguinte próximo proximo anel mágico magico vezes vez repetir até ate redor volta toda todo todos todas e com fechar fechando ' +
-  'começar comecar inicial alça alca frente trás tras').split(/\s+/));
+  'começar comecar inicial alça alca frente trás tras make work beg made between corner corners counts count as conta como cuenta como faça faca fazer ' +
+  'sk skip skipped pular pule saltar entre primeiro primeira mesmo mesma anterior').split(/\s+/));
+// depois destas palavras, o nome do ponto é o LUGAR ("dc in next sc" = 1 dc, não 2)
+const LOCP = new Set('in into between on over under through em no na nos nas entre sobre'.split(' '));
+const LOCK = new Set('next same the each every first 1st following last top of beg beginning previous a an both corner do da primeiro primeira próximo proximo seguinte mesmo mesma cada'.split(' '));
+const SKIP = new Set('sk skip pular pule saltar'.split(' '));
 
 const WS = /(\d+)\s*(?:x|×|times|vezes|veces)\b|(?:x|×)\s*(\d+)/i;
 
@@ -43,40 +48,59 @@ const WS = /(\d+)\s*(?:x|×|times|vezes|veces)\b|(?:x|×)\s*(\d+)/i;
 // devolve o número de pontos ou null quando a carreira tem algo que o app não sabe contar
 export function autoCount(text, prev, nota) {
   const W = WEIGHT[nota] || WEIGHT.us;
+  const tot = text.match(/\btotal\s*(?:de\s*)?[=:]?\s*(\d+)/i); if (tot) return +tot[1] || null; // "(total = 92 hdc)"
+  text = text
+    // "ch 3 (counts as first dc)", "3 corr (conta como 1º pa)": as correntes valem 1 ponto
+    .replace(/\b(?:ch|corr)[\s-]*\d*\s*[(,]?\s*(?:counts?|conta|cuenta)\s+(?:as|como)\s+(?:a\s+|the\s+|o\s+|um\s+|first\s+|1st\s+|primeiro\s+|1º\s+|1o\s+)?[a-zà-ú\d-]+(?:\s+here\s+and\s+throughout)?\s*\)?/gi, ' §1 ')
+    .replace(/\b\d+\s*corr\s*\(?\s*conta\s+como[^),;]*\)?/gi, ' §1 ')
+    // fechar a carreira não é ponto novo: "join with sl st to top of beg ch-3", "fechar com pbx no 1º pa"
+    .replace(/\b(?:join|fechar|fechando|feche|feche a volta|une|unir|cerrar)\b[^,;.()[\]*]*(?:\([^()]*\))?[^,;.()[\]*]*/gi, ' ')
+    .replace(/\bsl[\s-]?st\s+(?:in|into|to)\s+(?:the\s+)?(?:top|first|1st|beg|beginning)\b[^,;.()[\]*]*/gi, ' ')
+    // "3 dc in each of next 2 sts" = (3 dc) ×2
+    .replace(/\b(?:in|into)\s+each\s+of\s+(?:the\s+)?next\s+(\d+)(?:\s*(?:sts?|stitches))?/gi, ' ×=$1 ')
+    .replace(/\bem\s+cada\s+um\s+dos\s+(?:pr[óo]ximos\s+)?(\d+)(?:\s*(?:pts?|pontos))?/gi, ' ×=$1 ')
+    // "sc2tog over next 2 sts": os 2 pontos viram 1
+    .replace(/\bover\s+(?:the\s+)?next\s+\d+(?:\s*(?:sts?|stitches))?/gi, ' ');
   const s = ' ' + text.replace(/\{[^{}]*\}/g, ' ').replace(/\[\s*R\s*\d+\s*\]/gi, ' ').replace(/\[\d{1,2}:\d{2}(?::\d{2})?\]/g, ' ').replace(/!([^!]*)!/g, ' ')
     .replace(/\bsl[\s-]st\b/gi, 'slst').replace(/\banel\s+m[aá]gico\b/gi, 'am').replace(/\b(ch|corr)-(\d+)/gi, '$1 $2')
     .replace(/repeat from \* to \*\s*(\d+)\s*more times?/gi, (m, n) => ` ×${+n + 1} `).replace(/repeat from \* to \*\s*(\d+)\s*times?/gi, ' ×$1 ')
     .replace(/(\d+)\s*(?:times|vezes|veces)\b/gi, '×$1').replace(/(^|[\s)\]*])x\s*(\d+)/gi, '$1×$2') + ' ';
   const around = /\b(around|each|every|cada|todos|todas|redor|volta)\b/i.test(s);
-  const toks = s.match(/×\s*\d+|\d+|[()[\]*,;]|[a-zà-ú][\w-]*/gi) || [];
-  let i = 0, unknown = false, anyMult = false, anyNum = false;
+  const toks = s.match(/×=?\s*\d+|§1|\d+|[()[\]*,;]|[a-zà-ú][\w-]*/gi) || [];
+  let i = 0, unknown = false, anyMult = false, anyNum = false, amb = false;
   function seq(close) {
-    const items = [];
+    const items = []; let loc = false;
     while (i < toks.length) {
       const t = toks[i];
       if (close && t === close) { i++; break; }
-      if (t === ')' || t === ']' || t === ',' || t === ';') { i++; continue; }
-      if (t === '(' || t === '[') { i++; items.push({ v: seq(t === '(' ? ')' : ']'), group: true }); continue; }
-      if (t === '*') { i++; items.push({ v: seq('*'), group: true }); continue; }
-      if (/^×/.test(t)) { const n = +t.replace(/\D/g, ''); i++; const last = items[items.length - 1]; if (last) { last.v *= n; anyMult = true; } continue; }
+      if (t === ')' || t === ']' || t === ',' || t === ';') { i++; loc = false; continue; }
+      if (t === '§1') { items.push({ v: 1, st: true, n: true, w: 1 }); anyNum = true; i++; loc = false; continue; }
+      if (t === '(' || t === '[') { i++; loc = false; items.push({ v: seq(t === '(' ? ')' : ']'), group: true }); continue; }
+      if (t === '*') { i++; loc = false; items.push({ v: seq('*'), group: true }); continue; }
+      const lw = t.toLowerCase();
+      if (SKIP.has(lw)) { i++; if (/^\d+$/.test(toks[i] || '')) i++; if (toks[i] && !W.has(toks[i].toLowerCase()) && /^(st|sts|stitch|stitches|pt|pts|ponto|pontos)$/i.test(toks[i])) i++; else if (toks[i] && W.has(toks[i].toLowerCase())) i++; loc = false; continue; }
+      if (LOCP.has(lw)) { loc = true; i++; continue; }
+      if (loc && LOCK.has(lw)) { i++; continue; }
+      if (/^×/.test(t)) { const n = +t.replace(/\D/g, ''); i++; const last = items[items.length - 1]; if (last) { if (!t.includes('=') && !last.group && items.length > 1 && !close && i >= toks.length) amb = true; last.v *= n; anyMult = true; } continue; }
       if (/^\d+$/.test(t)) {
         const n = +t, nx = toks[i + 1]?.toLowerCase();
+        if (loc && nx && W.has(nx)) { const last = items[items.length - 1]; if (last && last.st && !last.n) { last.v = n * last.w; last.n = true; if (last.w) anyNum = true; } i += 2; loc = false; continue; }
         if (nx && W.has(nx)) { const w = W.get(nx); items.push({ v: n * w, st: true, n: true, w }); if (w) anyNum = true; i += 2; continue; }
         const last = items[items.length - 1]; // "sc in next 3", "sc 6"
         if (last && last.st && !last.n) { last.v = n * last.w; last.n = true; if (last.w) anyNum = true; }
         i++; continue;
       }
-      const w = t.toLowerCase();
-      if (W.has(w)) { items.push({ v: W.get(w), st: true, w: W.get(w) }); i++; continue; }
+      const w = lw;
+      if (W.has(w)) { if (!loc) items.push({ v: W.get(w), st: true, w: W.get(w) }); i++; loc = false; continue; }
       if (!GLUE.has(w)) unknown = true;
-      i++;
+      loc = false; i++;
     }
     if (!close) top = items;
     return items.reduce((a, x) => a + x.v, 0);
   }
   let top = [];
   let total = seq(null);
-  if (unknown) return null;
+  if (unknown || amb) return null;
   // "sc in each st around", "(dc, ch 1) all around": vezes os pontos da carreira anterior
   if (around && !anyMult) {
     // "sc in each st around" ou "(2 popcorn in ch-1 sp) all around": vezes a carreira anterior; "sc in next 2, inc around" o app não sabe contar
@@ -118,8 +142,9 @@ export function parse(text) {
     if (it.t === 'part') { prev = 0; lastPart = it; continue; }
     if (it.t !== 'round') continue;
     const all = it.lines.join(' ');
-    const em = all.match(/\(\s*(\d+)([^()]*)\)\s*\.?\s*$/);
-    if (em) { it.count = (em[1] + em[2]).trim(); it.countN = +em[1]; const k = it.lines.length - 1; it.lines[k] = it.lines[k].replace(/\s*\(\s*\d+[^()]*\)\s*\.?\s*$/, ''); }
+    const END = /\s*(?:\(\s*(?:total\s*[=:]?\s*)?(\d+)([^()]*)\)|\[\s*(?:total\s*[=:]?\s*)?(\d+)(\s*(?:sts?|stitches|pts?|pontos|puntos|[a-z]{1,6})?)\s*\]|[=–—]\s*(\d+)(\s*(?:sts?|stitches|pts?|pontos|puntos))?)\s*\.?\s*$/i;
+    const em = all.match(END);
+    if (em) { const n = em[1] || em[3] || em[5], rest = em[2] ?? em[4] ?? em[6] ?? ''; it.count = (n + rest).trim(); it.countN = +n; const k = it.lines.length - 1; it.lines[k] = it.lines[k].replace(END, ''); }
     it.auto = null;
     it.prev = prev;
     const nums = it.countN ?? null;

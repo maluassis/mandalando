@@ -4,11 +4,11 @@ import { pdfInfo, openReader } from './reader.js';
 import { recipeParts, pdfKey } from './md.js';
 import { illusSvg, ILLUS_KEYS } from './illus.js';
 import { NEWS, newer } from './news.js';
-import { LANG, LANGS, LOCALE, setLang, langChosen, suggestLang, startTranslating } from './i18n.js';
+import { LANG, LANGS, LOCALE, setLang, langChosen, suggestLang, startTranslating, tr } from './i18n.js';
 import { createStock, ICON_SCAN } from './stock.js';
 import { createCatalog } from './catalog.js';
 import { createWriter } from './writer.js';
-const APP_VERSION = '0.30.2';
+const APP_VERSION = '0.31.0';
 
 /* ---------- utilidades ---------- */
 const $ = (s, r = document) => r.querySelector(s);
@@ -820,6 +820,7 @@ function tPhotos(p) {
   return `<section class="band">
     <label class="btn primary upl">+ Adicionar fotos<input type="file" accept="image/*" multiple id="photoIn" data-pid="${p.id}"></label><label class="btn upl">📷 Tirar foto<input type="file" accept="image/*" capture="environment" id="photoCam" data-pid="${p.id}"></label><label class="btn upl" title="OneDrive, Google Drive e outros apps de arquivos">☁️ Nuvem e arquivos<input type="file" accept="*/*" multiple id="photoCloud" data-pid="${p.id}"></label>
     <div class="photos">${ph.map(f => `<button class="photo" data-act="pview" data-id="${f.id}">${f.blob ? `<img src="${imgUrl(f)}" alt="${esc(f.caption || 'Foto do projeto')}" loading="lazy">` : '<span class="phwait">Baixando do OneDrive…</span>'}<span>${fmtDate(f.date)}</span>${f.final ? '<span class="fin">Final</span>' : ''}</button>`).join('')}</div>
+    ${ph.some(f => f.blob) ? `<div class="actions" style="margin-top:4px"><button class="btn" data-act="postimg" data-id="${p.id}">✨ Imagem para postar</button></div>` : ''}
     ${ph.length ? '' : '<div class="empty"><p>Fotos do progresso e do resultado final aparecem aqui.</p></div>'}
   </section>`;
 }
@@ -851,6 +852,7 @@ function tSummary(p) {
     <div class="actions">
       <a class="btn primary" href="#editar-${p.id}">Editar</a>
       ${p.status !== 'finalizado' ? `<button class="btn" data-act="finish" data-id="${p.id}">Marcar como finalizado</button>` : ''}
+      <button class="btn" data-act="pmerge" data-id="${p.id}">Juntar com outro projeto</button>
       <button class="btn danger" data-act="pdel" data-id="${p.id}">Excluir projeto</button>
     </div>
   </section>`;
@@ -2208,6 +2210,29 @@ const ACT = {
     if (S.meta.timer?.projectId === p.id) await delMeta('timer');
     await removeRec('projects', p.id, { remote: true }); toast('Projeto excluído'); go('#projetos');
   },
+  // junta outro projeto neste: fotos, sessões e notas vêm para cá e o outro some
+  pmerge: el => {
+    const p = proj(el.dataset.id), others = S.projects.filter(x => x.id !== p.id && !x.deleted).sort((a, b) => (b.endDate || b.startDate || '').localeCompare(a.endDate || a.startDate || ''));
+    if (!others.length) return toast('Não há outro projeto para juntar');
+    const thumb = x => { const f = photosOf(x.id).find(f => f.final && f.blob) || photosOf(x.id).find(f => f.blob); return f ? `<img src="${imgUrl(f)}" alt="">` : '<span></span>'; };
+    openDlg(`<div class="dform"><h2>Juntar com outro projeto</h2><p class="hint">As fotos, o diário e as notas do projeto escolhido vêm para “${esc(p.name)}”, e ele deixa de existir separado.</p>
+      <div class="pmlist">${others.map(x => `<button type="button" class="pmit" data-id="${x.id}">${thumb(x)}<span><b translate="no">${esc(x.name)}</b><small>${STATUS[x.status] || ''}${x.endDate || x.startDate ? ' · ' + fmtDate(x.endDate || x.startDate) : ''} · ${photosOf(x.id).length} foto(s)</small></span></button>`).join('')}</div>
+      <div class="actions end"><button type="button" class="btn ghost" data-close>Cancelar</button></div></div>`);
+    for (const b of $$('.pmit')) b.onclick = async () => {
+      const o = proj(b.dataset.id);
+      if (!await ask(`Juntar “${o.name}” em “${p.name}”?`, 'Juntar')) return;
+      for (const f of photosOf(o.id)) await save('photos', { ...f, projectId: p.id, final: false });
+      for (const ss of sessionsOf(o.id)) await save('sessions', { ...ss, projectId: p.id });
+      const ds = [p.startDate, o.startDate, p.endDate, o.endDate].filter(Boolean).sort();
+      const notes = [p.notes, o.notes && (p.notes ? `${o.name}:\n${o.notes}` : o.notes)].filter(Boolean).join('\n\n');
+      const ig = [...new Set([p.ig, ...(p.igAll || []), o.ig, ...(o.igAll || [])].filter(Boolean))];
+      await save('projects', { ...p, startDate: ds[0] || p.startDate, endDate: p.status === 'finalizado' ? ds[ds.length - 1] || p.endDate : p.endDate, notes, ...(ig.length ? { igAll: ig } : {}) });
+      sync.onDelete('projects', o);
+      if (S.meta.timer?.projectId === o.id) await delMeta('timer');
+      await removeRec('projects', o.id, { remote: true });
+      dlg.close(); toast('Projetos juntados'); render();
+    };
+  },
   addYarn: () => $('#yarns').insertAdjacentHTML('beforeend', yarnRow()),
   rmYarn: el => el.closest('.yrow').remove(),
   iadd: () => inspForm(),
@@ -2326,6 +2351,7 @@ const ACT = {
   },
   install: async () => { if (!installEvt) return; installEvt.prompt(); await installEvt.userChoice; installEvt = null; render(); },
   export: exportBackup,
+  postimg: async el => (await import('./postimg.js')).open({ S, esc, openDlg, toast, prefs, $, $$, tr }, el.dataset.id),
   igimp: async () => (await import('./igimport.js')).open({ S, save, uid, toast, openDlg, esc, toImage, render, $ }),
   wipe: async () => {
     if (!await ask('Apagar TODOS os projetos, fotos e inspirações deste aparelho?', 'Apagar tudo')) return;
