@@ -105,8 +105,9 @@ async function parsePosts(files) {
         const texts = [...b.querySelectorAll('*')].filter(e => !e.children.length || [...e.childNodes].some(n => n.nodeType === 3 && n.textContent.trim())).map(e => [...e.childNodes].filter(n => n.nodeType === 3).map(n => n.textContent).join(' ').trim()).filter(Boolean);
         let ts = 0, caption = '';
         for (const t of texts) { const d = !ts && parseDate(t); if (d) ts = d; else if (!caption && t.length > 1) caption = t; }
-        if (!ts) { const m = imgs[0].name.match(/\/(20\d{2})[-_]?(0[1-9]|1[0-2])(?:[-_]?\d{2})?\//); if (m) ts = Date.UTC(+m[1], +m[2] - 1) / 1000; }
-        posts.push({ key: imgs[0].name.slice(Math.max(0, imgs[0].name.indexOf('media/'))), date: ts ? dstr(ts) : '', ts, caption: fixText(caption), imgs, archived: /archived/.test(hn) });
+        let monthOnly = false;
+        if (!ts) { monthOnly = true; const m = imgs[0].name.match(/\/(20\d{2})[-_]?(0[1-9]|1[0-2])(?:[-_]?\d{2})?\//); if (m) ts = Date.UTC(+m[1], +m[2] - 1) / 1000; }
+        posts.push({ key: imgs[0].name.slice(Math.max(0, imgs[0].name.indexOf('media/'))), date: ts ? dstr(ts) : '', ts, monthOnly: monthOnly && !!ts, caption: fixText(caption), imgs, archived: /archived/.test(hn) });
       }
     }
   }
@@ -114,7 +115,7 @@ async function parsePosts(files) {
   for (const [n, en] of entries) {
     if (used.has(n) || !isImgName(n) || !/media\/(posts|archived_posts)\//.test(n)) continue;
     const m = n.match(/\/(20\d{2})[-_]?(0[1-9]|1[0-2])(?:[-_]?\d{2})?\//) || n.match(/(?:^|[^\d])(20\d{2})[-_]?(0[1-9]|1[0-2])[-_]?\d{2}(?:[^\d]|$)/);
-    posts.push({ key: n.slice(n.indexOf('media/')), date: m ? `${m[1]}-${m[2]}-01` : '', ts: m ? Date.UTC(+m[1], +m[2] - 1) / 1000 : 0, caption: '', imgs: [en], archived: false });
+    posts.push({ key: n.slice(n.indexOf('media/')), date: m ? `${m[1]}-${m[2]}-01` : '', ts: m ? Date.UTC(+m[1], +m[2] - 1) / 1000 : 0, monthOnly: !!m, caption: '', imgs: [en], archived: false });
   }
   posts.sort((a, b) => b.ts - a.ts);
   posts.html = false;
@@ -134,10 +135,13 @@ function parseDate(t) {
   if (y < 2010 || y > 2100 || mo < 1 || mo > 12 || d < 1 || d > 31) return 0;
   return Date.UTC(y, mo - 1, d, 12) / 1000;
 }
-const nameFrom = (cap, date) => {
+const nameFrom = (cap, date, monthOnly) => {
   const first = (cap.split('\n').find(l => l.replace(/[#@]\S+/g, '').trim()) || '').replace(/[#@]\S+/g, '').replace(/\s+/g, ' ').trim();
   if (first) return first.length > 48 ? first.slice(0, 46).replace(/\s+\S*$/, '') + '…' : first;
-  return date ? `Projeto de ${date.split('-').reverse().join('/')}` : 'Projeto do Instagram';
+  // sem barra no nome (a nota do Obsidian não aceita "/"); só o mês quando o dia não é conhecido
+  if (!date) return 'Projeto do Instagram';
+  const [y, m, d] = date.split('-').map(Number), dt = new Date(y, m - 1, d || 1);
+  return 'Projeto de ' + (monthOnly ? dt.toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' }) : dt.toLocaleDateString('pt-BR', { day: 'numeric', month: 'short', year: 'numeric' }));
 };
 
 /* ---------- tela ---------- */
@@ -171,20 +175,23 @@ export function open(api) {
   function pick(posts) {
     const done = new Set(S.projects.flatMap(p => [p.ig, ...(p.igAll || [])]).filter(Boolean));
     // projetos importados antes sem nome/data (ex.: arquivo HTML lido por uma versão antiga): dá para completar
-    const blank = p => !p.startDate || /^Projeto do Instagram/.test(p.name || '');
+    const generic = n => /^Projeto do Instagram|^Projeto de \d{1,2}[-/]\d{1,2}[-/]\d{4}/.test(n || '');
+    const noPhoto = p => !S.photos.some(f => f.projectId === p.id && f.blob);
+    const blank = p => !p.startDate || generic(p.name) || noPhoto(p);
     const byKey = new Map(); for (const p of S.projects) for (const k of [p.ig, ...(p.igAll || [])]) if (k) byKey.set(k, p);
-    const fixable = [...new Set(posts.filter(x => (x.date || x.caption) && byKey.has(x.key) && blank(byKey.get(x.key))).map(x => byKey.get(x.key)))];
+    const fixable = [...new Set(posts.filter(x => byKey.has(x.key) && blank(byKey.get(x.key))).map(x => byKey.get(x.key)))];
+    const nFix = { photo: fixable.filter(noPhoto).length };
     const sel = new Set(), urls = [];
     openDlg(`<div class="dform igimp igpick"><h2>Escolha os projetos</h2>
       <p class="hint">${posts.length} publicações. Toque nas que são projetos de crochê; o nome pode ser ajustado.</p>
-      ${fixable.length ? `<div class="warnbox"><p style="margin:0 0 6px">${fixable.length} projeto(s) já importado(s) estão sem nome ou sem data. Este arquivo tem essas informações.</p><button type="button" class="btn small primary" id="igfix">Completar nomes e datas</button></div>` : ''}
+      ${fixable.length ? `<div class="warnbox"><p style="margin:0 0 6px">${fixable.length} projeto(s) já importado(s) estão incompletos${nFix.photo ? ` (${nFix.photo} sem foto)` : ''}. Este arquivo tem o que falta.</p><button type="button" class="btn small primary" id="igfix">Completar nomes, datas e fotos</button></div>` : ''}
       ${posts.html ? '<p class="warnbox">Esse arquivo veio no formato HTML, por isso sem legendas e sem datas. Para trazer nomes e datas, peça o arquivo de novo ao Instagram escolhendo o formato JSON.</p>' : ''}
       <div class="crow"><input id="igq" type="search" placeholder="Filtrar pela legenda (ex.: crochê, mandala)" style="flex:1 1 160px"><button type="button" class="btn small" id="igall">Marcar todas</button><button type="button" class="btn small ghost" id="ignone">Desmarcar</button></div>
       <div class="chips wrap igview" role="group" aria-label="Visualização"><span class="hint">Ver:</span><button type="button" class="chip" data-v="nomes">▤ Com nomes</button><button type="button" class="chip" data-v="3">▦ 3</button><button type="button" class="chip" data-v="4">▦ 4</button></div>
       <div class="iggrid">${posts.map((p, i) => `<div class="igit${done.has(p.key) ? ' done' : ''}" data-i="${i}">
         <button type="button" class="igph" data-i="${i}" aria-pressed="false" ${done.has(p.key) ? 'disabled' : ''}><span class="igimg"></span>${p.imgs.length > 1 ? `<span class="ign">${p.imgs.length}</span>` : ''}<span class="igck">✓</span></button>
         <small>${p.date ? p.date.split('-').reverse().join('/') : ''}${done.has(p.key) ? ' · <b>já importado</b>' : ''}</small>
-        <input class="igname" data-i="${i}" value="${esc(nameFrom(p.caption, p.date))}" aria-label="Nome do projeto" translate="no" ${done.has(p.key) ? 'disabled' : ''}>
+        <input class="igname" data-i="${i}" value="${esc(nameFrom(p.caption, p.date, p.monthOnly))}" aria-label="Nome do projeto" translate="no" ${done.has(p.key) ? 'disabled' : ''}>
         ${p.caption ? `<p class="igcap" translate="no">${esc(p.caption.slice(0, 120))}</p>` : ''}</div>`).join('')}</div>
       <div class="igbar"><label class="ck"><input type="checkbox" id="igmerge"> Juntar as marcadas num projeto só</label>
       <label class="f" id="igmrow" hidden>Nome do projeto<input id="igmname" translate="no"></label>
@@ -195,10 +202,24 @@ export function open(api) {
       for (const pj of fixable) {
         const mine = posts.filter(x => byKey.get(x.key) === pj).sort((a, b) => a.ts - b.ts), dates = mine.map(x => x.date).filter(Boolean).sort();
         const cap = mine.find(x => x.caption)?.caption || '';
-        const named = /^Projeto do Instagram/.test(pj.name || '');
+        const named = generic(pj.name);
+        const last = mine[mine.length - 1] || {};
         const notes = pj.notes || mine.filter(x => x.caption).map(x => (mine.length > 1 && x.date ? x.date.split('-').reverse().join('/') + ': ' : '') + x.caption).join('\n\n');
-        await save('projects', { ...pj, name: named ? nameFrom(cap, dates[dates.length - 1] || '') : pj.name, startDate: pj.startDate || dates[0] || '', endDate: pj.endDate || dates[dates.length - 1] || '', notes });
+        await save('projects', { ...pj, name: named ? nameFrom(cap, last.date || '', last.monthOnly) : pj.name, startDate: pj.startDate || dates[0] || '', endDate: pj.endDate || dates[dates.length - 1] || '', notes });
         const d = pj.endDate || dates[dates.length - 1]; if (d) for (const f of S.photos.filter(f => f.projectId === pj.id && !f.date)) await save('photos', { ...f, date: d });
+        // fotos que faltam: o registro sem imagem recebe a foto do arquivo (mantém o mesmo id); as demais entram como novas
+        if (noPhoto(pj)) {
+          const empty = S.photos.filter(f => f.projectId === pj.id && !f.blob);
+          let k = 0;
+          for (const x of mine) for (const en of x.imgs) {
+            let b = null; try { b = await toImage(await entryBlob(en)); } catch { }
+            if (!b) continue;
+            const old = empty[k];
+            if (old) await save('photos', { ...old, blob: b, date: old.date || x.date });
+            else await save('photos', { id: uid(), projectId: pj.id, blob: b, date: x.date, caption: '', final: k === 0, createdAt: Date.now() + k });
+            k++; fx.textContent = `Completando ${n + 1}/${fixable.length}…`;
+          }
+        }
         n++;
       }
       fx.closest('.warnbox').innerHTML = `<p style="margin:0">${n} projeto(s) completado(s).</p>`; render();
@@ -237,7 +258,7 @@ export function open(api) {
       if (merge()) {
         // um projeto com as fotos de todas: começa na mais antiga, termina na mais recente
         const ps = list.map(i => posts[i]), id = uid(), old = [...ps].reverse();
-        const name = $('#igmname').value.trim() || grid.querySelector(`.igname[data-i="${list[0]}"]`).value.trim() || nameFrom(ps[0].caption, ps[0].date);
+        const name = $('#igmname').value.trim() || grid.querySelector(`.igname[data-i="${list[0]}"]`).value.trim() || nameFrom(ps[0].caption, ps[0].date, ps[0].monthOnly);
         const dates = ps.map(p => p.date).filter(Boolean).sort();
         const notes = old.filter(p => p.caption).map(p => `${p.date ? p.date.split('-').reverse().join('/') + ': ' : ''}${p.caption}`).join('\n\n');
         const shots = [];
@@ -255,7 +276,7 @@ export function open(api) {
         location.hash = '#projetos'; render(); return;
       }
       for (const i of list) {
-        const p = posts[i], name = grid.querySelector(`.igname[data-i="${i}"]`).value.trim() || nameFrom(p.caption, p.date);
+        const p = posts[i], name = grid.querySelector(`.igname[data-i="${i}"]`).value.trim() || nameFrom(p.caption, p.date, p.monthOnly);
         go.textContent = `Importando ${++n}/${list.length}…`;
         const id = uid(), photos = [];
         for (const en of p.imgs) { try { const b = await toImage(await entryBlob(en)); b ? photos.push(b) : bad++; } catch { bad++; } }

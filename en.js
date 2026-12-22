@@ -682,6 +682,8 @@ const textos = {
   'Projeto: botões de voltar e editar mais visíveis sobre a foto de capa.': 'Project: back and edit buttons easier to see over the cover photo.',
   'Completar nomes e datas': 'Fill in names and dates',
   'Importação do Instagram: agora lê também o arquivo em HTML (o formato que o Instagram entrega quando não oferece escolha), com legenda e data de cada post. Projetos importados antes sem nome ou data podem ser completados com “Completar nomes e datas”.': 'Instagram import: now also reads the HTML export (what Instagram sends when it offers no choice), with each post’s caption and date. Projects imported earlier without a name or date can be fixed with “Fill in names and dates”.',
+  'Completar nomes, datas e fotos': 'Fill in names, dates and photos',
+  'Importação do Instagram: “Completar nomes, datas e fotos” também repõe as fotos que faltam em projetos já importados (basta escolher o mesmo arquivo de novo). Quando só se sabe o mês do post, o nome fica “Projeto de janeiro de 2024”.': 'Instagram import: “Fill in names, dates and photos” also restores missing photos in projects already imported (just pick the same file again). When only the month of a post is known, the name becomes “Project from January 2024”.',
 };
 
 const padroes = [

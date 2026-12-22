@@ -680,6 +680,8 @@ const textos = {
   'Projeto: botões de voltar e editar mais visíveis sobre a foto de capa.': '作品：封面照片上的返回和编辑按钮更醒目。',
   'Completar nomes e datas': '补全名称和日期',
   'Importação do Instagram: agora lê também o arquivo em HTML (o formato que o Instagram entrega quando não oferece escolha), com legenda e data de cada post. Projetos importados antes sem nome ou data podem ser completados com “Completar nomes e datas”.': 'Instagram 导入：现在也能读取 HTML 格式（Instagram 不提供选择时默认给的格式），包括每条帖子的文字和日期。之前导入时没有名称或日期的作品，可用“补全名称和日期”修复。',
+  'Completar nomes, datas e fotos': '补全名称、日期和照片',
+  'Importação do Instagram: “Completar nomes, datas e fotos” também repõe as fotos que faltam em projetos já importados (basta escolher o mesmo arquivo de novo). Quando só se sabe o mês do post, o nome fica “Projeto de janeiro de 2024”.': 'Instagram 导入：“补全名称、日期和照片”也会为已导入的作品补回缺失的照片（再次选择同一个文件即可）。只知道月份时，名称为“2024年1月的作品”。',
 };
 
 const padroes = [
