@@ -8,7 +8,7 @@ import { LANG, LANGS, LOCALE, setLang, langChosen, suggestLang, startTranslating
 import { createStock, ICON_SCAN } from './stock.js';
 import { createCatalog } from './catalog.js';
 import { createWriter } from './writer.js';
-const APP_VERSION = '0.33.0';
+const APP_VERSION = '0.33.1';
 
 /* ---------- utilidades ---------- */
 const $ = (s, r = document) => r.querySelector(s);
@@ -2514,7 +2514,7 @@ const sync = createSync({ S, save, removeRec, setMeta, delMeta, toast, uid, toda
 const stock = createStock({ S, save, removeRec, esc, toast, toastUndo, openDlg, ask, go, render, uid, shrink, imgUrl, $, $$, dlg,
   colorOf: i => yarnColor({ color: i.color, brand: i.brand }), mandala: mandalaSvg, statusName: s => STATUS[s] || '' });
 Object.assign(ACT, stock.acts);
-const catalog = createCatalog({ S, save, setMeta, esc, toast, openDlg, ask, render, uid, imgUrl, $, $$, dlg, fmtMin, minutesOf, photosOf, coverOf, fmtDate, shrink, blobToDataUrl, LOCALE,
+const catalog = createCatalog({ pdfReady: f => writer.pdfReady(f), S, save, setMeta, esc, toast, openDlg, ask, render, uid, imgUrl, $, $$, dlg, fmtMin, minutesOf, photosOf, coverOf, fmtDate, shrink, blobToDataUrl, LOCALE,
   priceOf: p => bizPrefs().on ? bizCall('priceText', p) : '', mandala: mandalaSvg, statusName: s => STATUS[s] || '' });
 Object.assign(ACT, catalog.acts);
 const writer = createWriter({ S, save, esc, toast, openDlg, go, render, uid, $, $$, prefs, setPref, setMeta, safeUrl, recipe, ask, shrink, today, proj, counters, readerProject, fmtDate,

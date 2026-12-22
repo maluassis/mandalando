@@ -692,6 +692,10 @@ const textos = {
   'Confere a seção Materiais com o seu estoque pela marca, linha, cor e tamanho da agulha.': 'Compara la sección Materiales con tu stock por marca, línea, color y tamaño de aguja.',
   '= pouco ou acabou.': '= poco o agotado.',
   'Receitas escritas: o cartão “Materiais no estoque” confere a lista de Materiais com o seu estoque (fio por marca, linha e cor; agulha pelo tamanho) e avisa quando falta ou tem pouco, inclusive em gramas. Aparece na receita e no projeto em andamento.': 'Recetas escritas: la tarjeta “Materiales en stock” compara la lista de Materiales con tu stock (hilo por marca, línea y color; aguja por tamaño) y avisa cuando falta o hay poco, incluso en gramos. Aparece en la receta y en el proyecto en curso.',
+  'Não consegui montar o PDF.': 'No pude armar el PDF.',
+  'Enviar…': 'Enviar…',
+  'Prévia': 'Vista previa',
+  'Catálogo e portfólio: “Ver como fica” abre a prévia dentro do app (antes ficava em branco no app instalado); “Salvar PDF” monta um PDF de verdade, pronto para salvar ou enviar; e o arquivo para compartilhar ficou bem menor, com as fotos ajustadas para caber no WhatsApp.': 'Catálogo y portafolio: “Ver cómo queda” abre la vista previa dentro de la app (antes quedaba en blanco en la app instalada); “Guardar PDF” arma un PDF de verdad, listo para guardar o enviar; y el archivo para compartir es mucho más liviano, con fotos ajustadas para WhatsApp.',
 };
 
 const padroes = [

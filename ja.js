@@ -691,6 +691,10 @@ const textos = {
   'Confere a seção Materiais com o seu estoque pela marca, linha, cor e tamanho da agulha.': '材料の項目を、ブランド・糸名・色・かぎ針のサイズで在庫と照らし合わせます。',
   '= pouco ou acabou.': '= 少ない・なし。',
   'Receitas escritas: o cartão “Materiais no estoque” confere a lista de Materiais com o seu estoque (fio por marca, linha e cor; agulha pelo tamanho) e avisa quando falta ou tem pouco, inclusive em gramas. Aparece na receita e no projeto em andamento.': '書いたレシピ：「在庫の材料」カードで材料リストを在庫と照合（糸はブランド・糸名・色、かぎ針はサイズ）し、足りない・少ないときはグラム数も含めて知らせます。レシピと進行中の作品に表示されます。',
+  'Não consegui montar o PDF.': 'PDFを作成できませんでした。',
+  'Enviar…': '送る…',
+  'Prévia': 'プレビュー',
+  'Catálogo e portfólio: “Ver como fica” abre a prévia dentro do app (antes ficava em branco no app instalado); “Salvar PDF” monta um PDF de verdade, pronto para salvar ou enviar; e o arquivo para compartilhar ficou bem menor, com as fotos ajustadas para caber no WhatsApp.': 'カタログとポートフォリオ：「プレビュー」はアプリ内で開くように（以前はインストール版で真っ白でした）。「PDFを保存」で本物のPDFを作成して保存・送信できます。共有ファイルも写真を縮小してWhatsAppに収まる小ささに。',
 };
 
 const padroes = [

@@ -1,5 +1,8 @@
 // Novidades de cada versão, da mais nova para a mais antiga. Ao lançar uma versão, acrescente uma entrada no topo.
 export const NEWS = [
+  { v: '0.33.1', d: '2026-12-22', items: [
+    'Catálogo e portfólio: “Ver como fica” abre a prévia dentro do app (antes ficava em branco no app instalado); “Salvar PDF” monta um PDF de verdade, pronto para salvar ou enviar; e o arquivo para compartilhar ficou bem menor, com as fotos ajustadas para caber no WhatsApp.',
+  ] },
   { v: '0.33.0', d: '2026-12-22', items: [
     'Receitas escritas: o cartão “Materiais no estoque” confere a lista de Materiais com o seu estoque (fio por marca, linha e cor; agulha pelo tamanho) e avisa quando falta ou tem pouco, inclusive em gramas. Aparece na receita e no projeto em andamento.',
   ] },

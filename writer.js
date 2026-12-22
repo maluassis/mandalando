@@ -812,6 +812,7 @@ ${o.forPdf ? '' : `<button class="pdf" onclick="print()">${esc(T('Salvar como PD
   }
 
   return {
+    pdfReady,
     followView, followMount, leave, testsCard, photosCard, rowsOf, ytId,
     create, view, mount, flush, textHtml, formFields, readForm, situName,
     hasText: r => !!(r?.text || '').trim(),

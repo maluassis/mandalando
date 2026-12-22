@@ -93,10 +93,30 @@ export function createCatalog(api) {
     const T = tr, list = picked().map(id => S.projects.find(p => p.id === id)).filter(Boolean);
     const col = Object.fromEntries(['--top', '--top-ink', '--acc', '--ink', '--bg', '--card', '--line', '--muted', '--link'].map(v => [v, resolve(v)]));
     const mandala = await fetch('icons/mandala.png').then(r => r.blob()).then(blobToDataUrl).catch(() => '');
-    const img = async f => blobToDataUrl(await shrink(f.blob, 1100));
+    // fotos menores quando há muitas peças: o arquivo precisa caber no WhatsApp (menos de 10 MB)
+    const nPieces = Math.max(1, list.length || 1);
+    let px = Math.round(Math.max(360, Math.min(1000, 1000 * Math.sqrt(40 / nPieces))));
+    const small = async (blob, max, q) => {
+      try {
+        const bmp = await createImageBitmap(blob, { imageOrientation: 'from-image' });
+        const k = Math.min(1, max / Math.max(bmp.width, bmp.height)), cv = document.createElement('canvas');
+        cv.width = Math.round(bmp.width * k); cv.height = Math.round(bmp.height * k);
+        cv.getContext('2d').drawImage(bmp, 0, 0, cv.width, cv.height);
+        return await new Promise(r => cv.toBlob(b => r(b || blob), 'image/jpeg', q));
+      } catch { return blob; }
+    };
+    const img = async (f, i) => blobToDataUrl(await small(f.blob, i ? Math.round(px * 0.45) : px, 0.72));
+    // mede o total e, se passar do limite, encolhe as fotos e tenta de novo
+    const BUDGET = 7 * 1048576, picsOf = new Map();
+    if (sh('fotos')) for (let pass = 0; pass < 3; pass++) {
+      picsOf.clear(); let total = 0;
+      for (const p of list) { const u = await Promise.all(photosFor(p, +c.nfotos || 3).map(img)); picsOf.set(p.id, u); total += u.reduce((t, x) => t + x.length, 0); }
+      if (total <= BUDGET || px <= 200) break;
+      px = Math.max(200, Math.floor(px * Math.sqrt(BUDGET / total) * 0.95));
+    }
     const pieces = [];
     for (const p of list) {
-      const k = cat(p), pics = sh('fotos') ? await Promise.all(photosFor(p, +c.nfotos || 3).map(img)) : [];
+      const k = cat(p), pics = picsOf.get(p.id) || [];
       const pt = p.pattern || {}, min = minutesOf(p.id);
       const rows = [];
       if (sh('mats')) {
@@ -144,10 +164,68 @@ main{max-width:980px;margin:0 auto;padding:20px 16px 8px;display:grid;grid-templ
 ${contact}
 <p class="made">${esc(T('Feito à mão'))} · Mandalando</p>
 <button class="pdf" onclick="print()">${esc(T('Salvar como PDF'))}</button>
-<script>if(location.hash==='#pdf')addEventListener('load',()=>setTimeout(print,400))</script>
+<script>if(location.hash==='#pdf')addEventListener('load',()=>setTimeout(print,400));if(window!==top)document.querySelector('.pdf')?.remove()</script>
 </body></html>`;
   }
   const fileName = () => { const c = cfg(); return `${(c.title || tr(defTitle(c.kind))).normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^\w]+/g, '-').replace(/^-|-$/g, '').toLowerCase() || 'catalogo'}.html`; };
+  // prévia dentro do app: no app instalado (Android) uma aba nova não abre a página montada aqui e fica em branco
+  async function preview() {
+    toast('Montando o catálogo…');
+    const html = await build();
+    document.getElementById('catprev')?.remove();
+    const box = document.createElement('div'); box.id = 'catprev'; box.className = 'catprev';
+    box.innerHTML = `<div class="cpbar"><button type="button" class="btn small ghost" data-x>✕ Fechar</button><span></span><button type="button" class="btn small" data-p>Salvar PDF</button><button type="button" class="btn small primary" data-s>Enviar…</button></div><iframe title="Prévia"></iframe>`;
+    document.body.append(box);
+    const fr = box.querySelector('iframe'); fr.srcdoc = html;
+    const close = () => { box.remove(); removeEventListener('popstate', onPop); };
+    const onPop = () => close();
+    history.pushState({ catprev: 1 }, ''); addEventListener('popstate', onPop);
+    box.querySelector('[data-x]').onclick = () => history.back();
+    box.querySelector('[data-p]').onclick = () => makePdf();
+    box.querySelector('[data-s]').onclick = () => share();
+  }
+  // PDF de verdade, montado no aparelho (a impressão por aba nova fica em branco no app instalado)
+  const loadScript = src => new Promise((ok, no) => { if (document.querySelector(`script[src="${src}"]`)) return ok(); const el = document.createElement('script'); el.src = src; el.onload = ok; el.onerror = no; document.head.append(el); });
+  async function makePdf() {
+    toast('Montando o PDF…');
+    let frame;
+    try {
+      await Promise.all([loadScript('vendor/pdfmake/jspdf.umd.min.js'), loadScript('vendor/pdfmake/html2canvas-pro.min.js')]);
+      const html = (await build()).replace(/<button class="pdf"[^>]*>.*?<\/button>/, '');
+      const W = 794;
+      frame = document.createElement('iframe');
+      frame.style.cssText = `position:fixed;left:-10000px;top:0;width:${W}px;height:1200px;border:0;visibility:hidden`;
+      document.body.append(frame);
+      await new Promise(ok => { frame.onload = ok; frame.srcdoc = html; });
+      const doc = frame.contentDocument;
+      await Promise.race([doc.fonts?.ready, new Promise(ok => setTimeout(ok, 4000))]);
+      await Promise.race([Promise.all([...doc.images].map(im => { im.loading = 'eager'; return im.complete ? 0 : new Promise(ok => { im.onload = im.onerror = ok; }); })), new Promise(ok => setTimeout(ok, 8000))]);
+      const body = doc.body, fullH = Math.ceil(doc.documentElement.scrollHeight);
+      frame.style.height = fullH + 'px';
+      const scale = 1.5, M = 24, pageH = Math.floor(W * 297 / 210) - M * 2, bg = getComputedStyle(body).backgroundColor || '#fff';
+      // corta entre as peças, nunca no meio de uma
+      const blocks = [...doc.querySelectorAll('header,.pc,.made,h2')].map(el => { const b = el.getBoundingClientRect(); return [b.top, b.bottom]; });
+      const lastH = Math.min(fullH, Math.max(0, ...blocks.map(([, b]) => b)) + 24);
+      const cuts = []; let y = 0;
+      while (y < lastH - 4) {
+        let end = Math.min(y + pageH, lastH);
+        if (end < lastH) { const cross = blocks.filter(([t, b]) => t < end && b > end && t > y + 80); if (cross.length) end = Math.min(...cross.map(([t]) => t)) - 4; }
+        cuts.push([y, end]); y = end;
+      }
+      const { jsPDF } = window.jspdf, pdf = new jsPDF({ unit: 'pt', format: 'a4', compress: true });
+      const PW = pdf.internal.pageSize.getWidth(), PH = pdf.internal.pageSize.getHeight(), k = PW / W;
+      // uma folha por vez: com muitas peças, a página inteira numa imagem só passa do limite do celular
+      for (const [n, [a, b]] of cuts.entries()) {
+        if (n) pdf.addPage();
+        toast(`Montando o PDF… ${n + 1}/${cuts.length}`);
+        const pc = await window.html2canvas(body, { scale, x: 0, y: a, width: W, height: b - a, windowWidth: W, windowHeight: fullH, backgroundColor: bg, useCORS: true, logging: false });
+        pdf.setFillColor(bg); pdf.rect(0, 0, PW, PH, 'F');
+        pdf.addImage(pc.toDataURL('image/jpeg', 0.72), 'JPEG', 0, M * k, PW, (b - a) * k);
+      }
+      api.pdfReady(new File([pdf.output('blob')], fileName().replace(/\.html$/, '.pdf'), { type: 'application/pdf' }));
+    } catch (e) { console.error(e); toast('Não consegui montar o PDF.'); }
+    finally { frame?.remove(); }
+  }
   async function open(pdf) {
     const w = window.open('', '_blank'); // abre já, no toque, para o navegador não bloquear
     toast('Montando o catálogo…');
@@ -176,8 +254,8 @@ ${contact}
         <div class="actions end"><button type="button" class="btn ghost" data-close>Cancelar</button><button class="btn primary">Criar</button></div></form>`,
         async fd => { const n = String(fd.get('n') || '').trim(); if (!n) return false; const c = cfg(); await put({ fields: [...c.fields, { id: uid(), name: n }] }); render(); }),
       catfdel: el => { const c = cfg(), f = c.fields.find(x => x.id === el.dataset.id); api.ask(`Apagar o campo “${f?.name}”? Os valores preenchidos nas peças deixam de aparecer.`, 'Apagar').then(ok => ok && put({ fields: c.fields.filter(x => x.id !== el.dataset.id) }).then(render)); },
-      catview: () => open(false),
-      catpdf: () => open(true),
+      catview: () => preview(),
+      catpdf: () => makePdf(),
       catshare: () => share(),
     },
   };

@@ -700,6 +700,10 @@ const textos = {
   'Confere a seção Materiais com o seu estoque pela marca, linha, cor e tamanho da agulha.': 'Сверяет раздел «Материалы» с вашим запасом по марке, пряже, цвету и размеру крючка.',
   '= pouco ou acabou.': '= мало или закончилось.',
   'Receitas escritas: o cartão “Materiais no estoque” confere a lista de Materiais com o seu estoque (fio por marca, linha e cor; agulha pelo tamanho) e avisa quando falta ou tem pouco, inclusive em gramas. Aparece na receita e no projeto em andamento.': 'Записанные схемы: карточка «Материалы в запасе» сверяет список материалов с вашим запасом (пряжа — по марке, названию и цвету; крючок — по размеру) и предупреждает, если чего-то нет или мало, в том числе в граммах. Видна в схеме и в текущем проекте.',
+  'Não consegui montar o PDF.': 'Не удалось собрать PDF.',
+  'Enviar…': 'Отправить…',
+  'Prévia': 'Предпросмотр',
+  'Catálogo e portfólio: “Ver como fica” abre a prévia dentro do app (antes ficava em branco no app instalado); “Salvar PDF” monta um PDF de verdade, pronto para salvar ou enviar; e o arquivo para compartilhar ficou bem menor, com as fotos ajustadas para caber no WhatsApp.': 'Каталог и портфолио: «Как будет выглядеть» открывается внутри приложения (раньше в установленном приложении была пустая страница); «Сохранить PDF» собирает настоящий PDF для сохранения или отправки; файл для отправки стал намного меньше — фото подгоняются под WhatsApp.',
 };
 
 const padroes = [

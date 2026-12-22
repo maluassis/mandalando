@@ -900,3 +900,7 @@ input[type=radio],input[type=checkbox]{width:20px;height:20px;min-height:0;margi
 .mst.mok .mic{background:color-mix(in srgb,#2e7d32 16%,transparent);color:#2e7d32}
 .mst.mlow .mic{background:color-mix(in srgb,#e65100 16%,transparent);color:#e65100}
 .mst small{color:var(--muted)}
+.catprev{position:fixed;inset:0;z-index:60;background:var(--bg);display:flex;flex-direction:column}
+.catprev .cpbar{display:flex;gap:8px;align-items:center;padding:calc(8px + env(safe-area-inset-top,0px)) 10px 8px;background:var(--card);border-bottom:1px solid var(--line)}
+.catprev .cpbar span{flex:1}
+.catprev iframe{flex:1;border:0;width:100%;background:#fff}

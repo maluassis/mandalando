@@ -691,6 +691,10 @@ const textos = {
   'Confere a seção Materiais com o seu estoque pela marca, linha, cor e tamanho da agulha.': '按品牌、线名、颜色和钩针尺寸，将“材料”部分与库存对照。',
   '= pouco ou acabou.': '= 不足或用完。',
   'Receitas escritas: o cartão “Materiais no estoque” confere a lista de Materiais com o seu estoque (fio por marca, linha e cor; agulha pelo tamanho) e avisa quando falta ou tem pouco, inclusive em gramas. Aparece na receita e no projeto em andamento.': '文字图解：“库存中的材料”卡片会将材料清单与库存对照（线按品牌、线名和颜色，钩针按尺寸），缺少或不足时提醒，包括克数。显示在图解和进行中的作品里。',
+  'Não consegui montar o PDF.': '无法生成 PDF。',
+  'Enviar…': '发送…',
+  'Prévia': '预览',
+  'Catálogo e portfólio: “Ver como fica” abre a prévia dentro do app (antes ficava em branco no app instalado); “Salvar PDF” monta um PDF de verdade, pronto para salvar ou enviar; e o arquivo para compartilhar ficou bem menor, com as fotos ajustadas para caber no WhatsApp.': '目录和作品集：“预览”现在在应用内打开（之前在已安装的应用中是空白）；“保存 PDF”会生成真正的 PDF，可保存或发送；分享的文件也小多了，照片会自动缩小以适合 WhatsApp。',
 };
 
 const padroes = [

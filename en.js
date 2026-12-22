@@ -693,6 +693,10 @@ const textos = {
   'Confere a seção Materiais com o seu estoque pela marca, linha, cor e tamanho da agulha.': 'Checks the Materials section against your stock by brand, yarn line, colour and hook size.',
   '= pouco ou acabou.': '= low or out.',
   'Receitas escritas: o cartão “Materiais no estoque” confere a lista de Materiais com o seu estoque (fio por marca, linha e cor; agulha pelo tamanho) e avisa quando falta ou tem pouco, inclusive em gramas. Aparece na receita e no projeto em andamento.': 'Written recipes: the “Materials in stock” card checks the Materials list against your stock (yarn by brand, line and colour; hook by size) and warns when something is missing or low, including in grams. Shown on the recipe and on projects in progress.',
+  'Não consegui montar o PDF.': 'Couldn’t build the PDF.',
+  'Enviar…': 'Send…',
+  'Prévia': 'Preview',
+  'Catálogo e portfólio: “Ver como fica” abre a prévia dentro do app (antes ficava em branco no app instalado); “Salvar PDF” monta um PDF de verdade, pronto para salvar ou enviar; e o arquivo para compartilhar ficou bem menor, com as fotos ajustadas para caber no WhatsApp.': 'Catalogue and portfolio: “Preview” opens inside the app (it used to be blank in the installed app); “Save PDF” builds a real PDF, ready to save or send; and the shared file is much smaller, with photos resized to fit WhatsApp.',
 };
 
 const padroes = [
