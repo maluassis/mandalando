@@ -647,6 +647,8 @@ const textos = {
   'Contagem mais esperta: entende “ch 3 (conta como dc)”, “sk”/pular, “join”/fechar, “dc in next sc” (o sc é o lugar, não um ponto novo), “3 dc in each of next 2” e “sc2tog over next 2”. Contagens escritas como “(total = 92 hdc)” ou “[92 sts]” valem como a contagem da carreira.': 'カウントがより賢く：「ch 3（dc 1目と数える）」「sk」「join」「dc in next sc」（scは場所で新しい目ではない）「3 dc in each of next 2」「sc2tog over next 2」を理解。「(total = 92 hdc)」「[92 sts]」のような記載は段の目数として使います。',
   'Imagem para postar: na aba Fotos do projeto, “✨ Imagem para postar” monta uma imagem para o Instagram (feed 4:5, quadrado ou stories), em moldura ou foto inteira, com o nome, “Feito à mão por” e sua marca. Compartilhe direto ou salve no celular.': '投稿用の画像：作品の「写真」タブの「✨ 投稿用の画像」でInstagram向けの画像（フィード4:5・正方形・ストーリーズ）を作成。フレームか写真全面で、名前・「ハンドメイド」・ブランド入り。そのまま共有も保存もできます。',
   'Juntar projetos: “Juntar com outro projeto” na página do projeto traz fotos, diário e notas de outro projeto. Na importação do Instagram, dá para juntar várias publicações num projeto só e ver a grade com nomes ou só fotos (3 ou 4 por linha).': '作品をまとめる：作品ページの「別の作品とまとめる」で、別の作品の写真・日記・メモを移せます。Instagramの取り込みでは複数の投稿を1つの作品にまとめられ、グリッドは名前付きか写真のみ（1行3枚・4枚）で表示できます。',
+  '▤ Cartões': '▤ カード',
+  'Lista de projetos em grade: em “Ver:”, escolha Cartões ou grade só com fotos, 3 ou 4 por linha, com o nome em cima da foto. O app lembra a escolha.': '作品一覧をグリッドで：「表示：」でカード、または1行3枚・4枚の写真グリッド（名前は写真の上）を選べます。選んだ表示は保存されます。',
 };
 
 const padroes = [

@@ -647,6 +647,8 @@ const textos = {
   'Contagem mais esperta: entende “ch 3 (conta como dc)”, “sk”/pular, “join”/fechar, “dc in next sc” (o sc é o lugar, não um ponto novo), “3 dc in each of next 2” e “sc2tog over next 2”. Contagens escritas como “(total = 92 hdc)” ou “[92 sts]” valem como a contagem da carreira.': '更聪明的计数：能理解“ch 3（算作 dc）”“sk”“join”“dc in next sc”（sc 是位置，不是新针）“3 dc in each of next 2”和“sc2tog over next 2”。写成“(total = 92 hdc)”或“[92 sts]”的针数会作为该圈的针数。',
   'Imagem para postar: na aba Fotos do projeto, “✨ Imagem para postar” monta uma imagem para o Instagram (feed 4:5, quadrado ou stories), em moldura ou foto inteira, com o nome, “Feito à mão por” e sua marca. Compartilhe direto ou salve no celular.': '发布用图片：在作品的“照片”页点“✨ 发布用图片”，生成适合 Instagram 的图片（动态 4:5、正方形或快拍），相框或整张照片，带名称、“手工制作”和你的品牌。可直接分享或保存。',
   'Juntar projetos: “Juntar com outro projeto” na página do projeto traz fotos, diário e notas de outro projeto. Na importação do Instagram, dá para juntar várias publicações num projeto só e ver a grade com nomes ou só fotos (3 ou 4 por linha).': '合并作品：作品页的“与另一个作品合并”会把另一个作品的照片、日记和笔记合并进来。导入 Instagram 时可以把多条帖子合并为一个作品，网格可显示名称或只显示照片（每行 3 或 4 张）。',
+  '▤ Cartões': '▤ 卡片',
+  'Lista de projetos em grade: em “Ver:”, escolha Cartões ou grade só com fotos, 3 ou 4 por linha, com o nome em cima da foto. O app lembra a escolha.': '作品列表网格视图：在“查看：”中选择卡片，或每行 3 张、4 张的照片网格，名称显示在照片上。应用会记住你的选择。',
 };
 
 const padroes = [

@@ -8,7 +8,7 @@ import { LANG, LANGS, LOCALE, setLang, langChosen, suggestLang, startTranslating
 import { createStock, ICON_SCAN } from './stock.js';
 import { createCatalog } from './catalog.js';
 import { createWriter } from './writer.js';
-const APP_VERSION = '0.31.0';
+const APP_VERSION = '0.31.1';
 
 /* ---------- utilidades ---------- */
 const $ = (s, r = document) => r.querySelector(s);
@@ -722,7 +722,8 @@ function vHome() {
   ${timerBanner()}
   <section class="band">
     <div class="chips scroll" role="group" aria-label="Filtrar projetos">${Object.keys(F).map(k => `<button class="chip" data-act="filter" data-f="${k}" aria-pressed="${k === homeFilter}">${labels[k]}</button>`).join('')}</div>
-    <div class="grid" id="list">${cards}</div>
+    ${list.length ? `<div class="chips plview" role="group" aria-label="Visualização"><span class="hint">Ver:</span>${[['cards', '▤ Cartões'], ['g3', '▦ 3'], ['g4', '▦ 4']].map(([v, n]) => `<button class="chip small" data-act="plview" data-v="${v}" aria-pressed="${(prefs().plview || 'cards') === v}">${n}</button>`).join('')}</div>` : ''}
+    <div class="grid${prefs().plview && prefs().plview !== 'cards' ? ' gview ' + prefs().plview : ''}" id="list">${cards}</div>
     ${list.length ? '' : `<div class="empty"><h2>${S.projects.length ? 'Nada por aqui' : 'Seu primeiro projeto'}</h2><p>${S.projects.length ? 'Nenhum projeto com esse status.' : 'Cadastre a peça que está nas suas agulhas agora.'}</p><a class="btn primary" href="#novo">Novo projeto</a></div>`}
   </section>
   ${S.projects.length ? '<a class="btn primary fab" href="#novo">+ Novo projeto</a>' : ''}`;
@@ -2211,6 +2212,7 @@ const ACT = {
     await removeRec('projects', p.id, { remote: true }); toast('Projeto excluído'); go('#projetos');
   },
   // junta outro projeto neste: fotos, sessões e notas vêm para cá e o outro some
+  plview: async el => { await setPref('plview', el.dataset.v); render(); },
   pmerge: el => {
     const p = proj(el.dataset.id), others = S.projects.filter(x => x.id !== p.id && !x.deleted).sort((a, b) => (b.endDate || b.startDate || '').localeCompare(a.endDate || a.startDate || ''));
     if (!others.length) return toast('Não há outro projeto para juntar');

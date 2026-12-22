@@ -1,5 +1,8 @@
 // Novidades de cada versão, da mais nova para a mais antiga. Ao lançar uma versão, acrescente uma entrada no topo.
 export const NEWS = [
+  { v: '0.31.1', d: '2026-12-22', items: [
+    'Lista de projetos em grade: em “Ver:”, escolha Cartões ou grade só com fotos, 3 ou 4 por linha, com o nome em cima da foto. O app lembra a escolha.',
+  ] },
   { v: '0.31.0', d: '2026-12-22', items: [
     'Contagem mais esperta: entende “ch 3 (conta como dc)”, “sk”/pular, “join”/fechar, “dc in next sc” (o sc é o lugar, não um ponto novo), “3 dc in each of next 2” e “sc2tog over next 2”. Contagens escritas como “(total = 92 hdc)” ou “[92 sts]” valem como a contagem da carreira.',
     'Imagem para postar: na aba Fotos do projeto, “✨ Imagem para postar” monta uma imagem para o Instagram (feed 4:5, quadrado ou stories), em moldura ou foto inteira, com o nome, “Feito à mão por” e sua marca. Compartilhe direto ou salve no celular.',
