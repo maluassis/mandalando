@@ -3,7 +3,7 @@ import { createSync } from './sync.js';
 import { pdfInfo, openReader } from './reader.js';
 import { recipeParts, pdfKey } from './md.js';
 import { illusSvg, ILLUS_KEYS } from './illus.js';
-const APP_VERSION = '0.12.0';
+const APP_VERSION = '0.13.0';
 
 /* ---------- utilidades ---------- */
 const $ = (s, r = document) => r.querySelector(s);
@@ -28,6 +28,159 @@ const NAMED = [[/vermelh|cereja|vinho|bord/, '#b8283c'], [/rosa|pink|chiclete|sa
   [/bege|cru|nude|areia|natural|creme|off/, '#e8d8bf'], [/branc/, '#f7f4ef'], [/pret/, '#222'], [/cinza|grafite|chumbo|prata/, '#9a9aa0']];
 const hashOf = id => { let h = 0; for (const c of String(id)) h = (h * 31 + c.charCodeAt(0)) >>> 0; return h; };
 const palColor = id => `var(--p${1 + hashOf(id) % 4})`;
+/* ---------- preferências, tema e paletas criadas ---------- */
+const prefs = () => S.meta.prefs || {};
+const setPref = (k, v) => setMeta('prefs', { ...prefs(), [k]: v });
+let themeId = 'auto';
+function applyTheme(t) {
+  themeId = ['light', 'dark'].includes(t) ? t : 'auto';
+  if (themeId === 'auto') delete document.documentElement.dataset.theme; else document.documentElement.dataset.theme = themeId;
+  try { localStorage.setItem('theme', themeId); } catch {}
+  updateThemeColor();
+}
+// cores: conversões e contraste
+const hex2rgb = h => { h = h.replace('#', ''); if (h.length === 3) h = [...h].map(x => x + x).join(''); return [0, 2, 4].map(i => parseInt(h.slice(i, i + 2), 16)); };
+const rgb2hex = rgb => '#' + rgb.map(v => Math.round(Math.max(0, Math.min(255, v))).toString(16).padStart(2, '0')).join('');
+function rgb2hsl([r, g, b]) {
+  r /= 255; g /= 255; b /= 255; const mx = Math.max(r, g, b), mn = Math.min(r, g, b), l = (mx + mn) / 2; let h = 0, s = 0;
+  if (mx !== mn) { const d = mx - mn; s = l > .5 ? d / (2 - mx - mn) : d / (mx + mn); h = mx === r ? (g - b) / d + (g < b ? 6 : 0) : mx === g ? (b - r) / d + 2 : (r - g) / d + 4; h *= 60; }
+  return { h, s: s * 100, l: l * 100 };
+}
+function hsl(h, s, l) {
+  s /= 100; l /= 100; const k = n => (n + h / 30) % 12, a = s * Math.min(l, 1 - l);
+  return rgb2hex([0, 8, 4].map(n => 255 * (l - a * Math.max(-1, Math.min(k(n) - 3, 9 - k(n), 1)))));
+}
+const lum = hex => { const [r, g, b] = hex2rgb(hex).map(v => { v /= 255; return v <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4; }); return .2126 * r + .7152 * g + .0722 * b; };
+const contrast = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y) + .05) / (Math.min(x, y) + .05); };
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const bestInk = (bg, dark, light = '#ffffff') => contrast(bg, dark) >= contrast(bg, light) ? dark : light;
+function readable(c, bg, dir) { const H = rgb2hsl(hex2rgb(c)); let l = H.l, out = c; for (let i = 0; i < 40 && contrast(out, bg) < 4.5; i++) { l = clamp(l + dir * 2, 0, 100); out = hsl(H.h, H.s, l); } return out; }
+// a partir de 4 cores, calcula todas as variáveis da paleta (claro e escuro)
+function derivePalette(c) {
+  const [top, acc, sup, p4] = c, T = rgb2hsl(hex2rgb(top)), A = rgb2hsl(hex2rgb(acc)), U = rgb2hsl(hex2rgb(sup));
+  const L = {}, D = {};
+  L.bg = hsl(T.h, Math.min(T.s, 40), 98); D.bg = hsl(T.h, Math.min(T.s, 25), 9);
+  L.card = '#ffffff'; D.card = hsl(T.h, Math.min(T.s, 20), 13);
+  L.ink = hsl(T.h, Math.min(T.s, 30), 15); D.ink = hsl(T.h, Math.min(T.s, 30), 94);
+  L.muted = hsl(T.h, Math.min(T.s, 12), 42); D.muted = hsl(T.h, Math.min(T.s, 14), 68);
+  L.line = hsl(T.h, Math.min(T.s, 35), 91); D.line = hsl(T.h, Math.min(T.s, 18), 22);
+  L.top = top; D.top = hsl(T.h, Math.min(T.s, 45), 18);
+  L['top-ink'] = bestInk(top, hsl(T.h, Math.min(T.s, 60), 14)); D['top-ink'] = hsl(T.h, Math.min(T.s, 60), 90);
+  L.acc = acc; D.acc = hsl(A.h, A.s, clamp(A.l + 10, 55, 78));
+  L['acc-ink'] = bestInk(acc, hsl(A.h, 60, 12)); D['acc-ink'] = bestInk(D.acc, hsl(A.h, 60, 12));
+  L.link = readable(acc, L.bg, -1); D.link = readable(D.acc, D.bg, 1);
+  L.sup = sup; D.sup = hsl(U.h, U.s, clamp(U.l + 8, 50, 80));
+  L['sup-ink'] = bestInk(sup, hsl(U.h, 60, 12)); D['sup-ink'] = bestInk(D.sup, hsl(U.h, 60, 12));
+  const vars = {};
+  for (const k in L) vars[k] = L[k] === D[k] ? L[k] : `light-dark(${L[k]},${D[k]})`;
+  Object.assign(vars, { p1: acc, p2: sup, p3: hsl(T.h, Math.max(T.s, 45), 55), p4 });
+  const checks = [['o texto do topo pode ficar difícil de ler', contrast(L.top, L['top-ink']), 4.5], ['o texto dos botões pode ficar difícil de ler', contrast(L.acc, L['acc-ink']), 3], ['no modo escuro, o texto dos botões pode ficar difícil de ler', contrast(D.acc, D['acc-ink']), 3], ['os botões quase somem no fundo claro', contrast(L.acc, L.bg), 1.6]];
+  return { vars, top: [L.top, D.top], checks };
+}
+const PAL_VARS = ['bg', 'card', 'ink', 'muted', 'line', 'top', 'top-ink', 'acc', 'acc-ink', 'link', 'sup', 'sup-ink', 'p1', 'p2', 'p3', 'p4'];
+function setCustomVars(c) {
+  const st = document.documentElement.style;
+  if (!c) { for (const k of PAL_VARS) st.removeProperty('--' + k); return null; }
+  const d = derivePalette(c); for (const k of PAL_VARS) st.setProperty('--' + k, d.vars[k]); return d;
+}
+function myPals() { try { return JSON.parse(localStorage.getItem('mypals') || 'null') || S.meta?.mypals?.list || []; } catch { return []; } }
+async function saveMyPals(list) { try { localStorage.setItem('mypals', JSON.stringify(list)); } catch {} await setMeta('mypals', { list }); }
+// pega as cores principais de uma foto (fio, peça, inspiração)
+async function colorsFromImage(file) {
+  const bmp = await createImageBitmap(file); const cv = document.createElement('canvas'); const k = 64 / Math.max(bmp.width, bmp.height);
+  cv.width = Math.max(1, Math.round(bmp.width * k)); cv.height = Math.max(1, Math.round(bmp.height * k));
+  const ctx = cv.getContext('2d'); ctx.drawImage(bmp, 0, 0, cv.width, cv.height);
+  const px = ctx.getImageData(0, 0, cv.width, cv.height).data, bins = new Map();
+  for (let i = 0; i < px.length; i += 4) { if (px[i + 3] < 128) continue; const key = (px[i] >> 4) << 8 | (px[i + 1] >> 4) << 4 | (px[i + 2] >> 4); const b = bins.get(key) || { n: 0, r: 0, g: 0, b: 0 }; b.n++; b.r += px[i]; b.g += px[i + 1]; b.b += px[i + 2]; bins.set(key, b); }
+  const cols = [...bins.values()].sort((a, b) => b.n - a.n).map(b => rgb2hex([b.r / b.n, b.g / b.n, b.b / b.n]));
+  const dist = (a, b) => { const x = hex2rgb(a), y = hex2rgb(b); return Math.hypot(x[0] - y[0], x[1] - y[1], x[2] - y[2]); };
+  const pick = []; for (const c of cols) { if (pick.every(p => dist(p, c) > 60)) pick.push(c); if (pick.length >= 8) break; }
+  if (!pick.length) return null;
+  const sat = c => { const h = rgb2hsl(hex2rgb(c)); return h.s * (1 - Math.abs(h.l - 55) / 55); };
+  const bySat = [...pick].sort((a, b) => sat(b) - sat(a));
+  const acc = bySat[0], sup = bySat.find(c => c !== acc && Math.abs(rgb2hsl(hex2rgb(c)).h - rgb2hsl(hex2rgb(acc)).h) > 25) || bySat[1] || acc;
+  const rest = pick.filter(c => c !== acc && c !== sup), p4 = rest[0] || sup;
+  const T = rgb2hsl(hex2rgb(rest[1] || acc)); // topo: um tom clarinho de uma das cores da foto
+  return [hsl(T.h, clamp(T.s, 30, 70), 88), acc, sup, p4];
+}
+function paletteEditor(existing) {
+  const base = existing?.c || (PALETTES.find(x => x.id === palId)?.c) || myPals().find(x => x.id === palId)?.c || PALETTES[0].c;
+  const c = [...base], before = palId; let saved = false;
+  const LABELS = ['Topo das páginas', 'Botões e destaques', 'Cor de apoio', 'Quarto tom (capas)'];
+  openDlg(`<form class="dform" id="palform"><h2>${existing ? 'Editar paleta' : 'Criar minha paleta'}</h2>
+    <p class="muted">Escolha 4 cores. O app calcula o resto, inclusive o modo escuro. Você já vê o resultado no app.</p>
+    <label class="f">Nome da paleta<input name="n" value="${esc(existing?.n || 'Minha paleta')}" required></label>
+    <div class="pcols">${LABELS.map((l, k) => `<label class="pcol"><input type="color" data-pc="${k}" value="${c[k]}"><span>${l}</span></label>`).join('')}</div>
+    <label class="btn small upl">Pegar as cores de uma foto<input type="file" accept="image/*" id="palphoto"></label>
+    <p class="pcheck" id="pcheck"></p>
+    <div class="actions end">${existing ? '<button type="button" class="btn small danger" id="paldel">Apagar</button>' : ''}<button type="button" class="btn ghost" data-close>Cancelar</button><button class="btn primary">Salvar</button></div></form>`,
+    async fd => {
+      const list = myPals(), id = existing?.id || 'my-' + uid(), rec = { id, n: String(fd.get('n')).trim() || 'Minha paleta', c: [...c] };
+      const i = list.findIndex(x => x.id === id); if (i < 0) list.push(rec); else list[i] = rec;
+      await saveMyPals(list); saved = true; applyPalette(id); await setMeta('pal', { v: id }); toast('Paleta salva'); render();
+    });
+  const show = () => {
+    const d = setCustomVars(c); document.documentElement.dataset.pal = 'custom';
+    const bad = d.checks.filter(([, v, min]) => v < min).map(([n]) => n);
+    $('#pcheck').innerHTML = bad.length ? `⚠ Atenção: ${bad.join('; ')}. Tente uma cor mais clara ou mais escura.` : '✓ Boa leitura em todas as partes.';
+    $('#pcheck').classList.toggle('warn', !!bad.length);
+  };
+  $$('[data-pc]', dlg).forEach(inp => inp.oninput = () => { c[+inp.dataset.pc] = inp.value; show(); });
+  $('#palphoto').onchange = async e => { const f = e.target.files[0]; if (!f) return; try { const got = await colorsFromImage(f); if (!got) return toast('Não achei cores nessa foto'); got.forEach((v, k) => { c[k] = v; $(`[data-pc="${k}"]`, dlg).value = v; }); show(); } catch { toast('Não consegui ler essa foto'); } };
+  const del = $('#paldel'); if (del) del.onclick = async () => { await saveMyPals(myPals().filter(x => x.id !== existing.id)); saved = true; dlg.close(); applyPalette('mandala'); await setMeta('pal', { v: 'mandala' }); toast('Paleta apagada'); render(); };
+  dlg.addEventListener('close', () => { if (!saved) applyPalette(before); }, { once: true });
+  show();
+}
+
+/* ---------- tela: ajustes (por categorias) ---------- */
+const SET_CATS = [
+  ['voce', 'Você', () => S.meta.user?.name || 'Seu nome'],
+  ['aparencia', 'Aparência', () => `${(PALETTES.find(x => x.id === palId) || myPals().find(x => x.id === palId))?.n || ''} · ${({ auto: 'tema automático', light: 'tema claro', dark: 'tema escuro' })[themeId]}`],
+  ['contador', 'Contador e leitor', () => [prefs().vibrate ? 'vibra ao contar' : 'sem vibração', prefs().rdDark ? 'leitor no escuro' : 'leitor claro'].join(' · ')],
+  ['nuvem', 'Nuvem e sincronização', () => sync.connected() ? 'OneDrive conectado' : 'Não conectado'],
+  ['dados', 'Backup e dados', () => `${S.projects.length} projetos · ${S.insp.length} ideias · ${S.recipes.length} receitas`],
+  ['sobre', 'Sobre e instalação', () => `versão ${APP_VERSION}`],
+];
+function vSettings(sub) {
+  const cat = SET_CATS.find(x => x[0] === sub);
+  if (!cat) return `<header class="sethead band"><h1>Ajustes</h1>${mandalaSvg('spin')}</header>
+    <section class="band set"><div class="setlist">${SET_CATS.map(([id, n, d]) => `<a class="setrow" href="#ajustes-${id}"><span><b>${n}</b><small>${esc(d())}</small></span><span class="chev" aria-hidden="true">›</span></a>`).join('')}</div>
+    <p class="hint" style="margin-top:16px">Mandalando: Crochê Track · versão ${APP_VERSION}</p></section>`;
+  return `<header class="sethead band"><div><a class="chip onink" href="#ajustes">‹ Ajustes</a><h1 style="margin-top:10px">${cat[1]}</h1></div>${mandalaSvg('spin')}</header>
+    <section class="band set">${SET_PAGES[sub]()}</section>`;
+}
+const SET_PAGES = {
+  voce: () => `<form class="card" id="nameform"><h2>Seu nome</h2><p>Aparece na saudação da página inicial.</p>
+      <div class="crow"><input id="u-name" name="name" value="${esc(S.meta.user?.name)}" placeholder="Seu nome" aria-label="Seu nome" style="flex:1 1 180px"><button class="btn primary">Salvar</button></div></form>
+    <div class="card"><h2>Idioma</h2><p>Português. Inglês, espanhol, mandarim, russo e japonês virão numa próxima versão.</p></div>`,
+  aparencia: () => `<div class="card"><h2>Tema</h2><p>Automático segue a configuração do celular.</p>
+      <div class="chips wrap">${[['auto', 'Automático'], ['light', 'Claro'], ['dark', 'Escuro']].map(([v, n]) => `<button class="chip" data-act="theme" data-v="${v}" aria-pressed="${themeId === v}">${n}</button>`).join('')}</div></div>
+    <div class="card"><h2>Cores do app</h2>
+      <div class="pals">${PALETTES.map(x => `<button class="palopt" data-act="pal" data-id="${x.id}" aria-pressed="${x.id === palId}"><span class="dots">${x.c.map(c => `<i style="background:${c}"></i>`).join('')}</span><span>${x.n}<small>${x.d}</small></span></button>`).join('')}
+      ${myPals().map(x => `<div class="palmine"><button class="palopt" data-act="pal" data-id="${x.id}" aria-pressed="${x.id === palId}"><span class="dots">${x.c.map(c => `<i style="background:${c}"></i>`).join('')}</span><span>${esc(x.n)}<small>Criada por você</small></span></button><button class="icon-btn" data-act="paledit" data-id="${x.id}" aria-label="Editar ${esc(x.n)}">✎</button></div>`).join('')}</div>
+      <button class="btn" data-act="palnew" style="margin-top:12px">+ Criar minha paleta</button></div>`,
+  contador: () => `<div class="card"><h2>Contador</h2>
+      <label class="switch"><input type="checkbox" data-pref="vibrate" ${prefs().vibrate ? 'checked' : ''}> Vibrar a cada toque no contador</label>
+      <p class="hint" style="margin-top:8px">“Manter tela ligada” e “zerar pontos ao passar de carreira” ficam no próprio contador, em cada projeto.</p></div>
+    <div class="card"><h2>Leitor de receitas</h2>
+      <label class="switch"><input type="checkbox" data-pref="rdDark" ${prefs().rdDark ? 'checked' : ''}> Abrir as receitas no modo escuro</label>
+      <p class="hint" style="margin-top:8px">Dentro do leitor, o botão ◐ troca na hora.</p></div>`,
+  nuvem: () => sync.settingsCard(esc),
+  dados: () => `<div class="card"><h2>Backup</h2>
+      <p>${sync.connected() ? 'Um arquivo com tudo, para guardar à parte. Seus dados também estão no OneDrive.' : 'Seus dados ficam só neste aparelho. Faça um backup de vez em quando e guarde no Google Drive.'}</p>
+      <div class="actions" style="margin-top:0"><button class="btn primary" data-act="export">Salvar backup</button>
+      <label class="btn upl">Restaurar backup<input type="file" accept="application/json,.json" id="importIn"></label></div>
+      <p class="hint" id="usage" style="margin-top:12px">${S.projects.length} projetos · ${S.photos.length} fotos · ${S.insp.length} inspirações · ${S.recipes.length} receitas</p></div>
+    <div class="card"><h2>Apagar tudo</h2><p>Remove todos os projetos, fotos e inspirações deste aparelho.</p><button class="btn danger" data-act="wipe">Apagar todos os dados</button></div>`,
+  sobre: () => {
+    const standalone = matchMedia('(display-mode: standalone)').matches;
+    return `<div class="card"><h2>Instalar no celular</h2>
+      ${standalone ? '<p>O app já está instalado neste aparelho.</p>' : installEvt ? '<p>Instale para abrir pela tela inicial, funcionar sem internet e receber pins compartilhados.</p><button class="btn primary" data-act="install">Instalar app</button>' : '<p>No Chrome do Android: toque no menu ⋮ e depois em “Instalar app” ou “Adicionar à tela inicial”.</p>'}</div>
+      <div class="card"><h2>Mandalando: Crochê Track</h2><p>Versão ${APP_VERSION}</p></div>`;
+  },
+};
+document.addEventListener('change', e => { const k = e.target.dataset?.pref; if (k) { setPref(k, e.target.checked); toast('Salvo'); } });
+
 const PALETTES = [
   { id: 'mandala', n: 'Mandala', d: 'Turquesa clarinho com rosa e amarelo', c: ['#d4f0f4', '#f2709c', '#f7c531', '#2bb3c8'], top: ['#d4f0f4', '#163a42'] },
   { id: 'boho', n: 'Pêssego boho', d: 'Pêssego e coral com azul acinzentado', c: ['#ffdcc8', '#f07f65', '#8fa3b8', '#a9cdbf'], top: ['#ffdcc8', '#3a2822'] },
@@ -37,18 +190,22 @@ const PALETTES = [
 ];
 let palId = 'mandala';
 function applyPalette(id) {
-  palId = PALETTES.some(x => x.id === id) ? id : 'mandala';
-  if (palId === 'boho') document.documentElement.removeAttribute('data-pal'); else document.documentElement.dataset.pal = palId;
+  const mine = myPals().find(x => x.id === id);
+  palId = mine || PALETTES.some(x => x.id === id) ? id : 'mandala';
+  setCustomVars(mine ? mine.c : null);
+  if (mine) document.documentElement.dataset.pal = 'custom';
+  else if (palId === 'boho') document.documentElement.removeAttribute('data-pal'); else document.documentElement.dataset.pal = palId;
   try { localStorage.setItem('pal', palId); } catch {}
   updateThemeColor();
 }
 function updateThemeColor() {
-  const pal = PALETTES.find(x => x.id === palId), t = document.documentElement.dataset.theme;
+  const mine = myPals().find(x => x.id === palId), top = mine ? derivePalette(mine.c).top : (PALETTES.find(x => x.id === palId) || PALETTES[0]).top, t = document.documentElement.dataset.theme;
   const dark = t ? t === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches;
-  $('meta[name=theme-color]')?.setAttribute('content', pal.top[dark ? 1 : 0]);
+  $('meta[name=theme-color]')?.setAttribute('content', top[dark ? 1 : 0]);
 }
 matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change', updateThemeColor);
 try { applyPalette(localStorage.getItem('pal') || 'mandala'); } catch { applyPalette('mandala'); }
+try { applyTheme(localStorage.getItem('theme') || 'auto'); } catch {}
 const yarnColor = y => NAMED.find(([r]) => r.test((y.color || '').toLowerCase()))?.[1] || colorFor((y.color || '') + (y.brand || ''));
 const colorFor = id => { let h = 0; for (const c of String(id)) h = (h * 31 + c.charCodeAt(0)) >>> 0; return YARN_COLORS[h % YARN_COLORS.length]; };
 
@@ -201,7 +358,7 @@ function render() {
   else if ((m = h.match(/^ler-([a-z0-9]+)(?:-([a-z0-9]+))?$/))) { sec = 'receitas'; html = vReader(m[1], m[2]); }
   else if (h === 'etiquetas') { sec = tagFrom === 'recipes' ? 'receitas' : 'inspiracoes'; html = vTags(); }
   else if (h === 'categorias') { sec = catFrom === 'recipes' ? 'receitas' : 'inspiracoes'; html = vCats(); }
-  else if (h === 'ajustes') { sec = 'ajustes'; html = vSettings(); }
+  else if ((m = h.match(/^ajustes(?:-([a-z]+))?$/))) { sec = 'ajustes'; html = vSettings(m[1]); }
   else html = vToday();
   app.innerHTML = (storageOk ? '' : `<p class="warn">Este navegador não deixou salvar dados. O que você anotar agora some ao fechar a página. Instale o app para guardar tudo no aparelho.</p>`) + html;
   const last = S.meta.last?.projectId;
@@ -491,7 +648,7 @@ const catKey = c => (c || '').trim().toLocaleLowerCase('pt-BR');
 function getCats() {
   const list = [...(S.meta.cats?.list || DEFAULT_CATS)];
   for (const i of [...S.insp, ...S.recipes]) if (i.category && !list.some(c => catKey(c) === catKey(i.category))) list.push(i.category);
-  return list;
+  return list.sort((a, b) => a.localeCompare(b, 'pt-BR', { sensitivity: 'base', numeric: true }));
 }
 const saveCats = list => setMeta('cats', { list });
 const inCat = (i, c) => c === '*' || c === null ? true : c === '' ? !i.category || !getCats().some(x => catKey(x) === catKey(i.category)) : catKey(i.category) === catKey(c);
@@ -520,7 +677,7 @@ const COL = {
   insp: {
     route: 'inspiracoes', one: 'ideia', many: 'ideias', items: () => S.insp, img: i => inspImg(i),
     head: () => `<header class="ihead band"><div class="ih"><h1>Inspirações</h1><p>Pins, vídeos e ideias para os próximos projetos. No Pinterest, toque em Compartilhar e escolha este app.</p>
-      <button class="btn plum" data-act="iadd">+ Nova inspiração</button></div>${mandalaSvg('spin')}</header>`,
+      <div class="crow" style="margin-top:16px"><button class="btn plum" data-act="iadd">+ Nova inspiração</button><label class="btn ghost onink upl">+ Várias fotos<input type="file" accept="image/*" multiple id="imgsIn"></label></div></div>${mandalaSvg('spin')}</header>`,
     text: i => [i.title, i.note, ...(i.tags || [])].join(' '),
     empty: 'Salve aqui os pins e vídeos que você quer fazer um dia.', listCls: 'masonry',
     card: (i, attrs) => `<button class="icard" ${attrs}>
@@ -744,10 +901,10 @@ function catCounts(c) {
 const catRowCover = c => catCoverHtml(c, catFrom, COL[catFrom].items().filter(i => inCat(i, c)));
 function vCats() {
   const cats = getCats();
-  return `<header class="ihead band"><div class="ih"><h1>Categorias</h1><p>Valem para ideias e receitas. Toque numa categoria para renomear, trocar a capa, juntar ou apagar. Segure e arraste para mudar a ordem.</p>
+  return `<header class="ihead band"><div class="ih"><h1>Categorias</h1><p>Valem para ideias e receitas. Toque numa categoria para renomear, trocar a capa, juntar ou apagar. Elas aparecem em ordem alfabética.</p>
     <button class="btn plum" data-act="catnew">+ Nova categoria</button></div>${mandalaSvg('spin')}</header>
   <section class="band"><div class="cathead"><button class="chip" data-act="catback">‹ ${catFrom === 'recipes' ? 'Receitas' : 'Ideias'}</button></div>
-    ${cats.length ? `<div class="clist" id="catlist">${cats.map(c => `<div class="crow2" data-c="${esc(c)}"><button class="crbody" data-act="catmenu" data-c="${esc(c)}"><span class="crcov">${catRowCover(c)}</span><span class="crt"><b>${esc(c)}</b><small>${catCounts(c)}</small></span></button><span class="cgrip" aria-hidden="true">☰</span></div>`).join('')}</div>` : '<p class="muted">Nenhuma categoria ainda. Crie a primeira no botão acima.</p>'}
+    ${cats.length ? `<div class="clist" id="catlist">${cats.map(c => `<div class="crow2" data-c="${esc(c)}"><button class="crbody" data-act="catmenu" data-c="${esc(c)}"><span class="crcov">${catRowCover(c)}</span><span class="crt"><b>${esc(c)}</b><small>${catCounts(c)}</small></span></button></div>`).join('')}</div>` : '<p class="muted">Nenhuma categoria ainda. Crie a primeira no botão acima.</p>'}
   </section>`;
 }
 // mudanças valem na hora; o aviso traz "Desfazer"
@@ -828,39 +985,6 @@ function catCoverDialog(c) {
   $$('[data-insp]', dlg).forEach(b => b.onclick = () => set({ kind: 'insp', id: b.dataset.insp }));
   const ra = $('#ccauto', dlg); if (ra) ra.onclick = () => set(null);
 }
-// segurar (ou pegar pela alça ☰) e arrastar muda a ordem; a ordem vale nas grades e nas listas de escolha
-let cdrag = null, clpT = null, clpXY = null, cdSkip = false;
-function cdStart(row, y, pid) { cdrag = { row, list: row.parentElement, y0: y, id: pid }; row.classList.add('lift'); navigator.vibrate?.(20); }
-document.addEventListener('pointerdown', e => {
-  const row = e.target.closest('#catlist .crow2'); if (!row || cdrag) return;
-  if (e.target.closest('.cgrip')) { e.preventDefault(); cdStart(row, e.clientY, e.pointerId); return; }
-  clpXY = [e.clientX, e.clientY]; clearTimeout(clpT);
-  const pid = e.pointerId;
-  clpT = setTimeout(() => { clpT = null; cdSkip = true; cdStart(row, clpXY[1], pid); }, 450);
-});
-document.addEventListener('pointermove', e => {
-  if (clpT && clpXY) { if (Math.hypot(e.clientX - clpXY[0], e.clientY - clpXY[1]) > 10) { clearTimeout(clpT); clpT = null; } else clpXY[1] = e.clientY; }
-  if (!cdrag || e.pointerId !== cdrag.id) return;
-  e.preventDefault();
-  const { row, list } = cdrag;
-  row.style.transform = `translateY(${e.clientY - cdrag.y0}px)`;
-  const mid = row.getBoundingClientRect().top + row.offsetHeight / 2, prev = row.previousElementSibling, next = row.nextElementSibling;
-  if (next && mid > next.getBoundingClientRect().top + next.offsetHeight / 2) { cdrag.y0 += next.offsetHeight + 8; list.insertBefore(next, row); }
-  else if (prev && mid < prev.getBoundingClientRect().top + prev.offsetHeight / 2) { cdrag.y0 -= prev.offsetHeight + 8; list.insertBefore(row, prev); }
-  row.style.transform = `translateY(${e.clientY - cdrag.y0}px)`;
-}, { passive: false });
-document.addEventListener('touchmove', e => { if (cdrag && e.cancelable) e.preventDefault(); }, { passive: false });
-['pointerup', 'pointercancel'].forEach(t => document.addEventListener(t, e => {
-  clearTimeout(clpT); clpT = null;
-  if (!cdrag || e.pointerId !== cdrag.id) return;
-  const { row } = cdrag; cdrag = null;
-  row.classList.remove('lift'); row.style.transform = '';
-  setTimeout(() => { cdSkip = false; }, 400);
-  const order = $$('#catlist .crow2').map(x => x.dataset.c), before = getCats();
-  if (order.join('\n') !== before.join('\n')) catDo('Ordem salva', () => saveCats(order));
-}));
-document.addEventListener('click', e => { if (cdSkip && e.target.closest('#catlist')) { cdSkip = false; e.stopPropagation(); e.preventDefault(); } }, true);
-document.addEventListener('contextmenu', e => { if (e.target.closest('#catlist')) e.preventDefault(); });
 /* ---------- etiquetas: organizar (renomear, juntar, apagar) e mudar em massa ---------- */
 let tagFrom = 'insp';
 const normTag = t => String(t || '').trim().toLowerCase();
@@ -961,6 +1085,21 @@ document.addEventListener('input', e => {
   const q = normTag(e.target.value);
   $$('#taglist .trow').forEach(b => b.classList.toggle('hidden', !!q && !b.dataset.t.includes(q)));
 });
+// várias fotos de uma vez: cada uma vira uma ideia em "Sem categoria"
+async function addImages(files) {
+  const imgs = files.filter(f => /^image\//.test(f.type) || /\.(jpe?g|png|webp|gif|heic)$/i.test(f.name || ''));
+  if (!imgs.length) return toast('Nenhuma imagem');
+  let n = 0;
+  for (const f of imgs) {
+    toast(`Guardando ${++n} de ${imgs.length}…`);
+    const name = (f.name || '').replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' ').trim();
+    const title = /^(img|image|imagem|screenshot|captura|photo|foto|pxl|dsc|wa)[\s\d]*|^\d[\d\s]*$/i.test(name) ? '' : name;
+    await save('insp', { id: uid(), createdAt: Date.now() + n, url: '', title, note: '', tags: [], category: '', image: await shrink(f) });
+  }
+  const V = VS.insp; V.cat = ''; V.q = ''; V.tag = ''; V.sel = null;
+  if (location.hash === '#inspiracoes') render(); else go('#inspiracoes');
+  toast(imgs.length === 1 ? 'Ideia adicionada em Sem categoria' : `${imgs.length} ideias adicionadas em Sem categoria`);
+}
 function inspView(id) {
   const i = S.insp.find(x => x.id === id); if (!i) return;
   const link = safeUrl(i.url);
@@ -1275,9 +1414,10 @@ function vReader(rid, pid) {
   if (!r) return `<section class="band empty"><h2>Receita não encontrada</h2><a class="btn" href="#receitas">Voltar</a></section>`;
   const p = readerProject(rid, pid), parts = recipeParts(r), st = rdState(rid, p);
   const cur = parts.find(pt => pt.id === (RD_PART || st.part)) || parts[0];
-  return `<div class="reader">
+  return `<div class="reader${prefs().rdDark ? ' rddark' : ''}">
     <div class="rbar"><a class="icon-btn" href="${p && pid ? `#p-${p.id}-contador` : `#rec-${rid}`}" aria-label="Fechar a receita">‹</a><b class="rtitle">${esc(r.title || 'Receita')}</b>
       <button class="icon-btn" data-act="rzoom" data-f="0.8" aria-label="Diminuir">−</button><button class="icon-btn" data-act="rzoom" data-f="1.25" aria-label="Aumentar">+</button>
+      <button class="icon-btn" data-act="rdark" aria-pressed="${!!prefs().rdDark}" aria-label="Leitura no escuro">◐</button>
       <button class="btn small rtog" data-act="rruler" aria-pressed="${!!st.pos?.[cur?.id]?.ruler?.on}">Régua</button></div>
     ${parts.length > 1 ? `<div class="rpbar"><select id="rdpart" aria-label="Parte da receita">${parts.map((pt, k) => `<option value="${pt.id}" ${pt === cur ? 'selected' : ''}>Parte ${k + 1} de ${parts.length} · ${esc(partLabel(pt, k))}</option>`).join('')}</select></div>` : ''}
     <div class="rdroot" id="rdroot"><p class="rdmsg">${cur?.pdf ? 'Abrindo a receita…' : 'Baixando a receita do OneDrive…'}</p></div>
@@ -1414,30 +1554,7 @@ function vaultDialog() {
 
 /* ---------- ajustes ---------- */
 let installEvt = null;
-addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEvt = e; if (lastHash === 'ajustes') render(); });
-function vSettings() {
-  const standalone = matchMedia('(display-mode: standalone)').matches;
-  return `<header class="sethead band"><h1>Ajustes</h1>${mandalaSvg('spin')}</header>
-  <section class="band set">
-    <form class="card" id="nameform"><h2>Seu nome</h2><p>Aparece na saudação da página inicial.</p>
-      <div class="crow"><input id="u-name" name="name" value="${esc(S.meta.user?.name)}" placeholder="Seu nome" aria-label="Seu nome" style="flex:1 1 180px"><button class="btn primary">Salvar</button></div></form>
-    <div class="card"><h2>Cores do app</h2><p>O modo claro ou escuro segue a configuração do celular.</p>
-      <div class="pals">${PALETTES.map(x => `<button class="palopt" data-act="pal" data-id="${x.id}" aria-pressed="${x.id === palId}"><span class="dots">${x.c.map(c => `<i style="background:${c}"></i>`).join('')}</span><span>${x.n}<small>${x.d}</small></span></button>`).join('')}</div>
-    </div>
-    <div class="card"><h2>Instalar no celular</h2>
-      ${standalone ? '<p>O app já está instalado neste aparelho.</p>' : installEvt ? '<p>Instale para abrir pela tela inicial, funcionar sem internet e receber pins compartilhados.</p><button class="btn primary" data-act="install">Instalar app</button>' : '<p>No Chrome do Android: toque no menu ⋮ e depois em “Instalar app” ou “Adicionar à tela inicial”.</p>'}
-    </div>
-    ${sync.settingsCard(esc)}
-    <div class="card"><h2>Backup</h2>
-      <p>${sync.connected() ? 'Um arquivo com tudo, para guardar à parte. Seus dados também estão no OneDrive.' : 'Seus dados ficam só neste aparelho. Faça um backup de vez em quando e guarde no Google Drive.'}</p>
-      <div class="actions" style="margin-top:0"><button class="btn primary" data-act="export">Salvar backup</button>
-      <label class="btn upl">Restaurar backup<input type="file" accept="application/json,.json" id="importIn"></label></div>
-      <p class="hint" id="usage" style="margin-top:12px">${S.projects.length} projetos · ${S.photos.length} fotos · ${S.insp.length} inspirações · ${S.recipes.length} receitas</p>
-    </div>
-    <div class="card"><h2>Apagar tudo</h2><p>Remove todos os projetos, fotos e inspirações deste aparelho.</p><button class="btn danger" data-act="wipe">Apagar todos os dados</button></div>
-    <p class="hint" style="margin-top:16px">Mandalando: Crochê Track · versão ${APP_VERSION}</p>
-  </section>`;
-}
+addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEvt = e; if (/^ajustes/.test(lastHash || '')) render(); });
 const blobToDataUrl = b => new Promise(r => { const fr = new FileReader(); fr.onload = () => r(fr.result); fr.readAsDataURL(b); });
 function dataUrlToBlob(u) {
   const [head, data] = u.split(','), mime = head.match(/:(.*?);/)?.[1] || 'image/jpeg';
@@ -1532,8 +1649,13 @@ function photoView(id) {
 /* ---------- ações (cliques) ---------- */
 const ACT = {
   filter: el => { homeFilter = el.dataset.f; render(); },
+  theme: el => { applyTheme(el.dataset.v); render(); },
+  palnew: () => paletteEditor(null),
+  paledit: el => paletteEditor(myPals().find(x => x.id === el.dataset.id)),
+  rdark: el => { const on = !$('.reader')?.classList.contains('rddark'); $('.reader')?.classList.toggle('rddark', on); el.setAttribute('aria-pressed', on); setPref('rdDark', on); },
   pal: async el => { applyPalette(el.dataset.id); await setMeta('pal', { v: palId }); render(); },
   cnt: async el => {
+    if (prefs().vibrate) navigator.vibrate?.(12);
     const id = el.dataset.pid || lastHash.match(/^p-([a-z0-9]+)/)?.[1], p = proj(id); if (!p) return;
     const c = counters(p), k = el.dataset.k, d = +el.dataset.d;
     if (k === 'rows' && RD?.inst && !(d < 0 && !c.rows)) RD.inst.rulerStep(d); // régua acompanha a carreira
@@ -1714,6 +1836,7 @@ document.addEventListener('change', async e => {
   else if (t.id === 'rdpart' && RD) openPart(RD, t.value);
   else if (t.id === 'rdproj') go(`#ler-${t.dataset.rid}-${t.value}`);
   else if (t.dataset.addpart && t.files.length) { const files = [...t.files]; t.value = ''; await addParts(t.dataset.addpart, files); }
+  else if (t.id === 'imgsIn' && t.files.length) { const files = [...t.files]; t.value = ''; addImages(files); }
   else if (t.id === 'pdfIn' && t.files.length) { const files = [...t.files]; t.value = ''; afterAdd(await addPdfs(files), { ask: true }); }
   else if (t.id === 'autoReset') { const p = proj(lastHash.match(/^p-([a-z0-9]+)/)?.[1]); if (p) { counters(p).autoReset = t.checked; save('projects', p); } }
   else if (t.id === 'wake') setWake(t.checked);
@@ -1740,7 +1863,7 @@ let refreshPending = false;
 function refresh() {
   fixDupParts().catch(() => {});
   // não redesenha no meio de um formulário ou diálogo aberto; espera fechar
-  if (dlg.open || /^(novo|editar-)/.test(lastHash || '') || VS.insp.sel || VS.recipes.sel || REORD || cdrag) { refreshPending = true; return; }
+  if (dlg.open || /^(novo|editar-)/.test(lastHash || '') || VS.insp.sel || VS.recipes.sel || REORD) { refreshPending = true; return; }
   refreshPending = false; render();
 }
 dlg.addEventListener('close', () => { if (refreshPending) setTimeout(refresh, 50); });
