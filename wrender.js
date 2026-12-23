@@ -48,7 +48,7 @@ const MULT = /\s*\(\s*(?:(?:×|x)\s*(\d+)|(\d+)\s*(?:×|x|vezes|veces|times)|(?:
 // bolinhas da parte repetida: feitas, a atual e as que faltam
 export function partDots(v, ps, L, m) {
   const done = v >= ps + L * m ? m : v >= ps ? Math.floor((v - ps) / L) : 0, at = v >= ps && v < ps + L * m ? done : -1;
-  return Array.from({ length: m }, (_, k) => `<i class="${k < done ? 'on' : k === at ? 'at' : ''}">${k < done ? '✓' : k + 1}</i>`).join('');
+  return Array.from({ length: m }, (_, k) => `<button type="button" class="${k < done ? 'on' : k === at ? 'at' : ''}" data-act="wdot" data-k="${k}" aria-label="${k + 1}">${k < done ? '✓' : k + 1}</button>`).join('');
 }
 
 /* ---------- contagem automática ---------- */
@@ -413,9 +413,9 @@ export const CSS = `
 .wr .fcopy:empty{display:none}
 .wr .wpart{flex-wrap:wrap}
 .wr .fdots{flex-basis:100%;display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 2px}
-.wr .fdots i{font-style:normal;display:grid;place-items:center;width:30px;height:30px;border-radius:50%;border:2px solid var(--wh);color:var(--wh);font-size:.8em;font-weight:800;background:transparent}
-.wr .fdots i.on{background:var(--wh);color:#fff}
-.wr .fdots i.at{box-shadow:0 0 0 3px var(--wf)}
+.wr .fdots button{font:inherit;font-style:normal;display:grid;place-items:center;width:34px;height:34px;padding:0;border-radius:50%;border:2px solid var(--wh);color:var(--wh);font-size:.8em;font-weight:800;background:transparent;cursor:pointer}
+.wr .fdots button.on{background:var(--wh);color:#fff}
+.wr .fdots button.at{box-shadow:0 0 0 3px var(--wf)}
 .wr .wasm{display:flex;gap:8px;align-items:flex-start;margin:4px 0 10px;padding:8px 12px;border-radius:14px;border:2px dashed var(--wh);background:color-mix(in srgb,var(--wh) 7%,var(--wcard))}
 .wr .wasm p{margin:0;font-weight:700}
 .wr .wasmi{font-size:1.1em;line-height:1.4}

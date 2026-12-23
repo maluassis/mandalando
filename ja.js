@@ -797,6 +797,9 @@ const textos = {
   'Correntes arrumadas': 'くさりを直しました',
   'Converter a notação agora acerta a ordem das correntes: “ch 3” vira “3 corr” e “ch-2 sp” vira “esp de 2 corr” (e o contrário, do português para o inglês). Receitas que já ficaram com “corr 3” podem ser arrumadas: troque a notação para US e de volta para Português, e o app oferece “Arrumar”.': '記号の変換で、くさりの数の順番も直すようになりました。「ch 3」は「3 corr」、「ch-2 sp」は「esp de 2 corr」に（ポルトガル語から英語へは逆に）。すでに「corr 3」になったレシピは、記号を US に切り替えてからポルトガル語に戻すと「直す」が出ます。',
   'Modo seguir: botão 📏 liga a régua de leitura (a mesma do PDF, com a cor e o escurecer dos ajustes); ela fica parada na tela, o texto rola por baixo e dá para arrastá-la. Partes repetidas agora entendem “(fazer 6)”, “(faça 6)”, “(make 6)”, “(6x)” além de “(x6)”, e mostram uma bolinha por vez: as feitas ficam com ✓ e a atual em destaque.': '追従モード：📏 ボタンでリーディングルーラー（PDF と同じ、設定の色と暗さ）をオン。画面に固定され、文章がその下をスクロールし、ドラッグで動かせます。繰り返しパーツは「(x6)」に加えて「(fazer 6)」「(make 6)」「(6x)」も認識し、1 回ごとに丸を表示します。できた分は ✓、今の回は強調表示。',
+  'Ir mesmo': '移動する',
+  'a parte': 'このパーツ',
+  'Partes repetidas: as bolinhas agora aceitam toque (tocar numa vazia marca até ela; numa marcada, desmarca); tocar no número da carreira em que você está vale como “terminei” (igual ao +), então na última carreira do quadradinho a bolinha é marcada; e pular para outra parte antes de acabar as repetições pede confirmação, em vez de marcar tudo sem avisar.': '繰り返しパーツ：丸をタップできるようになりました（空の丸でそこまでチェック、チェック済みでチェックを外す）。今いる段の番号をタップすると「この段おわり」（+ と同じ）になり、モチーフの最後の段で丸にチェックが入ります。繰り返しが終わる前に別のパーツへ移ると、黙って全部チェックせず確認します。',
 };
 
 const padroes = [

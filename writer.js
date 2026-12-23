@@ -1059,7 +1059,31 @@ ${o.forPdf ? '' : `<button class="pdf" onclick="print()">${esc(T('Salvar como PD
       waiask: el => aiAsk(el.dataset.id),
       waitr: el => aiTranslate(el.dataset.id),
       wstep: el => { if (prefs().vibrate) navigator.vibrate?.(12); navigator.vibrate?.(+el.dataset.d > 0 ? 18 : [8, 40, 8]); setPos(curPos() + +el.dataset.d); },
-      wgo: (el, e) => { const a = e?.target?.closest?.('a'); if (a) { window.open(a.href, '_blank', 'noopener'); return; } const ps = +el.dataset.ps, L = +el.dataset.l, m = +el.dataset.m || 1, cur = curPos(); const c = m > 1 && cur >= ps && cur < ps + L * m ? Math.floor((cur - ps) / L) : 0; setPos(+el.dataset.i + c * L); },
+      wgo: async (el, e) => {
+        const a = e?.target?.closest?.('a'); if (a) { window.open(a.href, '_blank', 'noopener'); return; }
+        const ps = +el.dataset.ps, L = +el.dataset.l, m = +el.dataset.m || 1, cur = curPos();
+        // número da carreira em que você está = "terminei esta carreira" (igual ao +)
+        if (e?.target?.closest?.('.rnum') && el.classList.contains('cur')) return setPos(cur + 1);
+        const c = m > 1 && cur >= ps && cur < ps + L * m ? Math.floor((cur - ps) / L) : 0, to = +el.dataset.i + c * L;
+        // pular para depois de uma parte repetida que ainda não acabou: avisa antes de marcar as voltas que faltam
+        if (to > cur) {
+          const open = $$('.wfollow .wpart[data-ps]').map(h => ({ h, ps: +h.dataset.ps, end: +h.dataset.ps + +h.dataset.l * +h.dataset.m, m: +h.dataset.m, L: +h.dataset.l }))
+            .find(P => P.end <= to && cur < P.end && P.m > 1);
+          if (open) {
+            const done = cur >= open.ps ? Math.floor((cur - open.ps) / open.L) : 0, left = open.m - done;
+            const name = open.h.firstChild?.textContent?.trim() || tr('a parte');
+            if (!await ask(`Ir para esta carreira? ${name}: ${left === 1 ? 'a repetição que falta fica marcada como feita' : `as ${left} repetições que faltam ficam marcadas como feitas`} (dá para desmarcar tocando nas bolinhas).`, 'Ir mesmo', 'Cancelar')) return;
+          }
+        }
+        setPos(to);
+      },
+      // bolinha da parte repetida: tocar numa vazia marca até ela; tocar numa marcada desmarca dela em diante
+      wdot: el => {
+        const h = el.closest('.wpart[data-ps]'); if (!h) return;
+        const ps = +h.dataset.ps, L = +h.dataset.l, m = +h.dataset.m, k = +el.dataset.k, cur = curPos();
+        const done = cur >= ps + L * m ? m : cur >= ps ? Math.floor((cur - ps) / L) : 0;
+        setPos(k < done ? ps + k * L : ps + (k + 1) * L);
+      },
       wfs: async el => { const v = Math.max(0.8, Math.min(2, Math.round(((prefs().wfs || 1) + 0.15 * el.dataset.d) * 100) / 100)); await setPref('wfs', v); $('.wfollow')?.style.setProperty('--wfs', v); },
       wtest: el => testForm(el.dataset.id),
       wruler: async el => { const on = !prefs().wfRuler; await setPref('wfRuler', on); el.setAttribute('aria-pressed', on); rulerShow(); },
