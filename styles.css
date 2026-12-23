@@ -936,3 +936,23 @@ input[type=radio],input[type=checkbox]{width:20px;height:20px;min-height:0;margi
 .wfruler.drag{cursor:grabbing}
 .ytsel{display:flex;gap:6px;overflow-x:auto;padding:0 0 6px;scrollbar-width:none}
 .ytsel .chip{flex:none}
+/* cartão "Seu crochê em números" */
+.stcard .sthead{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px 10px}
+.stcard .sthead h2{margin:0}
+.stcard .sthead .chips{gap:4px;flex-wrap:nowrap}
+.stnums{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:12px 0 4px}
+.stnums div{background:color-mix(in srgb,var(--acc) 12%,transparent);border-radius:14px;padding:10px 12px;display:flex;flex-direction:column;gap:2px;min-width:0}
+.stnums b{font-size:calc(22px*var(--fs,1));line-height:1.1;color:var(--ink)}
+.stnums span{font-size:.82em;color:var(--muted);font-weight:700}
+.stcur{list-style:none;padding:0;margin:10px 0 4px;display:grid;gap:4px;font-size:.92em;color:var(--muted)}
+.stcur b{color:var(--ink)}
+.stcur a{color:inherit;text-decoration:none}
+.stcal{display:grid;grid-template-rows:repeat(7,1fr);grid-auto-flow:column;grid-auto-columns:1fr;gap:4px;margin-top:12px}
+.stcal i,.stkey i{display:block;aspect-ratio:1;border-radius:4px;background:color-mix(in srgb,var(--ink) 7%,transparent)}
+.stcal i.l1,.stkey i.l1{background:color-mix(in srgb,var(--link) 28%,transparent)}
+.stcal i.l2,.stkey i.l2{background:color-mix(in srgb,var(--link) 50%,transparent)}
+.stcal i.l3,.stkey i.l3{background:color-mix(in srgb,var(--link) 75%,transparent)}
+.stcal i.l4,.stkey i.l4{background:var(--link)}
+.stlegend{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:6px 0 8px;font-size:.78em;color:var(--muted);font-weight:700}
+.stkey{display:flex;align-items:center;gap:3px}
+.stkey i{width:11px}

@@ -8,7 +8,7 @@ import { LANG, LANGS, LOCALE, setLang, langChosen, suggestLang, startTranslating
 import { createStock, ICON_SCAN } from './stock.js';
 import { createCatalog } from './catalog.js';
 import { createWriter } from './writer.js';
-const APP_VERSION = '0.41.3';
+const APP_VERSION = '0.42.0';
 
 /* ---------- utilidades ---------- */
 const $ = (s, r = document) => r.querySelector(s);
@@ -572,6 +572,7 @@ function vToday() {
       ${recs.length ? `<div class="hscroll">${recs.map(r => `<a class="mini" href="#rec-${r.id}">${r.thumb ? `<img class="mcover rthumb" src="${imgUrl(r, 'thumb')}" alt="">` : `<span class="mcover illus">${catCoverHtml(r.category, 'recipes')}</span>`}<b>${esc(r.title || 'Sem título')}</b>${r.category ? `<span>${esc(r.category)}</span>` : ''}</a>`).join('')}</div>` : '<p class="muted">Guarde aqui os PDFs das suas receitas.</p>'}
     </div>`,
     estoque: () => stock.homeBlock(),
+    numeros: () => statsCard(),
   };
   const cfg = homeCfg();
   return `<header class="today band">
@@ -638,6 +639,55 @@ document.addEventListener('click', e => {
 document.addEventListener('toggle', e => { if (e.target.matches?.('details.pop') && e.target.open) for (const d of $$('details.pop[open]')) if (d !== e.target) d.open = false; }, true);
 
 // projetos em andamento sem sessão há N dias (só com a opção ligada nos ajustes)
+/* ---------- cartão "Seu crochê em números" (com calendário das últimas 12 semanas) ---------- */
+const STAT_PER = [['mes', 'Mês'], ['ano', 'Ano'], ['tudo', 'Sempre']];
+// tipo de um projeto: categoria da receita ligada; sem receita, pelo nome
+function projKind(p) {
+  const c = (p.recipeId && recipe(p.recipeId)?.category) || '';
+  if (c && c !== MINE_CAT) return c;
+  const n = (p.name || '').toLowerCase();
+  return /mandala/.test(n) ? 'Mandalas' : /amigurumi/.test(n) ? 'Amigurumis' : '';
+}
+function statsCard() {
+  const per = STAT_PER.some(x => x[0] === prefs().statsPer) ? prefs().statsPer : 'mes';
+  const t = today(), pre = per === 'mes' ? t.slice(0, 7) : per === 'ano' ? t.slice(0, 4) : '';
+  const ss = S.sessions.filter(x => x.date && x.date.startsWith(pre));
+  const min = ss.reduce((a, x) => a + (+x.minutes || 0), 0);
+  const done = S.projects.filter(p => !p.deleted && p.status === 'finalizado' && (p.endDate || '').startsWith(pre) && (pre || p.endDate));
+  // minutos por dia (todas as sessões)
+  const byDay = {}; for (const x of S.sessions) if (x.date) byDay[x.date] = (byDay[x.date] || 0) + (+x.minutes || 0) + 0.001;
+  // sequência de dias seguidos (vale ontem, para não zerar antes de crochetar hoje) e recorde
+  let streak = 0; for (let k = byDay[t] ? 0 : 1; byDay[daysAgo(k)]; k++) streak++;
+  let best = 0, run = 0, prev = null;
+  for (const d of Object.keys(byDay).sort()) { const nx = prev && (() => { const x = parseYmd(prev); x.setDate(x.getDate() + 1); return ymd(x); })(); run = prev && nx === d ? run + 1 : 1; best = Math.max(best, run); prev = d; }
+  // curiosidades do período
+  const wd = Array(7).fill(0); for (const x of ss) wd[parseYmd(x.date).getDay()] += +x.minutes || 0;
+  const wBest = wd.indexOf(Math.max(...wd));
+  const byP = {}; for (const x of ss) if (x.projectId) byP[x.projectId] = (byP[x.projectId] || 0) + (+x.minutes || 0);
+  const topP = Object.entries(byP).sort((a, b) => b[1] - a[1])[0], topProj = topP && proj(topP[0]);
+  const durs = done.filter(p => p.startDate && p.endDate && p.endDate >= p.startDate).map(p => (parseYmd(p.endDate) - parseYmd(p.startDate)) / 864e5 + 1);
+  const avgD = durs.length ? Math.round(durs.reduce((a, b) => a + b, 0) / durs.length) : 0;
+  const kinds = {}; for (const p of done) { const k = projKind(p); if (k) kinds[k] = (kinds[k] || 0) + 1; }
+  const kindTxt = Object.entries(kinds).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([k, n]) => `${n} ${esc(n === 1 ? k.toLowerCase().replace(/s$/, '') : k.toLowerCase())}`).join(' · ');
+  const curio = [
+    min && Math.max(...wd) > 0 ? `${tr('Dia favorito')}: <b>${esc(new Date(2023, 0, 1 + wBest).toLocaleDateString(LOCALE || 'pt-BR', { weekday: 'long' }))}</b>` : '',
+    topProj ? `${tr('Mais tempo em')} <a href="#p-${topProj.id}"><b>${esc(topProj.name)}</b></a> (${fmtMin(topP[1])})` : '',
+    avgD ? `${tr('Cada projeto levou em média')} <b>${avgD} ${avgD === 1 ? tr('dia') : tr('dias')}</b>` : '',
+    kindTxt && Object.keys(kinds).length > 1 ? `${tr('Finalizados')}: ${kindTxt}` : '',
+  ].filter(Boolean);
+  // calendário: 12 semanas, colunas = semanas (domingo em cima), cor pela quantidade de crochê
+  const start = parseYmd(daysAgo(83)); start.setDate(start.getDate() - start.getDay());
+  const cells = [], lv = m => !m ? 0 : m < 30 ? 1 : m < 60 ? 2 : m < 120 ? 3 : 4;
+  for (const d = new Date(start); ymd(d) <= t; d.setDate(d.getDate() + 1)) { const k = ymd(d), m = Math.floor(byDay[k] || 0); cells.push(`<i class="l${byDay[k] ? Math.max(1, lv(m)) : 0}" title="${parseYmd(k).toLocaleDateString(LOCALE || 'pt-BR', { day: 'numeric', month: 'short' })}${byDay[k] ? ` · ${fmtMin(m)}` : ''}"></i>`); }
+  const N = (v, l) => `<div><b>${v}</b><span>${l}</span></div>`;
+  return `<div class="card stcard"><div class="sthead"><h2>Seu crochê em números</h2>
+    <div class="chips" role="group" aria-label="Período">${STAT_PER.map(([k, l]) => `<button type="button" class="chip small" data-act="statsper" data-v="${k}" aria-pressed="${k === per}">${tr(l)}</button>`).join('')}</div></div>
+    <div class="stnums">${N(fmtMin(min), tr('de crochê'))}${N(ss.length, `${ss.length === 1 ? tr('sessão') : tr('sessões')}${ss.length ? ` · ${tr('média')} ${fmtMin(min / ss.length)}` : ''}`)}${N(done.length, done.length === 1 ? tr('finalizado') : tr('finalizados'))}${N(`${streak} 🔥`, `${streak === 1 ? tr('dia seguido') : tr('dias seguidos')} · ${tr('recorde')} ${best}`)}</div>
+    ${curio.length ? `<ul class="stcur">${curio.map(c => `<li>${c}</li>`).join('')}</ul>` : ''}
+    <div class="stcal" aria-label="${tr('Últimas 12 semanas')}">${cells.join('')}</div>
+    <div class="stlegend"><span>${tr('Últimas 12 semanas')}</span><span class="stkey">${tr('menos')} <i class="l0"></i><i class="l1"></i><i class="l2"></i><i class="l3"></i><i class="l4"></i> ${tr('mais')}</span></div>
+    ${S.projects.length ? '<button type="button" class="btn small ghost" data-act="retro">✨ Ver a retrospectiva</button>' : ''}</div>`;
+}
 function stallCard() {
   const pf = prefs(); if (!pf.stallOn) return '';
   const days = pf.stallDays || 30, lim = Date.now() - days * 864e5, snooze = S.meta.stall?.until || 0;
@@ -648,7 +698,7 @@ function stallCard() {
   return `<div class="sec stall"><div class="sechead"><h2>Esperando por você</h2><button class="btn small ghost" data-act="stallsnooze">Agora não</button></div>
     <div class="hscroll">${l.map(p => `<a class="mini" href="#p-${p.id}">${coverHtml(p, 'mcover')}<b>${esc(p.name)}</b><span>${Math.floor((Date.now() - last(p)) / 864e5)} dias</span></a>`).join('')}</div></div>`;
 }
-const HOME_BLOCKS = [['continuar', 'Continuar o projeto'], ['atalhos', 'Atalhos'], ['negocios', 'Negócios'], ['semana', 'Últimos 7 dias'], ['agulhas', 'Também nas agulhas'], ['recentes', 'Últimos projetos'],
+const HOME_BLOCKS = [['continuar', 'Continuar o projeto'], ['atalhos', 'Atalhos'], ['negocios', 'Negócios'], ['semana', 'Últimos 7 dias'], ['numeros', 'Seu crochê em números'], ['agulhas', 'Também nas agulhas'], ['recentes', 'Últimos projetos'],
   ['ideias', 'Inspirações recentes'], ['receitas', 'Receitas recentes'], ['estoque', 'Estoque']];
 // [id, nome, destino (#rota ou ação), mostrar só se]
 const SHORTS = [['novo', 'Novo projeto', '#novo'], ['contador', 'Contador', () => counterHref()], ['escanear', 'Escanear código', 'act:stscan'], ['estoque', 'Estoque', '#estoque'],
@@ -2235,6 +2285,7 @@ const ACT = {
   homeedit: () => homeEdit(),
   vertap: () => verTap(),
   filter: el => { homeFilter = el.dataset.f; render(); },
+  statsper: async el => { await setPref('statsPer', el.dataset.v); render(); },
   theme: el => { applyTheme(el.dataset.v); render(); },
   fontsize: el => { applyFontSize(el.dataset.v); render(); },
   rpref: async el => { await setPref(el.dataset.k, el.dataset.v); render(); },
