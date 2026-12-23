@@ -8,7 +8,7 @@ import { LANG, LANGS, LOCALE, setLang, langChosen, suggestLang, startTranslating
 import { createStock, ICON_SCAN } from './stock.js';
 import { createCatalog } from './catalog.js';
 import { createWriter } from './writer.js';
-const APP_VERSION = '0.40.4';
+const APP_VERSION = '0.41.0';
 
 /* ---------- utilidades ---------- */
 const $ = (s, r = document) => r.querySelector(s);
@@ -25,6 +25,9 @@ const DUR = { ru: [' ч', ' мин', ' '], zh: ['小时', '分钟', ''], ja: ['�
 const fmtMin = m => { m = Math.round(m || 0); const h = Math.floor(m / 60), r = m % 60; if (DUR) return h ? `${h}${DUR[0]}${r ? DUR[2] + r + DUR[1] : ''}` : `${r}${DUR[1]}`; return h ? `${h}h${r ? pad(r) : ''}` : `${r} min`; };
 const clock = ms => { const s = Math.max(0, Math.floor(ms / 1000)); return `${pad(Math.floor(s / 3600))}:${pad(Math.floor(s / 60) % 60)}:${pad(s % 60)}`; };
 const safeUrl = u => /^https?:\/\//i.test(u || '') ? u : '';
+// "mais vídeos": um link por linha (ou separados por espaço/vírgula), na ordem
+const vidLines = t => String(t || '').split(/[\s,]+/).map(x => safeUrl(x.trim())).filter(Boolean);
+const vidsField = (list, id) => `<label class="f">Mais vídeos (partes 2, 3…)<textarea name="videos" id="${id}" rows="2" placeholder="Um link por linha, na ordem" inputmode="url">${esc((list || []).join('\n'))}</textarea><span class="hint">Para tutoriais em vários vídeos.</span></label>`;
 
 const STATUS = { andamento: 'Em andamento', pausado: 'Pausado', planejado: 'Planejado', finalizado: 'Finalizado' };
 const SOURCES = ['Pinterest', 'YouTube', 'Instagram', 'Revista ou livro', 'Site ou blog', 'Ravelry', 'Autoral', 'Outro'];
@@ -1196,6 +1199,7 @@ function inspForm(i = {}, preImage = null) {
   openDlg(`<form class="dform" id="iform"><h2>${i.id ? 'Editar inspiração' : 'Nova inspiração'}</h2>
     <label class="f">Link do pin ou vídeo<input type="url" name="url" id="i-url" value="${esc(i.url)}" placeholder="https://pin.it/…"></label>
     <div class="crow"><button type="button" class="btn small" id="i-fetch">Buscar imagem do link</button><span class="hint" id="i-status" aria-live="polite"></span></div>
+    ${vidsField(i.videos, 'i-videos')}
     <label class="f">Título<input name="title" id="i-title" value="${esc(i.title)}" placeholder="Ex.: Bolsa de crochê com alça de bambu"></label>
     <img id="i-prev" class="preview ${inspImg(i) ? '' : 'hidden'}" src="${esc(inspImg(i))}" alt="" referrerpolicy="no-referrer">
     <label class="f">Ou anexe uma imagem<input type="file" accept="image/*" id="i-img"><span class="hint">Se o link não trouxer imagem, tire um print do pin e anexe aqui.</span></label>
@@ -1211,6 +1215,7 @@ function inspForm(i = {}, preImage = null) {
       else if (!newImage && !newImageUrl && !i.image && !i.imageUrl && safeUrl(fd.get('url').trim())) await fromLink(true);
       const rec = { ...i, id: i.id || uid(), createdAt: i.createdAt || Date.now(), url: fd.get('url').trim(), title: fd.get('title').trim(), note: fd.get('note').trim(),
         tags: fd.get('tags').split(',').map(t => t.trim().toLowerCase()).filter(Boolean), category: await pickedCategory(fd) };
+      const vids = vidLines(fd.get('videos')); if (vids.length) rec.videos = vids; else delete rec.videos;
       if (newImage) { rec.image = newImage; delete rec.imageUrl; }
       else if (newImageUrl) { rec.imageUrl = newImageUrl; delete rec.image; }
       await save('insp', rec);
@@ -1507,6 +1512,7 @@ function inspView(id) {
     ${i.tags?.length ? `<div class="tags">${i.tags.map(t => `<span class="tag">${esc(t)}</span>`).join('')}</div>` : ''}
     ${i.note ? `<p class="notes">${esc(i.note)}</p>` : ''}
     ${link ? `<a class="btn" href="${esc(link)}" target="_blank" rel="noopener">Abrir link original</a>` : ''}
+    ${i.videos?.length ? `<div class="actions">${i.videos.map((u, k) => safeUrl(u) ? `<a class="btn small" href="${esc(u)}" target="_blank" rel="noopener">▶ ${tr('Vídeo')} ${k + 2}</a>` : '').join('')}</div>` : ''}
     ${link && !inspImg(i) ? `<button class="btn small" data-act="ifetch" data-id="${i.id}">Buscar imagem do link</button>` : ''}
     <div class="actions"><button class="btn primary" data-act="ito-proj" data-id="${i.id}">Começar projeto com esta ideia</button>
       ${(() => { const had = S.recipes.find(r => r.fromInsp === i.id && !r.deleted), yt = writer.ytId(i.url || ''); return had ? `<a class="btn" href="#escrever-${had.id}" data-close>📝 Abrir a receita escrita</a>` : `<button class="btn" data-act="ito-rec" data-id="${i.id}">📝 ${yt ? 'Escrever receita do vídeo' : 'Escrever receita desta ideia'}</button>`; })()}
@@ -1772,6 +1778,7 @@ function recipeForm(r, fresh = false) {
     <div class="row2"><label class="f">Autoria<input name="author" id="r-author" value="${esc(r.author)}" placeholder="Quem criou a receita"></label>
     <label class="f">Origem<select name="source" id="r-source"><option value="">—</option>${SOURCES.map(x => `<option ${x === r.source ? 'selected' : ''}>${x}</option>`).join('')}</select></label></div>
     <label class="f">Link<input type="url" name="link" id="r-link" value="${esc(r.link)}" placeholder="https://"></label>
+    ${r.written || r.videos?.length ? vidsField(r.videos, 'r-videos') : ''}
     ${r.written ? writer.formFields(r) : ''}
     <label class="f">Notas<textarea name="note" id="r-note" placeholder="Tamanho, alterações, onde comprou…">${esc(r.note)}</textarea></label>
     <div class="f rcover"><span>Capa</span><div class="rcrow"><span class="rcprev" id="r-cprev">${r.thumb ? `<img src="${imgUrl(r, 'thumb')}" alt="">` : ''}</span>
@@ -1785,7 +1792,7 @@ function recipeForm(r, fresh = false) {
       let category = await pickedCategory(fd);
       if (!category && wr.mine && !cur.mine) category = MINE_CAT; // virou criação sua e não tinha categoria
       await save('recipes', { ...cur, title: fd.get('title').trim() || cur.title, category, tags: fd.get('tags').split(',').map(t => t.trim().toLowerCase()).filter(Boolean),
-        author: fd.get('author').trim(), source: fd.get('source'), link: fd.get('link').trim(), note: fd.get('note').trim(), ...wr, ...await coverFrom(fd, cur) });
+        author: fd.get('author').trim(), source: fd.get('source'), link: fd.get('link').trim(), note: fd.get('note').trim(), ...(fd.has('videos') ? { videos: vidLines(fd.get('videos')) } : {}), ...wr, ...await coverFrom(fd, cur) });
       toast('Receita salva'); render();
     });
   tagSuggest($('#r-tags'), $('#r-tagsug'), S.recipes);
@@ -2537,7 +2544,7 @@ const ACT = {
     const link = safeUrl(i.url) || '', yt = writer.ytId(link);
     const img = i.image || (i.imageUrl ? await fetchImageBlob(i.imageUrl).catch(() => null) : null);
     const r = { id: uid(), title: i.title || 'Receita do vídeo', written: true, mine: false, text: '', category: i.category || '', tags: [...(i.tags || [])],
-      author: '', link, source: yt ? 'YouTube' : guessSource(link), wstatus: '', note: i.note || '', thumb: img ? await shrink(img, 600) : null, fromInsp: i.id, createdAt: Date.now() };
+      author: '', link, ...(i.videos?.length ? { videos: [...i.videos] } : {}), source: yt ? 'YouTube' : guessSource(link), wstatus: '', note: i.note || '', thumb: img ? await shrink(img, 600) : null, fromInsp: i.id, createdAt: Date.now() };
     await save('recipes', r);
     toast(yt ? 'Receita criada. O vídeo abre em cima do texto: use “⏱ Anotar aqui” para marcar os minutos.' : 'Receita criada');
     go(`#escrever-${r.id}`);

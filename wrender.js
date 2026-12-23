@@ -290,7 +290,7 @@ export function render(r, o) {
   const { esc } = o;
   const items = parse(r.text);
   const inline = s => esc(s)
-    .replace(/(^|[\s[(])(\d{1,2}:\d{2}(?::\d{2})?)(?=$|[\s\]),.;])/g, (m, pre, t) => { const h = o.timeHref?.(t); return h ? `${pre}<a class="wtime" href="${esc(h)}" data-t="${t.split(':').reduce((a, n) => a * 60 + +n, 0)}" target="_blank" rel="noopener">▶ ${t}</a>` : `${pre}<span class="wtime">${t}</span>`; })
+    .replace(/(^|[\s[(])(?:v(\d{1,2})\s+)?(\d{1,2}:\d{2}(?::\d{2})?)(?=$|[\s\]),.;])/gi, (m, pre, v, t) => { const h = o.timeHref?.(t, +v || 1), tag = v ? `V${+v} ` : ''; return h ? `${pre}<a class="wtime" href="${esc(h)}" data-t="${t.split(':').reduce((a, n) => a * 60 + +n, 0)}"${v ? ` data-v="${+v}"` : ''} target="_blank" rel="noopener">▶ ${tag}${t}</a>` : `${pre}<span class="wtime">${tag}${t}</span>`; })
     .replace(/\[\s*R\s*(\d+)\s*\]/gi, (m, n) => `<a class="wref" data-r="${n}">R${n}</a>`)
     .replace(/\{([^{}]*)\}/g, '<em class="wnote">$1</em>')
     .replace(/!([^!\n]+)!/g, '<strong class="wwarn">$1</strong>')

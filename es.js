@@ -804,6 +804,14 @@ const textos = {
   'Faixas de carreiras: além de “C6-8:”, o app agora entende “C6,8:”, “C6-C8:”, “C6 a 8:”, “C6 até 8:”, “C6 ao C10:” e “C6—8:”. O modo seguir percorre cada carreira da faixa, e a próxima linha numerada continua do fim dela.': 'Rangos de vueltas: además de “C6-8:”, la app ahora entiende “C6,8:”, “C6-C8:”, “C6 a 8:”, “C6 até 8:”, “C6 ao C10:” y “C6—8:”. El modo seguir recorre cada vuelta del rango, y la siguiente línea numerada sigue desde el final.',
   'Faixas de carreiras (C6-10) no modo seguir ganham uma bolinha por carreira: elas vão sendo marcadas com o contador, e tocar numa bolinha marca até ela (ou desmarca, se já estiver marcada).': 'Los rangos de vueltas (C6-10) en el modo seguir tienen un círculo por vuelta: se marcan con el contador, y tocar uno marca hasta él (o lo desmarca si ya estaba marcado).',
   'Tema Vitral: as bolinhas e o contador “4/6” no cabeçalho laranja das partes agora são brancos, com mais contraste, e as bolinhas ficam centralizadas.': 'Tema Vitral: los círculos y el contador “4/6” en el encabezado naranja de las partes ahora son blancos, con más contraste, y los círculos quedan centrados.',
+  'Vídeo': 'Vídeo',
+  'Vídeos': 'Vídeos',
+  'Mais vídeos (partes 2, 3…)': 'Más vídeos (partes 2, 3…)',
+  'Um link por linha, na ordem': 'Un enlace por línea, en orden',
+  'Para tutoriais em vários vídeos.': 'Para tutoriales en varios vídeos.',
+  'De qual vídeo é este pedido?': '¿De qué vídeo es este pedido?',
+  'Um vídeo por vez: a resposta entra no fim da receita, depois do que já está escrito.': 'Un vídeo por vez: la respuesta va al final de la receta, después de lo que ya está escrito.',
+  'Tutoriais em vários vídeos: na ideia e na receita, “Mais vídeos” guarda os links das partes 2, 3…; o “🤖 Pedido p/ IA” pergunta de qual vídeo é e já sugere o próximo, manda junto o fim do que está escrito para a IA continuar dali, e a resposta entra no fim da receita. Os minutos dos outros vídeos ficam como [v2 03:25]; no editor e no modo seguir, “▶ Vídeos” tem um botão por vídeo e tocar num minuto troca para o vídeo certo.': 'Tutoriales en varios vídeos: en la idea y en la receta, “Más vídeos” guarda los enlaces de las partes 2, 3…; el “🤖 Pedido p/ IA” pregunta de qué vídeo es y sugiere el siguiente, envía el final de lo ya escrito para que la IA siga desde ahí, y la respuesta va al final de la receta. Los minutos de los otros vídeos quedan como [v2 03:25]; en el editor y en el modo seguir, “▶ Vídeos” tiene un botón por vídeo y tocar un minuto cambia al vídeo correcto.',
 };
 
 const padroes = [

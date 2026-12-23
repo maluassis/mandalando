@@ -803,6 +803,14 @@ const textos = {
   'Faixas de carreiras: além de “C6-8:”, o app agora entende “C6,8:”, “C6-C8:”, “C6 a 8:”, “C6 até 8:”, “C6 ao C10:” e “C6—8:”. O modo seguir percorre cada carreira da faixa, e a próxima linha numerada continua do fim dela.': '圈数范围：除了“C6-8:”，现在也认得“C6,8:”“C6-C8:”“R6 to 8:”和“C6—8:”（以及葡语的“a”“até”“ao”）。跟随模式会逐圈走完范围，下一行编号从范围末尾接着算。',
   'Faixas de carreiras (C6-10) no modo seguir ganham uma bolinha por carreira: elas vão sendo marcadas com o contador, e tocar numa bolinha marca até ela (ou desmarca, se já estiver marcada).': '跟随模式中的圈数范围（C6-10）每圈一个圆点：随计数器打勾，点一个圆点会标到它为止（已标的则取消）。',
   'Tema Vitral: as bolinhas e o contador “4/6” no cabeçalho laranja das partes agora são brancos, com mais contraste, e as bolinhas ficam centralizadas.': 'Vitral 主题：部分标题橙色背景上的圆点和“4/6”计数改成白色，对比更清楚，圆点居中。',
+  'Vídeo': '视频',
+  'Vídeos': '视频',
+  'Mais vídeos (partes 2, 3…)': '更多视频（第 2、3… 部分）',
+  'Um link por linha, na ordem': '每行一个链接，按顺序',
+  'Para tutoriais em vários vídeos.': '用于分成多个视频的教程。',
+  'De qual vídeo é este pedido?': '这个请求针对哪个视频？',
+  'Um vídeo por vez: a resposta entra no fim da receita, depois do que já está escrito.': '一次一个视频：回复会加到食谱末尾，接在已写内容之后。',
+  'Tutoriais em vários vídeos: na ideia e na receita, “Mais vídeos” guarda os links das partes 2, 3…; o “🤖 Pedido p/ IA” pergunta de qual vídeo é e já sugere o próximo, manda junto o fim do que está escrito para a IA continuar dali, e a resposta entra no fim da receita. Os minutos dos outros vídeos ficam como [v2 03:25]; no editor e no modo seguir, “▶ Vídeos” tem um botão por vídeo e tocar num minuto troca para o vídeo certo.': '多视频教程：在灵感和食谱里，“更多视频”保存第 2、3… 部分的链接；“🤖 AI 请求”会问是哪个视频并建议下一个，附上已写内容的结尾让 AI 接着写，回复加到食谱末尾。其他视频的时间写成 [v2 03:25]；在编辑器和跟随模式中，“▶ 视频”每个视频一个按钮，点时间会切换到对应视频。',
 };
 
 const padroes = [

@@ -812,6 +812,14 @@ const textos = {
   'Faixas de carreiras: além de “C6-8:”, o app agora entende “C6,8:”, “C6-C8:”, “C6 a 8:”, “C6 até 8:”, “C6 ao C10:” e “C6—8:”. O modo seguir percorre cada carreira da faixa, e a próxima linha numerada continua do fim dela.': 'Диапазоны рядов: кроме «R6-8:», приложение теперь понимает «R6,8:», «R6-R8:», «R6 to 8:» и «R6—8:» (и португальские «a», «até», «ao»). Режим «следовать» проходит каждый ряд диапазона, а следующая пронумерованная строка продолжает с его конца.',
   'Faixas de carreiras (C6-10) no modo seguir ganham uma bolinha por carreira: elas vão sendo marcadas com o contador, e tocar numa bolinha marca até ela (ou desmarca, se já estiver marcada).': 'Диапазоны рядов (R6-10) в режиме «следовать» получили по кружку на ряд: они отмечаются вместе со счётчиком, а нажатие на кружок отмечает до него (или снимает отметку, если уже отмечен).',
   'Tema Vitral: as bolinhas e o contador “4/6” no cabeçalho laranja das partes agora são brancos, com mais contraste, e as bolinhas ficam centralizadas.': 'Тема «Витраж»: кружки и счётчик «4/6» на оранжевом заголовке части теперь белые, контрастнее, и кружки по центру.',
+  'Vídeo': 'Видео',
+  'Vídeos': 'Видео',
+  'Mais vídeos (partes 2, 3…)': 'Ещё видео (части 2, 3…)',
+  'Um link por linha, na ordem': 'По одной ссылке в строке, по порядку',
+  'Para tutoriais em vários vídeos.': 'Для уроков из нескольких видео.',
+  'De qual vídeo é este pedido?': 'Для какого видео этот запрос?',
+  'Um vídeo por vez: a resposta entra no fim da receita, depois do que já está escrito.': 'По одному видео: ответ добавляется в конец рецепта, после уже написанного.',
+  'Tutoriais em vários vídeos: na ideia e na receita, “Mais vídeos” guarda os links das partes 2, 3…; o “🤖 Pedido p/ IA” pergunta de qual vídeo é e já sugere o próximo, manda junto o fim do que está escrito para a IA continuar dali, e a resposta entra no fim da receita. Os minutos dos outros vídeos ficam como [v2 03:25]; no editor e no modo seguir, “▶ Vídeos” tem um botão por vídeo e tocar num minuto troca para o vídeo certo.': 'Уроки из нескольких видео: в идее и рецепте поле «Ещё видео» хранит ссылки на части 2, 3…; «🤖 Запрос к ИИ» спрашивает, для какого видео, и предлагает следующее, прикладывает конец уже написанного, чтобы ИИ продолжил, а ответ добавляется в конец рецепта. Время из других видео пишется как [v2 03:25]; в редакторе и режиме «следовать» у «▶ Видео» есть кнопка на каждое видео, а нажатие на время переключает на нужное.',
 };
 
 const padroes = [

@@ -206,8 +206,9 @@ export function inspToMd(i, vpath, keep = {}) {
   const img = vpath ? `[[${vpath}]]` : (i.imageUrl || '');
   const known = [['mandalando', 'inspiração'], ['mandalando_id', i.id], ['link', i.url || ''], ['categoria', i.category || ''], ['imagem', img], ['etiquetas', i.tags || []],
     ['criada', i.createdAt ? new Date(i.createdAt).toISOString().slice(0, 10) : ''], ['editado', fmtEdited(i.updatedAt)]];
+  if (i.videos?.length) known.splice(3, 0, ['videos', i.videos]);
   if (i.deleted) known.push(['status', 'arquivado']);
-  const front = writeFront(known, (keep.entries || []).filter(e => e.key !== 'status' || i.deleted), known.map(k => k[0]).concat('status'));
+  const front = writeFront(known, (keep.entries || []).filter(e => e.key !== 'status' || i.deleted), known.map(k => k[0]).concat('status', 'videos'));
   const pic = vpath ? `![[${vpath}|400]]` : i.imageUrl ? `![](${i.imageUrl})` : '';
   return [front, pic, i.note || ''].filter(Boolean).join('\n\n').replace(/\s*$/, '\n');
 }
@@ -221,7 +222,7 @@ export function inspFromMd(text, name) {
   return {
     id: str(f('mandalando_id')).trim() || null,
     archived: statusFromMd(f('status')) === 'arquivado',
-    insp: { title: name, url: str(f('link')).trim(), category: str(f('categoria')).trim(), tags: list(f('etiquetas')), note: lines.join('\n').trim(), imageUrl: vpath ? '' : (/^https?:\/\//.test(imgRaw) ? imgRaw : '') },
+    insp: { title: name, url: str(f('link')).trim(), videos: list(f('videos')), category: str(f('categoria')).trim(), tags: list(f('etiquetas')), note: lines.join('\n').trim(), imageUrl: vpath ? '' : (/^https?:\/\//.test(imgRaw) ? imgRaw : '') },
     vpath, keep: { entries }, ...parseEdited(f('editado')),
   };
 }
@@ -283,7 +284,7 @@ function marksFromLines(lines) {
 export function recipeToMd(r, pdfPaths, thumbPath, keep = {}) {
   const pdfs = (Array.isArray(pdfPaths) ? pdfPaths : [pdfPaths]).filter(Boolean);
   const known = [['mandalando', 'receita'], ['mandalando_id', r.id], ['categoria', r.category || ''], ['etiquetas', r.tags || []],
-    ['autoria', r.author || ''], ['origem', r.source || ''], ['link', r.link || ''], ['paginas', r.pages || ''],
+    ['autoria', r.author || ''], ['origem', r.source || ''], ['link', r.link || ''], ...(r.videos?.length ? [['videos', r.videos]] : []), ['paginas', r.pages || ''],
     ['pdf', pdfs.length > 1 ? pdfs.map(x => `[[${x}]]`) : pdfs.length ? `[[${pdfs[0]}]]` : ''], ['capa', thumbPath ? `[[${thumbPath}]]` : ''],
     ['criada', r.createdAt ? new Date(r.createdAt).toISOString().slice(0, 10) : ''], ['editado', fmtEdited(r.updatedAt)]];
   if (r.deleted) known.push(['status', 'arquivado']);
@@ -292,7 +293,7 @@ export function recipeToMd(r, pdfPaths, thumbPath, keep = {}) {
   if (r.mine) known.push(['autoral', true]);
   if (r.wstatus) known.push(['situacao', r.wstatus]);
   const W_KEYS = ['tipo', 'autoral', 'situacao'];
-  const front = writeFront(known, (keep.entries || []).filter(e => (e.key !== 'status' || r.deleted) && (!W_KEYS.includes(e.key) || known.some(k => k[0] === e.key))), known.map(k => k[0]).concat('status', ...W_KEYS));
+  const front = writeFront(known, (keep.entries || []).filter(e => (e.key !== 'status' || r.deleted) && (!W_KEYS.includes(e.key) || known.some(k => k[0] === e.key))), known.map(k => k[0]).concat('status', 'videos', ...W_KEYS));
   const mk = [marksToMd(r), ...(keep.mkExtra?.length ? [keep.mkExtra.join('\n')] : [])].filter(Boolean);
   if (mk.length && !mk[0].startsWith(MK_HEAD)) mk.unshift(MK_HEAD);
   const txt = (r.text || '').trim() ? `${TX_HEAD}\n${r.text.replace(/\s+$/, '')}` : '';
@@ -333,7 +334,7 @@ export function recipeFromMd(text, name) {
   return {
     id: str(f('mandalando_id')).trim() || null,
     archived: statusFromMd(f('status')) === 'arquivado',
-    recipe: { title: name, ...writtenFrom(f, txLines), category: str(f('categoria')).trim(), tags: list(f('etiquetas')), author: str(f('autoria')), source: str(f('origem')), link: str(f('link')).trim(), note: rest.join('\n').trim(), ...(+str(f('paginas')) > 0 ? { pages: +str(f('paginas')) } : {}) },
+    recipe: { title: name, ...writtenFrom(f, txLines), category: str(f('categoria')).trim(), tags: list(f('etiquetas')), author: str(f('autoria')), source: str(f('origem')), link: str(f('link')).trim(), videos: list(f('videos')), note: rest.join('\n').trim(), ...(+str(f('paginas')) > 0 ? { pages: +str(f('paginas')) } : {}) },
     pdf: pdfs[0] || '', pdfs, thumb: link(f('capa')), keep: { entries, mkExtra: mk.extra }, marksByPart: mk.byPart, ...parseEdited(f('editado')),
   };
 }

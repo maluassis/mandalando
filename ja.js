@@ -803,6 +803,14 @@ const textos = {
   'Faixas de carreiras: além de “C6-8:”, o app agora entende “C6,8:”, “C6-C8:”, “C6 a 8:”, “C6 até 8:”, “C6 ao C10:” e “C6—8:”. O modo seguir percorre cada carreira da faixa, e a próxima linha numerada continua do fim dela.': '段の範囲：「C6-8:」に加えて「C6,8:」「C6-C8:」「R6 to 8:」「C6—8:」（ポルトガル語の「a」「até」「ao」も）を認識します。追従モードは範囲の各段を順に進み、次の番号は範囲の終わりから続きます。',
   'Faixas de carreiras (C6-10) no modo seguir ganham uma bolinha por carreira: elas vão sendo marcadas com o contador, e tocar numa bolinha marca até ela (ou desmarca, se já estiver marcada).': '追従モードの段の範囲（C6-10）に、1 段ごとの丸がつきました。カウンターに合わせてチェックされ、丸をタップするとそこまでチェック（済みなら外す）します。',
   'Tema Vitral: as bolinhas e o contador “4/6” no cabeçalho laranja das partes agora são brancos, com mais contraste, e as bolinhas ficam centralizadas.': 'Vitral テーマ：パーツのオレンジ色の見出しにある丸と「4/6」カウンターを白にしてコントラストを上げ、丸を中央に揃えました。',
+  'Vídeo': '動画',
+  'Vídeos': '動画',
+  'Mais vídeos (partes 2, 3…)': 'ほかの動画（パート 2、3…）',
+  'Um link por linha, na ordem': '1 行に 1 つのリンク、順番どおりに',
+  'Para tutoriais em vários vídeos.': '複数の動画に分かれたチュートリアル用。',
+  'De qual vídeo é este pedido?': 'どの動画のリクエストですか？',
+  'Um vídeo por vez: a resposta entra no fim da receita, depois do que já está escrito.': '動画は 1 本ずつ：回答はレシピの最後、すでに書いた内容のあとに入ります。',
+  'Tutoriais em vários vídeos: na ideia e na receita, “Mais vídeos” guarda os links das partes 2, 3…; o “🤖 Pedido p/ IA” pergunta de qual vídeo é e já sugere o próximo, manda junto o fim do que está escrito para a IA continuar dali, e a resposta entra no fim da receita. Os minutos dos outros vídeos ficam como [v2 03:25]; no editor e no modo seguir, “▶ Vídeos” tem um botão por vídeo e tocar num minuto troca para o vídeo certo.': '複数の動画のチュートリアル：アイデアとレシピの「ほかの動画」にパート 2、3… のリンクを保存。「🤖 AI へのリクエスト」はどの動画かを聞いて次の動画を提案し、書いた内容の終わりを添えて続きから書いてもらい、回答はレシピの最後に入ります。ほかの動画の時間は [v2 03:25] の形に。エディターと追従モードでは「▶ 動画」に動画ごとのボタンがあり、時間をタップすると正しい動画に切り替わります。',
 };
 
 const padroes = [

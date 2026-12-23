@@ -14,6 +14,8 @@ const LABEL = WR.LABEL; // m[2] palavra, m[3] número, m[4] fim da faixa (Rnd 7-
 // id do vídeo: youtu.be/ID, watch?v=ID, /shorts/ID, /embed/ID, /live/ID
 const ytId = u => { try { const x = new URL(u); if (!/(^|\.)(youtube\.com|youtu\.be)$/i.test(x.hostname)) return ''; const id = /youtu\.be$/i.test(x.hostname) ? x.pathname.slice(1) : x.searchParams.get('v') || x.pathname.match(/^\/(?:shorts|embed|live)\/([\w-]+)/)?.[1] || ''; return /^[\w-]{6,20}$/.test(id) ? id : ''; } catch { return ''; } };
 const fmtT = n => { n = Math.max(0, Math.floor(n)); const h = Math.floor(n / 3600), m = Math.floor(n % 3600 / 60), ss = String(n % 60).padStart(2, '0'); return h ? `${h}:${String(m).padStart(2, '0')}:${ss}` : `${String(m).padStart(2, '0')}:${ss}`; };
+// vídeos da receita: o link principal é o 1º; os outros (tutorial em partes) vêm em r.videos
+const vidsOf = r => [r?.link || '', ...(r?.videos || [])].map(u => /^https?:\/\//i.test(u || '') ? u : '');
 const isYT = u => /(^|\.)(youtube\.com|youtu\.be)$/i.test((() => { try { return new URL(u).hostname; } catch { return ''; } })());
 
 export function createWriter(api) {
@@ -39,8 +41,8 @@ export function createWriter(api) {
   const photoUrl = ph => { let u = purl.get(ph.id); if (!u || u.b !== ph.blob) { u = { b: ph.blob, u: URL.createObjectURL(ph.blob) }; purl.set(ph.id, u); } return u.u; };
   const photoMap = (r, urlOf = photoUrl) => { const m = {}; for (const ph of r.photos || []) if (ph.blob) (m[ph.key] ??= []).push(urlOf(ph)); return m; };
   function textHtml(r, cur = null, extra = {}) {
-    const link = safeUrl(r.link) || '';
-    return WR.render(r, { esc, ...look(), cur, nota: notation(), photos: photoMap(r), timeHref: t => timeHref(link, t), ...extra });
+    const vs = vidsOf(r);
+    return WR.render(r, { esc, ...look(), cur, nota: notation(), photos: photoMap(r), timeHref: (t, v = 1) => timeHref(vs[v - 1] || '', t), ...extra });
   }
 
   /* ---------- nova receita escrita ---------- */
@@ -120,13 +122,17 @@ export function createWriter(api) {
     us: 'Use US crochet terms (ch, sl st, sc, hdc, dc, tr, inc, dec, MR) and number the rounds as R1:, R2:, R3:…',
     uk: 'Use UK crochet terms (ch, ss, dc, htr, tr, dtr, inc, dec, MR) and number the rounds as R1:, R2:, R3:…',
   };
-  function aiPrompt(r, trans, nota) {
+  function aiPrompt(r, trans, nota, v = 0) {
+    const vs = vidsOf(r), many = vs.filter(Boolean).length > 1, link = vs[v] || '';
+    const sofar = v > 0 ? (r.text || '').split('\n').filter(x => x.trim()).slice(-12).join('\n') : '';
     const L = [
       'Transforme a transcrição abaixo, de um vídeo de crochê, numa receita escrita, carreira por carreira.',
       '',
       `Receita: ${r.title || ''}`,
       r.author ? `Criadora do vídeo: ${r.author}` : '',
-      r.link ? `Vídeo: ${r.link}` : '',
+      link ? `Vídeo: ${link}` : '',
+      ...(many ? ['', `Este tutorial tem ${vs.filter(Boolean).length} vídeos; este pedido é só do vídeo ${v + 1}.`] : []),
+      ...(sofar ? ['A receita escrita até agora, dos vídeos anteriores, termina assim:', sofar, 'Continue a partir daí: não repita o que já está escrito; siga a numeração das carreiras, ou comece uma parte nova (### Nome da parte) se este vídeo começar outra peça.'] : []),
       '',
       'Regras de formato (o texto vai ser colado num app que lê esse formato):',
       `- ${NOTE_AI[nota] || NOTE_AI.pt}`,
@@ -137,7 +143,7 @@ export function createWriter(api) {
       '- Troca de cor numa linha própria antes da carreira, começando com 🎨, ex.: 🎨 Rosa.',
       '- Peças com partes separadas: título da parte numa linha "### Nome da parte".',
       `- Comece com uma seção "${nota === 'pt' ? 'Materiais' : 'Materials'}" (linhas com "- ": linha, agulha em mm, outros) se o vídeo falar disso.`,
-      '- Quando a transcrição tiver o minuto, coloque no fim da carreira entre colchetes, ex.: C4: … (24) [03:25]',
+      v > 0 ? `- Quando a transcrição tiver o minuto, coloque no fim da carreira entre colchetes, com "v${v + 1}" antes (é o vídeo ${v + 1}), ex.: C4: … (24) [v${v + 1} 03:25]` : '- Quando a transcrição tiver o minuto, coloque no fim da carreira entre colchetes, ex.: C4: … (24) [03:25]',
       '- Não invente pontos ou contagens. Onde a transcrição não deixar claro (a pessoa só mostra, "faz assim"), escreva a carreira como der e marque com (?) para eu conferir no vídeo.',
       '- Responda só com a receita, sem comentários antes ou depois.',
       '',
@@ -147,12 +153,17 @@ export function createWriter(api) {
   }
   function aiAsk(id) {
     const r = recipe(id); if (!r) return;
+    const vs = vidsOf(r), nv = vs.filter(Boolean).length;
+    // tutorial em vários vídeos: um pedido por vídeo; sugere o próximo que ainda não entrou na receita
+    const usedV = Math.max(0, ...[...(r.text || '').matchAll(/\[\s*v(\d{1,2})\s/gi)].map(m => +m[1] - 1));
+    const defV = !(r.text || '').trim() ? 0 : Math.min(vs.length - 1, Math.max(1, usedV + 1));
     openDlg(`<form class="dform" id="waif"><h2>🤖 Pedido para uma IA</h2>
+      ${nv > 1 ? `<label class="f">De qual vídeo é este pedido?<select id="waiv">${vs.map((u, k) => u ? `<option value="${k}" ${k === defV ? 'selected' : ''}>${tr('Vídeo')} ${k + 1}</option>` : '').join('')}</select><span class="hint">Um vídeo por vez: a resposta entra no fim da receita, depois do que já está escrito.</span></label>` : ''}
       <p class="hint">1. No YouTube, abra a descrição do vídeo e toque em <b>Mostrar transcrição</b>. Copie o texto e cole aqui.</p>
       <textarea id="waitr" rows="6" placeholder="Cole aqui a transcrição (pode ser com os minutos)"></textarea>
       <p class="hint">2. Copie o pedido pronto (ou envie direto para o app do Claude ou de outra IA) e mande para ela.</p>
       <div class="actions"><button type="button" class="btn primary" id="waicp">📋 Copiar pedido</button>${navigator.share ? '<button type="button" class="btn" id="waish">Enviar…</button>' : ''}</div>
-      ${r.link ? `<p class="hint">Sem transcrição? Algumas IAs, como o Gemini, assistem ao vídeo pelo link:</p>
+      ${vs.some(Boolean) ? `<p class="hint">Sem transcrição? Algumas IAs, como o Gemini, assistem ao vídeo pelo link:</p>
       <div class="actions"><button type="button" class="btn" id="wailk">🔗 Copiar pedido só com o link</button>${navigator.share ? '<button type="button" class="btn" id="wailks">Enviar…</button>' : ''}</div>` : ''}
       <p class="hint">3. Copie a resposta da IA e cole aqui; ela entra no fim do texto da receita.</p>
       <textarea id="waians" rows="5" placeholder="Cole aqui a resposta da IA"></textarea>
@@ -165,14 +176,15 @@ export function createWriter(api) {
         else { const cur = recipe(id); save('recipes', { ...cur, text: [cur.text || '', ans].filter(x => x.trim()).join('\n\n') }); }
         toast('Receita colada. Confira com o vídeo!');
       });
-    const text = () => aiPrompt(recipe(id), $('#waitr').value.trim(), $('#wnot')?.value || notation());
+    const pv = () => +($('#waiv')?.value || 0);
+    const text = () => aiPrompt(recipe(id), $('#waitr').value.trim(), $('#wnot')?.value || notation(), pv());
     $('#waicp').addEventListener('click', async () => {
       if (!$('#waitr').value.trim()) toast('Sem transcrição: o pedido vai com um espaço para você colar');
       try { await navigator.clipboard.writeText(text()); toast('Pedido copiado. Cole na conversa com a IA'); }
       catch { const t = $('#waitr'); t.value = text(); t.select(); toast('Selecionei o pedido: copie pelo menu'); }
     });
     $('#waish')?.addEventListener('click', () => navigator.share({ text: text() }).catch(() => {}));
-    const ltext = () => aiPrompt(recipe(id), null, $('#wnot')?.value || notation());
+    const ltext = () => aiPrompt(recipe(id), null, $('#wnot')?.value || notation(), pv());
     $('#wailk')?.addEventListener('click', async () => { try { await navigator.clipboard.writeText(ltext()); toast('Pedido copiado. Cole no Gemini (ou outra IA que abra vídeos)'); } catch { const t = $('#waitr'); t.value = ltext(); t.select(); toast('Selecionei o pedido: copie pelo menu'); } });
     $('#wailks')?.addEventListener('click', () => navigator.share({ text: ltext() }).catch(() => {}));
   }
@@ -282,7 +294,7 @@ export function createWriter(api) {
     const credit = r.mine ? ['Criação sua', situName(r.wstatus)].filter(Boolean).join(' · ') : [r.author && `por ${r.author}`, r.source].filter(Boolean).join(' · ');
     return `<section class="band wedit">
       <div class="whead"><div><b translate="no">${esc(r.title || 'Sem título')}</b>${credit ? `<small>${esc(credit)}</small>` : ''}</div>
-        ${ytId(r.link) ? `<button type="button" class="chip small" data-act="wvideo" aria-pressed="false">▶ Vídeo</button>` : ''}
+        ${vidsOf(r).some(ytId) ? `<button type="button" class="chip small" data-act="wvideo" aria-pressed="false">▶ ${vidsOf(r).filter(ytId).length > 1 ? 'Vídeos' : 'Vídeo'}</button>` : ''}
         ${r.mine ? '' : `<button type="button" class="chip small" data-act="waiask" data-id="${id}">🤖 Pedido p/ IA</button>`}
         <button type="button" class="chip small icon" data-act="waitr" data-id="${id}" aria-label="Traduzir com IA" title="Traduzir com IA">🌐</button>
         <select id="wnot" aria-label="Notação dos pontos">${Object.entries(NOTATIONS).map(([k, v]) => `<option value="${k}" ${k === notation() ? 'selected' : ''}>${v.name}</option>`).join('')}</select></div>
@@ -427,7 +439,7 @@ export function createWriter(api) {
       const atStart = !v.slice(0, a) || v[a - 1] === '\n';
       if (act === 'rnd') insert(ta, (atStart ? '' : '\n') + nextLabel(ta));
       else if (act === 'part') { const t = (atStart ? '' : '\n') + (v && !/\n\n$/.test(v.slice(0, a)) && v.slice(0, a).trim() ? '\n' : '') + '### '; const nm = tr('Nome da parte'); insert(ta, t + nm + '\n', t.length, t.length + nm.length); }
-      else if (act === 'time' && YT.player?.getCurrentTime) { insert(ta, `[${fmtT(YT.player.getCurrentTime())}] `); toast('Minuto anotado'); }
+      else if (act === 'time' && YT.player?.getCurrentTime) { insert(ta, `[${YT.vi ? `v${YT.vi + 1} ` : ''}${fmtT(YT.player.getCurrentTime())}] `); toast('Minuto anotado'); }
       else if (act === 'time') { insert(ta, '[00:00] ', 1, 6); tmode = { at: ta.selectionStart }; }
       else if (act === 'mystitch') return myStitches();
       else if (act === 'count') return countLine(ta);
@@ -673,13 +685,13 @@ export function createWriter(api) {
     // foto de capa vai no topo, logo abaixo do nome, e sai da galeria/carreiras
     const cov = o.ph && r.coverPhoto ? (r.photos || []).find(ph => ph.id === r.coverPhoto && urls[ph.id]) : null;
     const rest = cov ? { ...r, photos: r.photos.filter(ph => ph !== cov) } : r;
-    const body = WR.render(r, { esc, ...L, nota: notation(), glossary: o.gl, colors: o.ct, photos: o.ph ? photoMap(rest, ph => urls[ph.id]) : {}, timeHref: t => timeHref(safeUrl(r.link) || '', t) });
+    const body = WR.render(r, { esc, ...L, nota: notation(), glossary: o.gl, colors: o.ct, photos: o.ph ? photoMap(rest, ph => urls[ph.id]) : {}, timeHref: (t, v = 1) => timeHref(vidsOf(r)[v - 1] || '', t) });
     const font = await WR.fontCss(L.font) + await WR.fontCss('titulo');
     const tags = WR.specs(r.text);
     const link = safeUrl(r.link);
     const B = o.br ? brand() : null;
     const who = (brand().sign || r.author || S.meta.user?.name || '').trim();
-    const credit = r.mine ? (who ? `${T('Criação de')} ${esc(who)}` : '') : [r.author && `${T('Receita de')} ${esc(r.author)}`, r.source && esc(r.source), link && `<a href="${esc(link)}">${esc(link)}</a>`].filter(Boolean).join(' · ');
+    const credit = r.mine ? (who ? `${T('Criação de')} ${esc(who)}` : '') : [r.author && `${T('Receita de')} ${esc(r.author)}`, r.source && esc(r.source), link && `<a href="${esc(link)}">${esc(link)}</a>`, ...vidsOf(r).slice(1).filter(Boolean).map(u => `<a href="${esc(u)}">${esc(u)}</a>`)].filter(Boolean).join(' · ');
     let tests = '';
     if (o.ts && r.tests?.length) {
       const rows = [];
@@ -875,8 +887,12 @@ ${o.forPdf ? '' : `<button class="pdf" onclick="print()">${esc(T('Salvar como PD
   }
   async function toggleVideo(el) {
     if (YT.player || !$('#ytbox')?.hidden) return closeVideo();
-    const r = recipe(lastId), id = ytId(r?.link || ''); if (!id) return;
-    const box = $('#ytbox'); box.hidden = false; box.innerHTML = '<div class="ytin"><div id="ytp"></div></div>';
+    const r = recipe(lastId), vs = vidsOf(r);
+    if (!ytId(vs[YT.vi || 0] || '') || YT.rid !== lastId) YT.vi = Math.max(0, vs.findIndex(ytId));
+    YT.rid = lastId;
+    const id = ytId(vs[YT.vi] || ''); if (!id) return;
+    const box = $('#ytbox'); box.hidden = false;
+    box.innerHTML = (vs.filter(ytId).length > 1 ? `<div class="ytsel">${vs.map((u, k) => ytId(u) ? `<button type="button" class="chip small" data-act="wvsel" data-v="${k}" aria-pressed="${k === YT.vi}">${tr('Vídeo')} ${k + 1}</button>` : '').join('')}</div>` : '') + '<div class="ytin"><div id="ytp"></div></div>';
     el.setAttribute('aria-pressed', 'true');
     try {
       const Y = await ytApi();
@@ -885,11 +901,21 @@ ${o.forPdf ? '' : `<button class="pdf" onclick="print()">${esc(T('Salvar como PD
       const tb = $('#wtimeb'); if (tb) tb.textContent = '⏱ Anotar aqui';
     } catch { closeVideo(); toast('Não consegui abrir o vídeo aqui. Sem internet? Use o link da receita.'); }
   }
-  // no modo seguir (e no editor), tocar num minuto leva o vídeo aberto até ele
+  // troca o vídeo aberto (tutorial em vários vídeos)
+  function pickVideo(k, at = 0) {
+    const id = ytId(vidsOf(recipe(lastId))[k] || ''); if (!id) return false;
+    YT.vi = k;
+    for (const b of $$('[data-act=wvsel]')) b.setAttribute('aria-pressed', +b.dataset.v === k);
+    if (YT.player?.loadVideoById) YT.player.loadVideoById({ videoId: id, startSeconds: at });
+    return true;
+  }
+  // no modo seguir (e no editor), tocar num minuto leva o vídeo aberto até ele (e troca de vídeo se for de outra parte)
   document.addEventListener('click', e => {
     const a = e.target.closest('a.wtime[data-t]'); if (!a || !YT.player?.seekTo) return;
     e.preventDefault(); e.stopPropagation();
-    YT.player.seekTo(+a.dataset.t, true); YT.player.playVideo?.();
+    const k = (+a.dataset.v || 1) - 1;
+    if (k !== (YT.vi || 0)) pickVideo(k, +a.dataset.t);
+    else { YT.player.seekTo(+a.dataset.t, true); YT.player.playVideo?.(); }
     $('#ytbox')?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
   }, true);
 
@@ -913,7 +939,7 @@ ${o.forPdf ? '' : `<button class="pdf" onclick="print()">${esc(T('Salvar como PD
     const who = p ? others.length > 1 ? `<select class="rcsel" id="wfproj" data-rid="${rid}" aria-label="Projeto">${others.map(x => `<option value="${x.id}" ${x.id === p.id ? 'selected' : ''}>${esc(x.name)}</option>`).join('')}</select>` : `<small translate="no">${esc(p.name)}</small>` : '<small>Sem projeto</small>';
     return `<section class="band wfollow" style="--wfs:${prefs().wfs || 1}">
       <div class="whead wftop"><a class="chip small" href="#p-${p.id}" aria-label="Voltar para o projeto">‹</a><div><b translate="no">${esc(r.title || 'Sem título')}</b><small>${esc(r.mine ? 'Criação sua' : r.author ? `por ${r.author}` : '')}</small></div>
-        ${ytId(r.link) ? `<button type="button" class="chip small" data-act="wvideo" aria-pressed="false">▶ Vídeo</button>` : ''}
+        ${vidsOf(r).some(ytId) ? `<button type="button" class="chip small" data-act="wvideo" aria-pressed="false">▶ ${vidsOf(r).filter(ytId).length > 1 ? 'Vídeos' : 'Vídeo'}</button>` : ''}
         <a class="chip small icon" href="#escrever-${rid}" aria-label="Editar o texto" title="Editar o texto">✎</a>
         <button type="button" class="chip small icon" data-act="wlook" aria-label="Aparência" title="Aparência">Aa</button>
         <button type="button" class="chip small icon" data-act="wruler" aria-pressed="${!!prefs().wfRuler}" aria-label="Régua de leitura" title="Régua de leitura">📏</button>
@@ -1046,7 +1072,7 @@ ${o.forPdf ? '' : `<button class="pdf" onclick="print()">${esc(T('Salvar como PD
 
   return {
     pdfReady,
-    followView, followMount, leave, testsCard, photosCard, rowsOf, ytId,
+    followView, followMount, leave, testsCard, photosCard, rowsOf, ytId, vidsOf,
     create, view, mount, flush, textHtml, formFields, readForm, situName,
     hasText: r => !!(r?.text || '').trim(),
     acts: {
@@ -1057,6 +1083,7 @@ ${o.forPdf ? '' : `<button class="pdf" onclick="print()">${esc(T('Salvar como PD
       wexport: el => exportDlg(el.dataset.id),
       wphdel: async el => { if (!await ask('Tirar esta foto da receita?', 'Tirar')) return; const r = recipe(el.dataset.id); const unc = r.coverPhoto === el.dataset.p ? { thumb: r.pdfThumb || null, coverCustom: false, coverPhoto: null, pdfThumb: null } : {}; await save('recipes', { ...r, ...unc, photos: (r.photos || []).filter(p => p.id !== el.dataset.p) }); render(); },
       wvideo: el => toggleVideo(el),
+      wvsel: el => pickVideo(+el.dataset.v),
       waiask: el => aiAsk(el.dataset.id),
       waitr: el => aiTranslate(el.dataset.id),
       wstep: el => { if (prefs().vibrate) navigator.vibrate?.(12); navigator.vibrate?.(+el.dataset.d > 0 ? 18 : [8, 40, 8]); setPos(curPos() + +el.dataset.d); },

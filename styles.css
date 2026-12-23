@@ -934,3 +934,5 @@ input[type=radio],input[type=checkbox]{width:20px;height:20px;min-height:0;margi
 .wfruler::before{content:'';position:absolute;left:0;right:0;top:-14px;bottom:-14px}
 .wfruler::after{content:'⇕';position:absolute;right:6px;top:50%;transform:translateY(-50%);font-size:14px;color:var(--rule,var(--acc));opacity:.8}
 .wfruler.drag{cursor:grabbing}
+.ytsel{display:flex;gap:6px;overflow-x:auto;padding:0 0 6px;scrollbar-width:none}
+.ytsel .chip{flex:none}
