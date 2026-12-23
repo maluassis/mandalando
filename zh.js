@@ -727,6 +727,21 @@ const textos = {
   'Receita criada': '图解已创建',
   'Inspirações: “📝 Escrever receita do vídeo” cria uma receita escrita com o nome, o link, a foto e as etiquetas da ideia e abre o editor com o vídeo em cima, para anotar enquanto assiste.': '灵感：“📝 根据视频写图解”会用灵感的名称、链接、照片和标签创建文字图解，并打开编辑器，视频在上方，可边看边记。',
   'Gráfico de símbolos: agora cada ponto sai do lugar onde é feito na carreira anterior (2 pontos no mesmo ponto viram um leque, “pular” deixa o espaço vazio, pontos “no espaço de corr” saem do meio das correntes), e cada anel mostra o número e a contagem de pontos.': '符号图：现在每一针都从上一圈中钩入的位置长出（同一针里钩 2 针会呈扇形，“跳过”会留空，“在锁针空隙里”的针从锁针中间长出），每一圈都显示圈数和针数。',
+  '🤖 Pedido p/ IA': '🤖 AI 请求',
+  '🤖 Pedido para uma IA': '🤖 给 AI 的请求',
+  '1. No YouTube, abra a descrição do vídeo e toque em <b>Mostrar transcrição</b>. Copie o texto e cole aqui.': '1. 在 YouTube 打开视频简介，点<b>显示文字稿</b>。复制文字并粘贴到这里。',
+  'Cole aqui a transcrição (pode ser com os minutos)': '在此粘贴文字稿（可以带时间）',
+  '2. Copie o pedido pronto (ou envie direto para o app do Claude ou de outra IA) e mande para ela.': '2. 复制准备好的请求（或直接发送到 Claude 或其他 AI 应用）。',
+  '📋 Copiar pedido': '📋 复制请求',
+  '3. Copie a resposta da IA e cole aqui; ela entra no fim do texto da receita.': '3. 复制 AI 的回答粘贴到这里，会加到图解文字末尾。',
+  'Cole aqui a resposta da IA': '在此粘贴 AI 的回答',
+  'Colocar na receita': '加入图解',
+  'Cole a resposta da IA primeiro': '请先粘贴 AI 的回答',
+  'Receita colada. Confira com o vídeo!': '图解已粘贴。请对照视频检查！',
+  'Sem transcrição: o pedido vai com um espaço para você colar': '没有文字稿：请求里留了位置给你粘贴',
+  'Pedido copiado. Cole na conversa com a IA': '请求已复制。粘贴到与 AI 的对话中',
+  'Selecionei o pedido: copie pelo menu': '已选中请求：请从菜单复制',
+  'Receitas escritas de vídeo: “🤖 Pedido p/ IA” no editor monta um pedido com a transcrição do vídeo para colar no Claude (ou outra IA), que devolve a receita no formato do app; depois é só colar a resposta de volta.': '视频图解：编辑器里的“🤖 AI 请求”会用视频文字稿生成请求，粘贴到 Claude（或其他 AI），它会按本应用的格式返回图解；再把回答粘贴回来即可。',
 };
 
 const padroes = [

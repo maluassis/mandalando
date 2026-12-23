@@ -728,6 +728,21 @@ const textos = {
   'Receita criada': 'Receta creada',
   'Inspirações: “📝 Escrever receita do vídeo” cria uma receita escrita com o nome, o link, a foto e as etiquetas da ideia e abre o editor com o vídeo em cima, para anotar enquanto assiste.': 'Inspiraciones: “📝 Escribir receta del video” crea una receta escrita con el nombre, enlace, foto y etiquetas de la idea y abre el editor con el video arriba, para anotar mientras miras.',
   'Gráfico de símbolos: agora cada ponto sai do lugar onde é feito na carreira anterior (2 pontos no mesmo ponto viram um leque, “pular” deixa o espaço vazio, pontos “no espaço de corr” saem do meio das correntes), e cada anel mostra o número e a contagem de pontos.': 'Gráfico de símbolos: ahora cada punto sale del lugar donde se teje en la vuelta anterior (2 puntos en el mismo punto forman un abanico, “saltar” deja el hueco, los puntos “en el espacio de cadenas” salen del medio de las cadenas), y cada anillo muestra su número y la cantidad de puntos.',
+  '🤖 Pedido p/ IA': '🤖 Pedido a IA',
+  '🤖 Pedido para uma IA': '🤖 Pedido para una IA',
+  '1. No YouTube, abra a descrição do vídeo e toque em <b>Mostrar transcrição</b>. Copie o texto e cole aqui.': '1. En YouTube, abre la descripción del video y toca <b>Mostrar transcripción</b>. Copia el texto y pégalo aquí.',
+  'Cole aqui a transcrição (pode ser com os minutos)': 'Pega aquí la transcripción (puede llevar los minutos)',
+  '2. Copie o pedido pronto (ou envie direto para o app do Claude ou de outra IA) e mande para ela.': '2. Copia el pedido listo (o envíalo directo a la app de Claude u otra IA) y mándaselo.',
+  '📋 Copiar pedido': '📋 Copiar pedido',
+  '3. Copie a resposta da IA e cole aqui; ela entra no fim do texto da receita.': '3. Copia la respuesta de la IA y pégala aquí; se añade al final de la receta.',
+  'Cole aqui a resposta da IA': 'Pega aquí la respuesta de la IA',
+  'Colocar na receita': 'Poner en la receta',
+  'Cole a resposta da IA primeiro': 'Pega primero la respuesta de la IA',
+  'Receita colada. Confira com o vídeo!': 'Receta pegada. ¡Revísala con el video!',
+  'Sem transcrição: o pedido vai com um espaço para você colar': 'Sin transcripción: el pedido lleva un espacio para que la pegues',
+  'Pedido copiado. Cole na conversa com a IA': 'Pedido copiado. Pégalo en la conversación con la IA',
+  'Selecionei o pedido: copie pelo menu': 'Seleccioné el pedido: cópialo desde el menú',
+  'Receitas escritas de vídeo: “🤖 Pedido p/ IA” no editor monta um pedido com a transcrição do vídeo para colar no Claude (ou outra IA), que devolve a receita no formato do app; depois é só colar a resposta de volta.': 'Recetas de video: “🤖 Pedido a IA” en el editor arma un pedido con la transcripción del video para pegar en Claude (u otra IA), que devuelve la receta en el formato de la app; luego solo pegas la respuesta.',
 };
 
 const padroes = [

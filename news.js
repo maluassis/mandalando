@@ -1,5 +1,8 @@
 // Novidades de cada versão, da mais nova para a mais antiga. Ao lançar uma versão, acrescente uma entrada no topo.
 export const NEWS = [
+  { v: '0.36.1', d: '2026-12-23', items: [
+    'Receitas escritas de vídeo: “🤖 Pedido p/ IA” no editor monta um pedido com a transcrição do vídeo para colar no Claude (ou outra IA), que devolve a receita no formato do app; depois é só colar a resposta de volta.',
+  ] },
   { v: '0.36.0', d: '2026-12-23', items: [
     'Gráfico de símbolos: agora cada ponto sai do lugar onde é feito na carreira anterior (2 pontos no mesmo ponto viram um leque, “pular” deixa o espaço vazio, pontos “no espaço de corr” saem do meio das correntes), e cada anel mostra o número e a contagem de pontos.',
   ] },

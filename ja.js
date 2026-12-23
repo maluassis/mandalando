@@ -727,6 +727,21 @@ const textos = {
   'Receita criada': 'レシピを作成しました',
   'Inspirações: “📝 Escrever receita do vídeo” cria uma receita escrita com o nome, o link, a foto e as etiquetas da ideia e abre o editor com o vídeo em cima, para anotar enquanto assiste.': 'インスピレーション：「📝 動画からレシピを書く」で、アイデアの名前・リンク・写真・タグつきのレシピを作り、動画を上に表示した編集画面を開きます。見ながらメモできます。',
   'Gráfico de símbolos: agora cada ponto sai do lugar onde é feito na carreira anterior (2 pontos no mesmo ponto viram um leque, “pular” deixa o espaço vazio, pontos “no espaço de corr” saem do meio das correntes), e cada anel mostra o número e a contagem de pontos.': '記号図：各目が前の段の編み入れる場所から出るようになりました（同じ目に 2 目なら扇形、「とばす」は空きのまま、「くさりのループに」編む目はくさりの中央から出ます）。各段に段数と目数も表示します。',
+  '🤖 Pedido p/ IA': '🤖 AIへの依頼',
+  '🤖 Pedido para uma IA': '🤖 AIへの依頼',
+  '1. No YouTube, abra a descrição do vídeo e toque em <b>Mostrar transcrição</b>. Copie o texto e cole aqui.': '1. YouTube で動画の説明を開き、<b>文字起こしを表示</b>をタップ。テキストをコピーしてここに貼り付けます。',
+  'Cole aqui a transcrição (pode ser com os minutos)': 'ここに文字起こしを貼り付け（時間つきでも可）',
+  '2. Copie o pedido pronto (ou envie direto para o app do Claude ou de outra IA) e mande para ela.': '2. できあがった依頼をコピー（または Claude など AI アプリに直接送信）して送ります。',
+  '📋 Copiar pedido': '📋 依頼をコピー',
+  '3. Copie a resposta da IA e cole aqui; ela entra no fim do texto da receita.': '3. AI の回答をコピーしてここに貼り付けると、レシピの最後に追加されます。',
+  'Cole aqui a resposta da IA': 'ここに AI の回答を貼り付け',
+  'Colocar na receita': 'レシピに入れる',
+  'Cole a resposta da IA primeiro': '先に AI の回答を貼り付けてください',
+  'Receita colada. Confira com o vídeo!': 'レシピを貼り付けました。動画と見比べてください！',
+  'Sem transcrição: o pedido vai com um espaço para você colar': '文字起こしなし：依頼に貼り付ける場所を空けてあります',
+  'Pedido copiado. Cole na conversa com a IA': '依頼をコピーしました。AI との会話に貼り付けてください',
+  'Selecionei o pedido: copie pelo menu': '依頼を選択しました：メニューからコピーしてください',
+  'Receitas escritas de vídeo: “🤖 Pedido p/ IA” no editor monta um pedido com a transcrição do vídeo para colar no Claude (ou outra IA), que devolve a receita no formato do app; depois é só colar a resposta de volta.': '動画のレシピ：編集画面の「🤖 AIへの依頼」で動画の文字起こしつきの依頼を作り、Claude（など）に貼ると、アプリの形式でレシピが返ってきます。あとは回答を貼り戻すだけ。',
 };
 
 const padroes = [

@@ -729,6 +729,21 @@ const textos = {
   'Receita criada': 'Recipe created',
   'Inspirações: “📝 Escrever receita do vídeo” cria uma receita escrita com o nome, o link, a foto e as etiquetas da ideia e abre o editor com o vídeo em cima, para anotar enquanto assiste.': 'Inspirations: “📝 Write recipe from video” creates a written recipe with the idea’s name, link, photo and tags and opens the editor with the video on top, so you can take notes while watching.',
   'Gráfico de símbolos: agora cada ponto sai do lugar onde é feito na carreira anterior (2 pontos no mesmo ponto viram um leque, “pular” deixa o espaço vazio, pontos “no espaço de corr” saem do meio das correntes), e cada anel mostra o número e a contagem de pontos.': 'Symbol chart: each stitch now starts from the place it is worked in the previous round (2 stitches in one stitch fan out, “skip” leaves a gap, stitches “in the ch space” start from the middle of the chains), and each ring shows its number and stitch count.',
+  '🤖 Pedido p/ IA': '🤖 AI request',
+  '🤖 Pedido para uma IA': '🤖 Request for an AI',
+  '1. No YouTube, abra a descrição do vídeo e toque em <b>Mostrar transcrição</b>. Copie o texto e cole aqui.': '1. On YouTube, open the video description and tap <b>Show transcript</b>. Copy the text and paste it here.',
+  'Cole aqui a transcrição (pode ser com os minutos)': 'Paste the transcript here (timestamps are fine)',
+  '2. Copie o pedido pronto (ou envie direto para o app do Claude ou de outra IA) e mande para ela.': '2. Copy the ready request (or send it straight to the Claude app or another AI) and send it.',
+  '📋 Copiar pedido': '📋 Copy request',
+  '3. Copie a resposta da IA e cole aqui; ela entra no fim do texto da receita.': '3. Copy the AI’s answer and paste it here; it goes at the end of the recipe text.',
+  'Cole aqui a resposta da IA': 'Paste the AI’s answer here',
+  'Colocar na receita': 'Add to recipe',
+  'Cole a resposta da IA primeiro': 'Paste the AI’s answer first',
+  'Receita colada. Confira com o vídeo!': 'Recipe pasted. Check it against the video!',
+  'Sem transcrição: o pedido vai com um espaço para você colar': 'No transcript: the request has a spot for you to paste it',
+  'Pedido copiado. Cole na conversa com a IA': 'Request copied. Paste it in the chat with the AI',
+  'Selecionei o pedido: copie pelo menu': 'Request selected: copy it from the menu',
+  'Receitas escritas de vídeo: “🤖 Pedido p/ IA” no editor monta um pedido com a transcrição do vídeo para colar no Claude (ou outra IA), que devolve a receita no formato do app; depois é só colar a resposta de volta.': 'Recipes from videos: “🤖 AI request” in the editor builds a request with the video transcript to paste into Claude (or another AI), which returns the recipe in the app’s format; then just paste the answer back.',
 };
 
 const padroes = [

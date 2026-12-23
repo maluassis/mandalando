@@ -736,6 +736,21 @@ const textos = {
   'Receita criada': 'Схема создана',
   'Inspirações: “📝 Escrever receita do vídeo” cria uma receita escrita com o nome, o link, a foto e as etiquetas da ideia e abre o editor com o vídeo em cima, para anotar enquanto assiste.': 'Вдохновение: «📝 Записать схему по видео» создаёт записанную схему с названием, ссылкой, фото и метками идеи и открывает редактор с видео сверху — можно записывать во время просмотра.',
   'Gráfico de símbolos: agora cada ponto sai do lugar onde é feito na carreira anterior (2 pontos no mesmo ponto viram um leque, “pular” deixa o espaço vazio, pontos “no espaço de corr” saem do meio das correntes), e cada anel mostra o número e a contagem de pontos.': 'Схема символов: теперь каждый столбик выходит из того места предыдущего ряда, куда он вяжется (2 столбика в одну петлю расходятся веером, «пропустить» оставляет промежуток, столбики «в арку из ВП» выходят из середины цепочки), а на каждом кольце видны номер ряда и число петель.',
+  '🤖 Pedido p/ IA': '🤖 Запрос к ИИ',
+  '🤖 Pedido para uma IA': '🤖 Запрос для ИИ',
+  '1. No YouTube, abra a descrição do vídeo e toque em <b>Mostrar transcrição</b>. Copie o texto e cole aqui.': '1. На YouTube откройте описание видео и нажмите <b>Показать текст видео</b>. Скопируйте текст и вставьте сюда.',
+  'Cole aqui a transcrição (pode ser com os minutos)': 'Вставьте сюда текст видео (можно с минутами)',
+  '2. Copie o pedido pronto (ou envie direto para o app do Claude ou de outra IA) e mande para ela.': '2. Скопируйте готовый запрос (или отправьте сразу в приложение Claude или другого ИИ).',
+  '📋 Copiar pedido': '📋 Скопировать запрос',
+  '3. Copie a resposta da IA e cole aqui; ela entra no fim do texto da receita.': '3. Скопируйте ответ ИИ и вставьте сюда — он добавится в конец схемы.',
+  'Cole aqui a resposta da IA': 'Вставьте сюда ответ ИИ',
+  'Colocar na receita': 'Добавить в схему',
+  'Cole a resposta da IA primeiro': 'Сначала вставьте ответ ИИ',
+  'Receita colada. Confira com o vídeo!': 'Схема вставлена. Сверьте с видео!',
+  'Sem transcrição: o pedido vai com um espaço para você colar': 'Без текста видео: в запросе оставлено место, чтобы вставить его',
+  'Pedido copiado. Cole na conversa com a IA': 'Запрос скопирован. Вставьте его в чат с ИИ',
+  'Selecionei o pedido: copie pelo menu': 'Запрос выделен: скопируйте через меню',
+  'Receitas escritas de vídeo: “🤖 Pedido p/ IA” no editor monta um pedido com a transcrição do vídeo para colar no Claude (ou outra IA), que devolve a receita no formato do app; depois é só colar a resposta de volta.': 'Схемы по видео: «🤖 Запрос к ИИ» в редакторе собирает запрос с текстом видео для Claude (или другого ИИ), который вернёт схему в формате приложения; потом просто вставьте ответ обратно.',
 };
 
 const padroes = [

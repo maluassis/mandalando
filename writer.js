@@ -67,6 +67,64 @@ export function createWriter(api) {
     f.addEventListener('change', () => { const mine = f.kind.value === 'mine'; $('#w-video').hidden = mine; $('#w-mine').hidden = !mine; });
   }
 
+  /* ---------- pedido para uma IA: transcrição do vídeo → receita no formato do app ---------- */
+  const NOTE_AI = {
+    pt: 'Use a notação brasileira (corr, pbx, pb, mpa, pa, pad, aum, dim, anel mágico) e numere as carreiras como C1:, C2:, C3:…',
+    us: 'Use US crochet terms (ch, sl st, sc, hdc, dc, tr, inc, dec, MR) and number the rounds as R1:, R2:, R3:…',
+    uk: 'Use UK crochet terms (ch, ss, dc, htr, tr, dtr, inc, dec, MR) and number the rounds as R1:, R2:, R3:…',
+  };
+  function aiPrompt(r, trans, nota) {
+    const L = [
+      'Transforme a transcrição abaixo, de um vídeo de crochê, numa receita escrita, carreira por carreira.',
+      '',
+      `Receita: ${r.title || ''}`,
+      r.author ? `Criadora do vídeo: ${r.author}` : '',
+      r.link ? `Vídeo: ${r.link}` : '',
+      '',
+      'Regras de formato (o texto vai ser colado num app que lê esse formato):',
+      `- ${NOTE_AI[nota] || NOTE_AI.pt}`,
+      '- Uma carreira por linha, começando pelo rótulo. Carreiras iguais seguidas podem ir juntas: "C5-8: …".',
+      '- No fim de cada carreira, a contagem de pontos entre parênteses, ex.: (24). Se não der para saber, deixe sem.',
+      '- Repetições com asteriscos: "*1 pb, 2 pa no próximo ponto* ao redor". Grupos no mesmo ponto entre parênteses: "(2 pa, 2 corr, 2 pa) no espaço".',
+      '- Troca de cor numa linha própria antes da carreira, começando com 🎨, ex.: 🎨 Rosa.',
+      '- Peças com partes separadas: título da parte numa linha "### Nome da parte".',
+      '- Comece com uma seção "Materiais" (linhas com "- ": linha, agulha em mm, outros) se o vídeo falar disso.',
+      '- Quando a transcrição tiver o minuto, coloque no fim da carreira entre colchetes, ex.: C4: … (24) [03:25]',
+      '- Não invente pontos ou contagens. Onde a transcrição não deixar claro (a pessoa só mostra, "faz assim"), escreva a carreira como der e marque com (?) para eu conferir no vídeo.',
+      '- Responda só com a receita, sem comentários antes ou depois.',
+      '',
+      'Transcrição:',
+      trans || '(cole aqui a transcrição do vídeo)',
+    ];
+    return L.filter((x, k) => x || L[k - 1]).join('\n');
+  }
+  function aiAsk(id) {
+    const r = recipe(id); if (!r) return;
+    openDlg(`<form class="dform" id="waif"><h2>🤖 Pedido para uma IA</h2>
+      <p class="hint">1. No YouTube, abra a descrição do vídeo e toque em <b>Mostrar transcrição</b>. Copie o texto e cole aqui.</p>
+      <textarea id="waitr" rows="6" placeholder="Cole aqui a transcrição (pode ser com os minutos)"></textarea>
+      <p class="hint">2. Copie o pedido pronto (ou envie direto para o app do Claude ou de outra IA) e mande para ela.</p>
+      <div class="actions"><button type="button" class="btn primary" id="waicp">📋 Copiar pedido</button>${navigator.share ? '<button type="button" class="btn" id="waish">Enviar…</button>' : ''}</div>
+      <p class="hint">3. Copie a resposta da IA e cole aqui; ela entra no fim do texto da receita.</p>
+      <textarea id="waians" rows="5" placeholder="Cole aqui a resposta da IA"></textarea>
+      <div class="actions end"><button type="button" class="btn ghost" data-close>Fechar</button><button class="btn primary">Colocar na receita</button></div></form>`,
+      () => {
+        const ans = $('#waians').value.replace(/^```\w*\n?|```\s*$/g, '').trim();
+        if (!ans) { toast('Cole a resposta da IA primeiro'); return false; }
+        const ta = $('#wtext');
+        if (ta) { ta.focus(); ta.setSelectionRange(ta.value.length, ta.value.length); insert(ta, (ta.value.trim() ? '\n\n' : '') + ans); }
+        else { const cur = recipe(id); save('recipes', { ...cur, text: [cur.text || '', ans].filter(x => x.trim()).join('\n\n') }); }
+        toast('Receita colada. Confira com o vídeo!');
+      });
+    const text = () => aiPrompt(recipe(id), $('#waitr').value.trim(), $('#wnot')?.value || notation());
+    $('#waicp').addEventListener('click', async () => {
+      if (!$('#waitr').value.trim()) toast('Sem transcrição: o pedido vai com um espaço para você colar');
+      try { await navigator.clipboard.writeText(text()); toast('Pedido copiado. Cole na conversa com a IA'); }
+      catch { const t = $('#waitr'); t.value = text(); t.select(); toast('Selecionei o pedido: copie pelo menu'); }
+    });
+    $('#waish')?.addEventListener('click', () => navigator.share({ text: text() }).catch(() => {}));
+  }
+
   /* ---------- editor ---------- */
   function bar() {
     const n = notation(), N = NOTATIONS[n];
@@ -94,6 +152,7 @@ export function createWriter(api) {
     return `<section class="band wedit">
       <div class="whead"><div><b translate="no">${esc(r.title || 'Sem título')}</b>${credit ? `<small>${esc(credit)}</small>` : ''}</div>
         ${ytId(r.link) ? `<button type="button" class="chip small" data-act="wvideo" aria-pressed="false">▶ Vídeo</button>` : ''}
+        ${r.mine ? '' : `<button type="button" class="chip small" data-act="waiask" data-id="${id}">🤖 Pedido p/ IA</button>`}
         <select id="wnot" aria-label="Notação dos pontos">${Object.entries(NOTATIONS).map(([k, v]) => `<option value="${k}" ${k === notation() ? 'selected' : ''}>${v.name}</option>`).join('')}</select></div>
       <div id="ytbox" hidden></div>
       <div id="wbarbox">${bar()}</div>
@@ -824,6 +883,7 @@ ${o.forPdf ? '' : `<button class="pdf" onclick="print()">${esc(T('Salvar como PD
       wexport: el => exportDlg(el.dataset.id),
       wphdel: async el => { if (!await ask('Tirar esta foto da receita?', 'Tirar')) return; const r = recipe(el.dataset.id); const unc = r.coverPhoto === el.dataset.p ? { thumb: r.pdfThumb || null, coverCustom: false, coverPhoto: null, pdfThumb: null } : {}; await save('recipes', { ...r, ...unc, photos: (r.photos || []).filter(p => p.id !== el.dataset.p) }); render(); },
       wvideo: el => toggleVideo(el),
+      waiask: el => aiAsk(el.dataset.id),
       wstep: el => { if (prefs().vibrate) navigator.vibrate?.(12); navigator.vibrate?.(+el.dataset.d > 0 ? 18 : [8, 40, 8]); setPos(curPos() + +el.dataset.d); },
       wgo: (el, e) => { const a = e?.target?.closest?.('a'); if (a) { window.open(a.href, '_blank', 'noopener'); return; } const ps = +el.dataset.ps, L = +el.dataset.l, m = +el.dataset.m || 1, cur = curPos(); const c = m > 1 && cur >= ps && cur < ps + L * m ? Math.floor((cur - ps) / L) : 0; setPos(+el.dataset.i + c * L); },
       wfs: async el => { const v = Math.max(0.8, Math.min(2, Math.round(((prefs().wfs || 1) + 0.15 * el.dataset.d) * 100) / 100)); await setPref('wfs', v); $('.wfollow')?.style.setProperty('--wfs', v); },
