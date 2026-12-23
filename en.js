@@ -813,6 +813,7 @@ const textos = {
   'De qual vídeo é este pedido?': 'Which video is this request for?',
   'Um vídeo por vez: a resposta entra no fim da receita, depois do que já está escrito.': 'One video at a time: the answer goes at the end of the recipe, after what is already written.',
   'Tutoriais em vários vídeos: na ideia e na receita, “Mais vídeos” guarda os links das partes 2, 3…; o “🤖 Pedido p/ IA” pergunta de qual vídeo é e já sugere o próximo, manda junto o fim do que está escrito para a IA continuar dali, e a resposta entra no fim da receita. Os minutos dos outros vídeos ficam como [v2 03:25]; no editor e no modo seguir, “▶ Vídeos” tem um botão por vídeo e tocar num minuto troca para o vídeo certo.': 'Tutorials in several videos: on the idea and the recipe, “More videos” keeps the links of parts 2, 3…; “🤖 AI request” asks which video it is for and suggests the next one, sends the end of what is already written so the AI continues from there, and the answer goes at the end of the recipe. Times from the other videos look like [v2 03:25]; in the editor and in follow mode, “▶ Videos” has one button per video and tapping a time switches to the right video.',
+  'Campo “Mais vídeos”: o teclado agora mostra o Enter para pular de linha entre um link e outro (dá também para separar os links com espaço).': '“More videos” field: the keyboard now shows Enter to start a new line between links (you can also separate them with a space).',
 };
 
 const padroes = [

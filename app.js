@@ -8,7 +8,7 @@ import { LANG, LANGS, LOCALE, setLang, langChosen, suggestLang, startTranslating
 import { createStock, ICON_SCAN } from './stock.js';
 import { createCatalog } from './catalog.js';
 import { createWriter } from './writer.js';
-const APP_VERSION = '0.41.0';
+const APP_VERSION = '0.41.1';
 
 /* ---------- utilidades ---------- */
 const $ = (s, r = document) => r.querySelector(s);
@@ -27,7 +27,7 @@ const clock = ms => { const s = Math.max(0, Math.floor(ms / 1000)); return `${pa
 const safeUrl = u => /^https?:\/\//i.test(u || '') ? u : '';
 // "mais vídeos": um link por linha (ou separados por espaço/vírgula), na ordem
 const vidLines = t => String(t || '').split(/[\s,]+/).map(x => safeUrl(x.trim())).filter(Boolean);
-const vidsField = (list, id) => `<label class="f">Mais vídeos (partes 2, 3…)<textarea name="videos" id="${id}" rows="2" placeholder="Um link por linha, na ordem" inputmode="url">${esc((list || []).join('\n'))}</textarea><span class="hint">Para tutoriais em vários vídeos.</span></label>`;
+const vidsField = (list, id) => `<label class="f">Mais vídeos (partes 2, 3…)<textarea name="videos" id="${id}" rows="2" placeholder="Um link por linha, na ordem" enterkeyhint="enter" autocapitalize="off" autocorrect="off" spellcheck="false">${esc((list || []).join('\n'))}</textarea><span class="hint">Para tutoriais em vários vídeos.</span></label>`;
 
 const STATUS = { andamento: 'Em andamento', pausado: 'Pausado', planejado: 'Planejado', finalizado: 'Finalizado' };
 const SOURCES = ['Pinterest', 'YouTube', 'Instagram', 'Revista ou livro', 'Site ou blog', 'Ravelry', 'Autoral', 'Outro'];

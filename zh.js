@@ -811,6 +811,7 @@ const textos = {
   'De qual vídeo é este pedido?': '这个请求针对哪个视频？',
   'Um vídeo por vez: a resposta entra no fim da receita, depois do que já está escrito.': '一次一个视频：回复会加到食谱末尾，接在已写内容之后。',
   'Tutoriais em vários vídeos: na ideia e na receita, “Mais vídeos” guarda os links das partes 2, 3…; o “🤖 Pedido p/ IA” pergunta de qual vídeo é e já sugere o próximo, manda junto o fim do que está escrito para a IA continuar dali, e a resposta entra no fim da receita. Os minutos dos outros vídeos ficam como [v2 03:25]; no editor e no modo seguir, “▶ Vídeos” tem um botão por vídeo e tocar num minuto troca para o vídeo certo.': '多视频教程：在灵感和食谱里，“更多视频”保存第 2、3… 部分的链接；“🤖 AI 请求”会问是哪个视频并建议下一个，附上已写内容的结尾让 AI 接着写，回复加到食谱末尾。其他视频的时间写成 [v2 03:25]；在编辑器和跟随模式中，“▶ 视频”每个视频一个按钮，点时间会切换到对应视频。',
+  'Campo “Mais vídeos”: o teclado agora mostra o Enter para pular de linha entre um link e outro (dá também para separar os links com espaço).': '“更多视频”栏：键盘现在显示回车键，可在链接之间换行（也可以用空格分隔）。',
 };
 
 const padroes = [
