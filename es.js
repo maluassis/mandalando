@@ -776,6 +776,23 @@ const textos = {
   'Voltar para o projeto': 'Volver al proyecto',
   'Modo seguir: a barra de cima (voltar, ▶ Vídeo, ✎ editar, aparência e tamanho da letra) fica presa no topo enquanto você rola a receita, e o vídeo aberto fica logo abaixo dela. O ‹ agora volta para o projeto.': 'Modo seguir: la barra de arriba (volver, ▶ Video, ✎ editar, apariencia y tamaño de letra) queda fija arriba mientras desplazas la receta, y el video abierto queda justo debajo. El ‹ ahora vuelve al proyecto.',
   'Barra de pontos em inglês (US/UK): o botão “ch” agora escreve “ch-”, sem vírgula, para você completar com o número (ch-3) ou com “sp” (ch-sp). O próximo ponto entra depois com a vírgula normal.': 'Barra de puntos en inglés (US/UK): el botón “ch” ahora escribe “ch-”, sin coma, para completar con el número (ch-3) o con “sp” (ch-sp). El siguiente punto entra luego con la coma normal.',
+  'Traduzir com IA': 'Traducir con IA',
+  '🌐 Traduzir com IA': '🌐 Traducir con IA',
+  'O app monta um pedido com a receita inteira. Mande para o Gemini, o Claude ou outra IA e cole a resposta aqui.': 'La app arma un pedido con toda la receta. Envíalo a Gemini, Claude u otra IA y pega la respuesta aquí.',
+  'Traduzir para': 'Traducir a',
+  'inglês (US)': 'inglés (US)',
+  'inglês (UK)': 'inglés (UK)',
+  'português': 'portugués',
+  'Cole aqui a receita traduzida': 'Pega aquí la receta traducida',
+  'O que fazer com a tradução': 'Qué hacer con la traducción',
+  'Criar uma cópia traduzida (a original fica)': 'Crear una copia traducida (la original queda)',
+  'Trocar o texto desta receita': 'Reemplazar el texto de esta receta',
+  'Usar a tradução': 'Usar la traducción',
+  'A receita ainda não tem texto para traduzir': 'La receta aún no tiene texto para traducir',
+  'Texto trocado pela tradução': 'Texto reemplazado por la traducción',
+  'Cópia traduzida criada': 'Copia traducida creada',
+  'Usar a cópia': 'Usar la copia',
+  'Receitas escritas: botão 🌐 no editor monta um pedido para uma IA traduzir a receita inteira (inglês US, inglês UK ou português), mantendo o formato do app; a tradução vira uma cópia (e o projeto em andamento pode passar a usá-la) ou troca o texto. E o pedido da transcrição, com notação US/UK, agora pede a receita toda em inglês, não só os pontos.': 'Recetas escritas: el botón 🌐 en el editor arma un pedido para que una IA traduzca toda la receta (inglés US, inglés UK o portugués), manteniendo el formato de la app; la traducción se vuelve una copia (y el proyecto en curso puede usarla) o reemplaza el texto. Y el pedido de la transcripción, con notación US/UK, ahora pide toda la receta en inglés, no solo los puntos.',
 };
 
 const padroes = [

@@ -784,6 +784,23 @@ const textos = {
   'Voltar para o projeto': 'Назад к проекту',
   'Modo seguir: a barra de cima (voltar, ▶ Vídeo, ✎ editar, aparência e tamanho da letra) fica presa no topo enquanto você rola a receita, e o vídeo aberto fica logo abaixo dela. O ‹ agora volta para o projeto.': 'Режим «следовать»: верхняя панель (назад, ▶ Видео, ✎ правка, вид и размер шрифта) закреплена вверху при прокрутке схемы, а открытое видео — сразу под ней. ‹ теперь возвращает в проект.',
   'Barra de pontos em inglês (US/UK): o botão “ch” agora escreve “ch-”, sem vírgula, para você completar com o número (ch-3) ou com “sp” (ch-sp). O próximo ponto entra depois com a vírgula normal.': 'Панель петель на английском (US/UK): кнопка «ch» теперь пишет «ch-» без запятой — допишите число (ch-3) или «sp» (ch-sp). Следующая петля добавится с обычной запятой.',
+  'Traduzir com IA': 'Перевести с ИИ',
+  '🌐 Traduzir com IA': '🌐 Перевести с ИИ',
+  'O app monta um pedido com a receita inteira. Mande para o Gemini, o Claude ou outra IA e cole a resposta aqui.': 'Приложение соберёт запрос со всей схемой. Отправьте его в Gemini, Claude или другой ИИ и вставьте ответ сюда.',
+  'Traduzir para': 'Перевести на',
+  'inglês (US)': 'английский (US)',
+  'inglês (UK)': 'английский (UK)',
+  'português': 'португальский',
+  'Cole aqui a receita traduzida': 'Вставьте сюда переведённую схему',
+  'O que fazer com a tradução': 'Что сделать с переводом',
+  'Criar uma cópia traduzida (a original fica)': 'Создать переведённую копию (оригинал останется)',
+  'Trocar o texto desta receita': 'Заменить текст этой схемы',
+  'Usar a tradução': 'Использовать перевод',
+  'A receita ainda não tem texto para traduzir': 'В схеме пока нет текста для перевода',
+  'Texto trocado pela tradução': 'Текст заменён переводом',
+  'Cópia traduzida criada': 'Переведённая копия создана',
+  'Usar a cópia': 'Использовать копию',
+  'Receitas escritas: botão 🌐 no editor monta um pedido para uma IA traduzir a receita inteira (inglês US, inglês UK ou português), mantendo o formato do app; a tradução vira uma cópia (e o projeto em andamento pode passar a usá-la) ou troca o texto. E o pedido da transcrição, com notação US/UK, agora pede a receita toda em inglês, não só os pontos.': 'Записанные схемы: кнопка 🌐 в редакторе собирает запрос, чтобы ИИ перевёл всю схему (английский US, английский UK или португальский) с сохранением формата приложения; перевод становится копией (проект в работе может перейти на неё) или заменяет текст. А запрос по тексту видео при обозначениях US/UK теперь просит всю схему на английском, а не только петли.',
 };
 
 const padroes = [

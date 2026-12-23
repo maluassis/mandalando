@@ -777,6 +777,23 @@ const textos = {
   'Voltar para o projeto': 'Back to the project',
   'Modo seguir: a barra de cima (voltar, ▶ Vídeo, ✎ editar, aparência e tamanho da letra) fica presa no topo enquanto você rola a receita, e o vídeo aberto fica logo abaixo dela. O ‹ agora volta para o projeto.': 'Follow mode: the top bar (back, ▶ Video, ✎ edit, appearance and text size) stays pinned at the top while you scroll the recipe, with the open video right below it. The ‹ now goes back to the project.',
   'Barra de pontos em inglês (US/UK): o botão “ch” agora escreve “ch-”, sem vírgula, para você completar com o número (ch-3) ou com “sp” (ch-sp). O próximo ponto entra depois com a vírgula normal.': 'Stitch bar in English (US/UK): the “ch” button now types “ch-” with no comma, so you can finish it with the number (ch-3) or “sp” (ch-sp). The next stitch then goes in with the usual comma.',
+  'Traduzir com IA': 'Translate with AI',
+  '🌐 Traduzir com IA': '🌐 Translate with AI',
+  'O app monta um pedido com a receita inteira. Mande para o Gemini, o Claude ou outra IA e cole a resposta aqui.': 'The app builds a request with the whole recipe. Send it to Gemini, Claude or another AI and paste the answer here.',
+  'Traduzir para': 'Translate to',
+  'inglês (US)': 'English (US)',
+  'inglês (UK)': 'English (UK)',
+  'português': 'Portuguese',
+  'Cole aqui a receita traduzida': 'Paste the translated recipe here',
+  'O que fazer com a tradução': 'What to do with the translation',
+  'Criar uma cópia traduzida (a original fica)': 'Create a translated copy (the original stays)',
+  'Trocar o texto desta receita': 'Replace this recipe’s text',
+  'Usar a tradução': 'Use the translation',
+  'A receita ainda não tem texto para traduzir': 'The recipe has no text to translate yet',
+  'Texto trocado pela tradução': 'Text replaced by the translation',
+  'Cópia traduzida criada': 'Translated copy created',
+  'Usar a cópia': 'Use the copy',
+  'Receitas escritas: botão 🌐 no editor monta um pedido para uma IA traduzir a receita inteira (inglês US, inglês UK ou português), mantendo o formato do app; a tradução vira uma cópia (e o projeto em andamento pode passar a usá-la) ou troca o texto. E o pedido da transcrição, com notação US/UK, agora pede a receita toda em inglês, não só os pontos.': 'Written recipes: the 🌐 button in the editor builds a request for an AI to translate the whole recipe (US English, UK English or Portuguese), keeping the app’s format; the translation becomes a copy (and the project in progress can switch to it) or replaces the text. And the transcript request, with US/UK notation, now asks for the whole recipe in English, not just the stitches.',
 };
 
 const padroes = [

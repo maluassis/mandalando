@@ -775,6 +775,23 @@ const textos = {
   'Voltar para o projeto': '返回作品',
   'Modo seguir: a barra de cima (voltar, ▶ Vídeo, ✎ editar, aparência e tamanho da letra) fica presa no topo enquanto você rola a receita, e o vídeo aberto fica logo abaixo dela. O ‹ agora volta para o projeto.': '跟随模式：顶部栏（返回、▶ 视频、✎ 编辑、外观和字号）在滚动图解时固定在顶部，打开的视频就在它下方。‹ 现在返回作品。',
   'Barra de pontos em inglês (US/UK): o botão “ch” agora escreve “ch-”, sem vírgula, para você completar com o número (ch-3) ou com “sp” (ch-sp). O próximo ponto entra depois com a vírgula normal.': '英文针法栏（US/UK）：“ch”按钮现在输入“ch-”，不加逗号，你可以接着写数字（ch-3）或“sp”（ch-sp）。下一针会照常加逗号。',
+  'Traduzir com IA': '用 AI 翻译',
+  '🌐 Traduzir com IA': '🌐 用 AI 翻译',
+  'O app monta um pedido com a receita inteira. Mande para o Gemini, o Claude ou outra IA e cole a resposta aqui.': '应用会用整份图解生成请求。发给 Gemini、Claude 或其他 AI，再把回答粘贴到这里。',
+  'Traduzir para': '翻译成',
+  'inglês (US)': '英语（US）',
+  'inglês (UK)': '英语（UK）',
+  'português': '葡萄牙语',
+  'Cole aqui a receita traduzida': '在此粘贴翻译后的图解',
+  'O que fazer com a tradução': '如何处理译文',
+  'Criar uma cópia traduzida (a original fica)': '创建翻译副本（保留原图解）',
+  'Trocar o texto desta receita': '替换这份图解的文字',
+  'Usar a tradução': '使用译文',
+  'A receita ainda não tem texto para traduzir': '这份图解还没有可翻译的文字',
+  'Texto trocado pela tradução': '文字已替换为译文',
+  'Cópia traduzida criada': '已创建翻译副本',
+  'Usar a cópia': '使用副本',
+  'Receitas escritas: botão 🌐 no editor monta um pedido para uma IA traduzir a receita inteira (inglês US, inglês UK ou português), mantendo o formato do app; a tradução vira uma cópia (e o projeto em andamento pode passar a usá-la) ou troca o texto. E o pedido da transcrição, com notação US/UK, agora pede a receita toda em inglês, não só os pontos.': '文字图解：编辑器里的 🌐 按钮会生成请求，让 AI 翻译整份图解（美式英语、英式英语或葡萄牙语）并保留应用的格式；译文可另存为副本（进行中的作品可以改用它）或替换原文。用 US/UK 记号时，文字稿请求现在会要求整份图解都用英文，而不只是针法。',
 };
 
 const padroes = [

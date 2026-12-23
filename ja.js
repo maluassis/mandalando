@@ -775,6 +775,23 @@ const textos = {
   'Voltar para o projeto': '作品に戻る',
   'Modo seguir: a barra de cima (voltar, ▶ Vídeo, ✎ editar, aparência e tamanho da letra) fica presa no topo enquanto você rola a receita, e o vídeo aberto fica logo abaixo dela. O ‹ agora volta para o projeto.': '追従モード：上のバー（戻る・▶ 動画・✎ 編集・表示・文字サイズ）がレシピをスクロールしても上に固定され、開いた動画はそのすぐ下に表示されます。‹ は作品に戻るようになりました。',
   'Barra de pontos em inglês (US/UK): o botão “ch” agora escreve “ch-”, sem vírgula, para você completar com o número (ch-3) ou com “sp” (ch-sp). O próximo ponto entra depois com a vírgula normal.': '英語の記号バー（US/UK）：「ch」ボタンは「ch-」をコンマなしで入力します。数字（ch-3）か「sp」（ch-sp）を続けて書いてください。次の目は通常どおりコンマつきで入ります。',
+  'Traduzir com IA': 'AI で翻訳',
+  '🌐 Traduzir com IA': '🌐 AI で翻訳',
+  'O app monta um pedido com a receita inteira. Mande para o Gemini, o Claude ou outra IA e cole a resposta aqui.': 'アプリがレシピ全体の依頼を作ります。Gemini や Claude などに送って、回答をここに貼り付けてください。',
+  'Traduzir para': '翻訳先',
+  'inglês (US)': '英語（US）',
+  'inglês (UK)': '英語（UK）',
+  'português': 'ポルトガル語',
+  'Cole aqui a receita traduzida': '翻訳されたレシピをここに貼り付け',
+  'O que fazer com a tradução': '翻訳の使い方',
+  'Criar uma cópia traduzida (a original fica)': '翻訳したコピーを作る（元は残す）',
+  'Trocar o texto desta receita': 'このレシピの文章を置き換える',
+  'Usar a tradução': '翻訳を使う',
+  'A receita ainda não tem texto para traduzir': 'レシピにはまだ翻訳する文章がありません',
+  'Texto trocado pela tradução': '文章を翻訳に置き換えました',
+  'Cópia traduzida criada': '翻訳したコピーを作成しました',
+  'Usar a cópia': 'コピーを使う',
+  'Receitas escritas: botão 🌐 no editor monta um pedido para uma IA traduzir a receita inteira (inglês US, inglês UK ou português), mantendo o formato do app; a tradução vira uma cópia (e o projeto em andamento pode passar a usá-la) ou troca o texto. E o pedido da transcrição, com notação US/UK, agora pede a receita toda em inglês, não só os pontos.': '書いたレシピ：編集画面の 🌐 ボタンで、AI にレシピ全体を翻訳してもらう依頼を作ります（米英語・英英語・ポルトガル語、アプリの形式のまま）。翻訳はコピーとして保存（進行中の作品をそちらに切り替え可）するか、文章を置き換えます。また US/UK 記号のときの文字起こし依頼は、目の名前だけでなくレシピ全体を英語で求めるようになりました。',
 };
 
 const padroes = [

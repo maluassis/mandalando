@@ -123,12 +123,13 @@ export function createWriter(api) {
       '',
       'Regras de formato (o texto vai ser colado num app que lê esse formato):',
       `- ${NOTE_AI[nota] || NOTE_AI.pt}`,
+      ...(nota === 'us' || nota === 'uk' ? [`- Escreva a receita INTEIRA em inglês, como uma receita ${nota === 'us' ? 'americana' : 'britânica'} de crochê: instruções, dicas, nomes das partes, das cores e dos materiais (a seção de materiais se chama "Materials"). Nada em português.`] : []),
       '- Uma carreira por linha, começando pelo rótulo. Carreiras iguais seguidas podem ir juntas: "C5-8: …".',
       '- No fim de cada carreira, a contagem de pontos entre parênteses, ex.: (24). Se não der para saber, deixe sem.',
       '- Repetições com asteriscos: "*1 pb, 2 pa no próximo ponto* ao redor". Grupos no mesmo ponto entre parênteses: "(2 pa, 2 corr, 2 pa) no espaço".',
       '- Troca de cor numa linha própria antes da carreira, começando com 🎨, ex.: 🎨 Rosa.',
       '- Peças com partes separadas: título da parte numa linha "### Nome da parte".',
-      '- Comece com uma seção "Materiais" (linhas com "- ": linha, agulha em mm, outros) se o vídeo falar disso.',
+      `- Comece com uma seção "${nota === 'pt' ? 'Materiais' : 'Materials'}" (linhas com "- ": linha, agulha em mm, outros) se o vídeo falar disso.`,
       '- Quando a transcrição tiver o minuto, coloque no fim da carreira entre colchetes, ex.: C4: … (24) [03:25]',
       '- Não invente pontos ou contagens. Onde a transcrição não deixar claro (a pessoa só mostra, "faz assim"), escreva a carreira como der e marque com (?) para eu conferir no vídeo.',
       '- Responda só com a receita, sem comentários antes ou depois.',
@@ -180,6 +181,74 @@ export function createWriter(api) {
   document.addEventListener('click', e => { const b = e.target.closest?.('#wdone'); const m = location.hash.match(/^#escrever-(.+)$/); if (b && m) b.href = backTo(m[1]); }, true);
   const backTo = id => cameFrom.id === id && cameFrom.hash && cameFrom.hash !== '#' ? cameFrom.hash : `#rec-${id}`;
 
+  /* ---------- tradução completa da receita por uma IA ---------- */
+  const TR_TO = {
+    us: ['inglês (US)', 'inglês, no estilo das receitas americanas de crochê (US terms: ch, sl st, sc, hdc, dc, tr, inc, dec, MR, sk, sp, st/sts), com as carreiras como R1:, R2:…', 'EN'],
+    uk: ['inglês (UK)', 'inglês, no estilo das receitas britânicas de crochê (UK terms: ch, ss, dc, htr, tr, dtr, inc, dec, MR, miss, sp, st/sts), com as carreiras como R1:, R2:…', 'UK'],
+    pt: ['português', 'português do Brasil, com a notação brasileira de crochê (corr, pbx, pb, mpa, pa, pad, aum, dim, anel mágico, pular, esp, pt/pts), com as carreiras como C1:, C2:…', 'PT'],
+  };
+  function trPrompt(r, to) {
+    const T = TR_TO[to];
+    return [
+      `Traduza a receita de crochê abaixo para ${T[1]}.`,
+      '',
+      'Regras (o texto vai ser colado de volta num app que lê esse formato):',
+      '- Traduza TUDO: instruções, dicas, nomes das partes, das cores e dos materiais. Nada pode ficar no idioma antigo.',
+      `- A seção de materiais se chama "${to === 'pt' ? 'Materiais' : 'Materials'}".`,
+      '- Mantenha o formato: uma carreira por linha com o rótulo; faixas como "R5-8:"; partes em "### Nome"; linhas de cor começando com 🎨 (traduza o nome da cor e mantenha o que estiver entre parênteses); passos de montagem com 🪡; listas com "- ".',
+      '- Mantenha como estão: contagens entre parênteses, ex.: (24); minutos do vídeo, ex.: [03:25]; comentários entre { }; avisos entre ! !; citações de carreira como [R2]; repetições com * * e ×; e as marcas (?) de dúvida.',
+      '- Não acrescente, não tire e não corrija pontos nem contagens: só traduza.',
+      '- Responda só com a receita traduzida, sem comentários antes ou depois.',
+      '',
+      'Receita:',
+      (r.text || '').trim(),
+    ].join('\n');
+  }
+  async function aiTranslate(id) {
+    const r = recipe(id); if (!r) return;
+    const ta0 = $('#wtext'); if (ta0 && location.hash === `#escrever-${id}`) { pending = { id, text: ta0.value }; await flush(); }
+    if (!(recipe(id).text || '').trim()) return toast('A receita ainda não tem texto para traduzir');
+    const cur = $('#wnot')?.value || notation();
+    openDlg(`<form class="dform" id="waitrf"><h2>🌐 Traduzir com IA</h2>
+      <p class="hint">O app monta um pedido com a receita inteira. Mande para o Gemini, o Claude ou outra IA e cole a resposta aqui.</p>
+      <div class="f"><b>Traduzir para</b><div class="chips wrap">${Object.entries(TR_TO).map(([k, v]) => `<label class="chip"><input type="radio" name="to" value="${k}" ${k === cur ? 'checked' : ''} hidden><span>${v[0]}</span></label>`).join('')}</div></div>
+      <div class="actions"><button type="button" class="btn primary" id="wtrcp">📋 Copiar pedido</button>${navigator.share ? '<button type="button" class="btn" id="wtrsh">Enviar…</button>' : ''}</div>
+      <textarea id="wtrans" rows="6" placeholder="Cole aqui a receita traduzida"></textarea>
+      <fieldset class="wkind"><legend>O que fazer com a tradução</legend>
+        <label><input type="radio" name="how" value="copy" checked><span>Criar uma cópia traduzida (a original fica)</span></label>
+        <label><input type="radio" name="how" value="replace"><span>Trocar o texto desta receita</span></label></fieldset>
+      <div class="actions end"><button type="button" class="btn ghost" data-close>Fechar</button><button class="btn primary">Usar a tradução</button></div></form>`,
+      async fd => {
+        const ans = $('#wtrans').value.replace(/^```\w*\n?|```\s*$/g, '').trim();
+        if (!ans) { toast('Cole a resposta da IA primeiro'); return false; }
+        const to = fd.get('to'), src = recipe(id);
+        if (to !== notation()) await setPref('notation', to);
+        if (fd.get('how') === 'replace') {
+          const before = src.text;
+          await save('recipes', { ...src, text: ans });
+          if (location.hash === `#escrever-${id}`) render();
+          api.toastUndo('Texto trocado pela tradução', async () => { await save('recipes', { ...recipe(id), text: before }); render(); });
+        } else {
+          const copy = { ...src, id: uid(), title: `${src.title || 'Receita'} (${TR_TO[to][2]})`, text: ans, createdAt: Date.now(), transOf: id };
+          delete copy.updatedAt; delete copy.deleted; delete copy.marks;
+          await save('recipes', copy);
+          // projeto em andamento com a original: oferece passar para a cópia traduzida (contador e fotos ficam)
+          const pj = S.projects.filter(x => x.recipeId === id && !x.deleted && x.status !== 'finalizado');
+          if (pj.length === 1 && await ask(`Usar a cópia traduzida no projeto “${pj[0].name}”? O contador, as fotos e o diário continuam iguais.`, 'Usar a cópia', 'Agora não')) {
+            await save('projects', { ...proj(pj[0].id), recipeId: copy.id });
+            toast(`“${pj[0].name}” agora usa a cópia traduzida`);
+          } else toast('Cópia traduzida criada');
+          go(`#escrever-${copy.id}`);
+        }
+      });
+    const f = $('#waitrf');
+    for (const l of f.querySelectorAll('.chip input')) l.closest('.chip').setAttribute('aria-pressed', l.checked);
+    f.addEventListener('change', e => { if (e.target.name === 'to') for (const l of f.querySelectorAll('.chip input')) l.closest('.chip').setAttribute('aria-pressed', l.checked); });
+    const text = () => trPrompt(recipe(id), f.to.value);
+    $('#wtrcp').addEventListener('click', async () => { try { await navigator.clipboard.writeText(text()); toast('Pedido copiado. Cole na conversa com a IA'); } catch { const t = $('#wtrans'); t.value = text(); t.select(); toast('Selecionei o pedido: copie pelo menu'); } });
+    $('#wtrsh')?.addEventListener('click', () => navigator.share({ text: text() }).catch(() => {}));
+  }
+
   /* ---------- editor ---------- */
   function bar() {
     const n = notation(), N = NOTATIONS[n];
@@ -208,6 +277,7 @@ export function createWriter(api) {
       <div class="whead"><div><b translate="no">${esc(r.title || 'Sem título')}</b>${credit ? `<small>${esc(credit)}</small>` : ''}</div>
         ${ytId(r.link) ? `<button type="button" class="chip small" data-act="wvideo" aria-pressed="false">▶ Vídeo</button>` : ''}
         ${r.mine ? '' : `<button type="button" class="chip small" data-act="waiask" data-id="${id}">🤖 Pedido p/ IA</button>`}
+        <button type="button" class="chip small icon" data-act="waitr" data-id="${id}" aria-label="Traduzir com IA" title="Traduzir com IA">🌐</button>
         <select id="wnot" aria-label="Notação dos pontos">${Object.entries(NOTATIONS).map(([k, v]) => `<option value="${k}" ${k === notation() ? 'selected' : ''}>${v.name}</option>`).join('')}</select></div>
       <div id="ytbox" hidden></div>
       <div id="wbarbox">${bar()}</div>
@@ -954,6 +1024,7 @@ ${o.forPdf ? '' : `<button class="pdf" onclick="print()">${esc(T('Salvar como PD
       wphdel: async el => { if (!await ask('Tirar esta foto da receita?', 'Tirar')) return; const r = recipe(el.dataset.id); const unc = r.coverPhoto === el.dataset.p ? { thumb: r.pdfThumb || null, coverCustom: false, coverPhoto: null, pdfThumb: null } : {}; await save('recipes', { ...r, ...unc, photos: (r.photos || []).filter(p => p.id !== el.dataset.p) }); render(); },
       wvideo: el => toggleVideo(el),
       waiask: el => aiAsk(el.dataset.id),
+      waitr: el => aiTranslate(el.dataset.id),
       wstep: el => { if (prefs().vibrate) navigator.vibrate?.(12); navigator.vibrate?.(+el.dataset.d > 0 ? 18 : [8, 40, 8]); setPos(curPos() + +el.dataset.d); },
       wgo: (el, e) => { const a = e?.target?.closest?.('a'); if (a) { window.open(a.href, '_blank', 'noopener'); return; } const ps = +el.dataset.ps, L = +el.dataset.l, m = +el.dataset.m || 1, cur = curPos(); const c = m > 1 && cur >= ps && cur < ps + L * m ? Math.floor((cur - ps) / L) : 0; setPos(+el.dataset.i + c * L); },
       wfs: async el => { const v = Math.max(0.8, Math.min(2, Math.round(((prefs().wfs || 1) + 0.15 * el.dataset.d) * 100) / 100)); await setPref('wfs', v); $('.wfollow')?.style.setProperty('--wfs', v); },
