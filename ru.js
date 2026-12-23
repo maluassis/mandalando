@@ -801,6 +801,7 @@ const textos = {
   'Cópia traduzida criada': 'Переведённая копия создана',
   'Usar a cópia': 'Использовать копию',
   'Receitas escritas: botão 🌐 no editor monta um pedido para uma IA traduzir a receita inteira (inglês US, inglês UK ou português), mantendo o formato do app; a tradução vira uma cópia (e o projeto em andamento pode passar a usá-la) ou troca o texto. E o pedido da transcrição, com notação US/UK, agora pede a receita toda em inglês, não só os pontos.': 'Записанные схемы: кнопка 🌐 в редакторе собирает запрос, чтобы ИИ перевёл всю схему (английский US, английский UK или португальский) с сохранением формата приложения; перевод становится копией (проект в работе может перейти на неё) или заменяет текст. А запрос по тексту видео при обозначениях US/UK теперь просит всю схему на английском, а не только петли.',
+  'Correção do modo seguir: a tela piscava ao rolar e o botão + da barra de baixo caía para outra linha (efeito da barra presa no topo da versão anterior).': 'Исправление режима «следовать»: экран мигал при прокрутке, а кнопка + нижней панели переносилась на другую строку (побочный эффект закреплённой верхней панели из прошлой версии).',
 };
 
 const padroes = [

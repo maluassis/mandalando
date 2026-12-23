@@ -1,5 +1,8 @@
 // Novidades de cada versão, da mais nova para a mais antiga. Ao lançar uma versão, acrescente uma entrada no topo.
 export const NEWS = [
+  { v: '0.39.1', d: '2026-12-23', items: [
+    'Correção do modo seguir: a tela piscava ao rolar e o botão + da barra de baixo caía para outra linha (efeito da barra presa no topo da versão anterior).',
+  ] },
   { v: '0.39.0', d: '2026-12-23', items: [
     'Receitas escritas: botão 🌐 no editor monta um pedido para uma IA traduzir a receita inteira (inglês US, inglês UK ou português), mantendo o formato do app; a tradução vira uma cópia (e o projeto em andamento pode passar a usá-la) ou troca o texto. E o pedido da transcrição, com notação US/UK, agora pede a receita toda em inglês, não só os pontos.',
   ] },

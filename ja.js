@@ -792,6 +792,7 @@ const textos = {
   'Cópia traduzida criada': '翻訳したコピーを作成しました',
   'Usar a cópia': 'コピーを使う',
   'Receitas escritas: botão 🌐 no editor monta um pedido para uma IA traduzir a receita inteira (inglês US, inglês UK ou português), mantendo o formato do app; a tradução vira uma cópia (e o projeto em andamento pode passar a usá-la) ou troca o texto. E o pedido da transcrição, com notação US/UK, agora pede a receita toda em inglês, não só os pontos.': '書いたレシピ：編集画面の 🌐 ボタンで、AI にレシピ全体を翻訳してもらう依頼を作ります（米英語・英英語・ポルトガル語、アプリの形式のまま）。翻訳はコピーとして保存（進行中の作品をそちらに切り替え可）するか、文章を置き換えます。また US/UK 記号のときの文字起こし依頼は、目の名前だけでなくレシピ全体を英語で求めるようになりました。',
+  'Correção do modo seguir: a tela piscava ao rolar e o botão + da barra de baixo caía para outra linha (efeito da barra presa no topo da versão anterior).': '追従モードの修正：スクロール中に画面がちらつき、下のバーの + ボタンが次の行に落ちていました（前のバージョンで上のバーを固定した影響）。',
 };
 
 const padroes = [
