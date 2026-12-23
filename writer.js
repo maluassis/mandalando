@@ -124,7 +124,7 @@ export function createWriter(api) {
   };
   function aiPrompt(r, trans, nota, v = 0) {
     const vs = vidsOf(r), many = vs.filter(Boolean).length > 1, link = vs[v] || '';
-    const sofar = v > 0 ? (r.text || '').split('\n').filter(x => x.trim()).slice(-12).join('\n') : '';
+    const sofar = v > 0 ? (($('#wtext')?.value ?? r.text) || '').split('\n').filter(x => x.trim()).slice(-12).join('\n') : '';
     const L = [
       'Transforme a transcrição abaixo, de um vídeo de crochê, numa receita escrita, carreira por carreira.',
       '',
@@ -151,12 +151,14 @@ export function createWriter(api) {
     ];
     return L.filter((x, k) => x || L[k - 1]).join('\n');
   }
-  function aiAsk(id) {
+  function aiAsk(id, startV) {
     const r = recipe(id); if (!r) return;
     const vs = vidsOf(r), nv = vs.filter(Boolean).length;
     // tutorial em vários vídeos: um pedido por vídeo; sugere o próximo que ainda não entrou na receita
-    const usedV = Math.max(0, ...[...(r.text || '').matchAll(/\[\s*v(\d{1,2})\s/gi)].map(m => +m[1] - 1));
-    const defV = !(r.text || '').trim() ? 0 : Math.min(vs.length - 1, Math.max(1, usedV + 1));
+    const txt = $('#wtext')?.value ?? r.text ?? '';
+    const usedV = Math.max(0, ...[...txt.matchAll(/\[\s*v(\d{1,2})\s/gi)].map(m => +m[1] - 1));
+    const defV = startV != null && vs[startV] ? startV : !txt.trim() ? 0 : Math.min(vs.length - 1, Math.max(1, usedV + 1));
+    let goNext = false;
     openDlg(`<form class="dform" id="waif"><h2>🤖 Pedido para uma IA</h2>
       ${nv > 1 ? `<label class="f">De qual vídeo é este pedido?<select id="waiv">${vs.map((u, k) => u ? `<option value="${k}" ${k === defV ? 'selected' : ''}>${tr('Vídeo')} ${k + 1}</option>` : '').join('')}</select><span class="hint">Um vídeo por vez: a resposta entra no fim da receita, depois do que já está escrito.</span></label>` : ''}
       <p class="hint">1. No YouTube, abra a descrição do vídeo e toque em <b>Mostrar transcrição</b>. Copie o texto e cole aqui.</p>
@@ -167,16 +169,24 @@ export function createWriter(api) {
       <div class="actions"><button type="button" class="btn" id="wailk">🔗 Copiar pedido só com o link</button>${navigator.share ? '<button type="button" class="btn" id="wailks">Enviar…</button>' : ''}</div>` : ''}
       <p class="hint">3. Copie a resposta da IA e cole aqui; ela entra no fim do texto da receita.</p>
       <textarea id="waians" rows="5" placeholder="Cole aqui a resposta da IA"></textarea>
-      <div class="actions end"><button type="button" class="btn ghost" data-close>Fechar</button><button class="btn primary">Colocar na receita</button></div></form>`,
+      <div class="actions end"><button type="button" class="btn ghost" data-close>Fechar</button><button class="btn${nv > 1 ? '' : ' primary'}" id="waiput">Colocar na receita</button>${nv > 1 ? '<button type="button" class="btn primary" id="wainext" hidden></button>' : ''}</div></form>`,
       () => {
         const ans = $('#waians').value.replace(/^```\w*\n?|```\s*$/g, '').trim();
-        if (!ans) { toast('Cole a resposta da IA primeiro'); return false; }
+        if (!ans) { goNext = false; toast('Cole a resposta da IA primeiro'); return false; }
         const ta = $('#wtext');
         if (ta) { ta.focus(); ta.setSelectionRange(ta.value.length, ta.value.length); insert(ta, (ta.value.trim() ? '\n\n' : '') + ans); }
         else { const cur = recipe(id); save('recipes', { ...cur, text: [cur.text || '', ans].filter(x => x.trim()).join('\n\n') }); }
         toast('Receita colada. Confira com o vídeo!');
+        // próximo vídeo: abre o pedido dele logo depois de fechar este
+        if (goNext) { const nx = nextV(); setTimeout(() => aiAsk(id, nx), 60); }
       });
     const pv = () => +($('#waiv')?.value || 0);
+    const nextV = () => vs.findIndex((u, k) => k > pv() && u);
+    // não é o último vídeo: "Colocar e ir para o vídeo N"
+    const nb = $('#wainext');
+    const upd = () => { if (!nb) return; const n = nextV(); nb.hidden = n < 0; nb.textContent = `${tr('Colocar e ir para o vídeo')} ${n + 1}`; $('#waiput').classList.toggle('primary', n < 0); };
+    upd(); $('#waiv')?.addEventListener('change', upd);
+    nb?.addEventListener('click', () => { goNext = true; $('#waif').requestSubmit(); });
     const text = () => aiPrompt(recipe(id), $('#waitr').value.trim(), $('#wnot')?.value || notation(), pv());
     $('#waicp').addEventListener('click', async () => {
       if (!$('#waitr').value.trim()) toast('Sem transcrição: o pedido vai com um espaço para você colar');

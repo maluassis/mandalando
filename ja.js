@@ -813,6 +813,8 @@ const textos = {
   'Tutoriais em vários vídeos: na ideia e na receita, “Mais vídeos” guarda os links das partes 2, 3…; o “🤖 Pedido p/ IA” pergunta de qual vídeo é e já sugere o próximo, manda junto o fim do que está escrito para a IA continuar dali, e a resposta entra no fim da receita. Os minutos dos outros vídeos ficam como [v2 03:25]; no editor e no modo seguir, “▶ Vídeos” tem um botão por vídeo e tocar num minuto troca para o vídeo certo.': '複数の動画のチュートリアル：アイデアとレシピの「ほかの動画」にパート 2、3… のリンクを保存。「🤖 AI へのリクエスト」はどの動画かを聞いて次の動画を提案し、書いた内容の終わりを添えて続きから書いてもらい、回答はレシピの最後に入ります。ほかの動画の時間は [v2 03:25] の形に。エディターと追従モードでは「▶ 動画」に動画ごとのボタンがあり、時間をタップすると正しい動画に切り替わります。',
   'Campo “Mais vídeos”: o teclado agora mostra o Enter para pular de linha entre um link e outro (dá também para separar os links com espaço).': '「ほかの動画」欄：キーボードに改行キーが出るようになり、リンクごとに改行できます（スペースで区切ってもOK）。',
   'Vídeos acrescentados numa ideia depois de escrever a receita agora passam para essa receita (e para as cópias dela, como a do projeto) ao salvar ou abrir a ideia.': 'レシピを書いたあとでアイデアに追加した動画が、アイデアを保存または開いたときにそのレシピ（プロジェクト用などのコピーにも）に入るようになりました。',
+  'Colocar e ir para o vídeo': '追加して次の動画へ：動画',
+  'Pedido para IA em tutoriais de vários vídeos: quando não é o último vídeo, o botão “Colocar e ir para o vídeo N” cola a resposta na receita e já abre o pedido do vídeo seguinte, com o fim do texto para a IA continuar dali.': '複数動画のチュートリアルの AI リクエスト：最後の動画でなければ「追加して次の動画へ：動画 N」ボタンで回答をレシピに入れ、次の動画のリクエストをすぐ開きます。続きから書けるよう文章の終わりも添えます。',
 };
 
 const padroes = [

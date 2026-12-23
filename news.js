@@ -1,5 +1,8 @@
 // Novidades de cada versão, da mais nova para a mais antiga. Ao lançar uma versão, acrescente uma entrada no topo.
 export const NEWS = [
+  { v: '0.41.3', d: '2026-12-23', items: [
+    'Pedido para IA em tutoriais de vários vídeos: quando não é o último vídeo, o botão “Colocar e ir para o vídeo N” cola a resposta na receita e já abre o pedido do vídeo seguinte, com o fim do texto para a IA continuar dali.',
+  ] },
   { v: '0.41.2', d: '2026-12-23', items: [
     'Vídeos acrescentados numa ideia depois de escrever a receita agora passam para essa receita (e para as cópias dela, como a do projeto) ao salvar ou abrir a ideia.',
   ] },
