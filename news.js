@@ -1,5 +1,8 @@
 // Novidades de cada versão, da mais nova para a mais antiga. Ao lançar uma versão, acrescente uma entrada no topo.
 export const NEWS = [
+  { v: '0.38.0', d: '2026-12-23', items: [
+    'Pedido para IA: botão “🔗 Copiar pedido só com o link”, para o Gemini (ou outra IA que assiste vídeos), sem precisar da transcrição. Trocar a notação no editor agora oferece converter a receita inteira (pt ⇄ US ⇄ UK). A página do projeto mostra as marcações e anotações do PDF daquele projeto, que agora também vão na sincronização com o OneDrive. Nos ajustes (Contador e leitor), lembrete opcional de projetos parados, desligado por padrão.',
+  ] },
   { v: '0.37.0', d: '2026-12-23', items: [
     'PDF aberto pelo projeto: marca-texto, lápis e anotações agora ficam só no projeto (começam com as da receita), sem mudar a original. Aberto pela página da receita, continuam na original. E novo botão “⧉ Duplicar” para fazer uma cópia separada da receita, já ligada ao projeto se quiser.',
   ] },

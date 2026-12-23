@@ -765,6 +765,21 @@ const textos = {
   'Fica só neste projeto; a receita original não muda.': 'Остаётся только в этом проекте; исходная схема не меняется.',
   'Fica na receita original.': 'Сохраняется в исходной схеме.',
   'PDF aberto pelo projeto: marca-texto, lápis e anotações agora ficam só no projeto (começam com as da receita), sem mudar a original. Aberto pela página da receita, continuam na original. E novo botão “⧉ Duplicar” para fazer uma cópia separada da receita, já ligada ao projeto se quiser.': 'PDF, открытый из проекта: маркер, карандаш и заметки теперь сохраняются только в проекте (начиная с пометок схемы), не меняя оригинал. Открытый со страницы схемы — сохраняются в оригинале. И новая кнопка «⧉ Дублировать» — отдельная копия схемы, при желании сразу привязанная к проекту.',
+  'Marcações deste projeto': 'Пометки этого проекта',
+  'Projetos parados': 'Заброшенные проекты',
+  'Lembrar, no início, dos projetos em andamento sem crochê há um tempo': 'Напоминать на главной о проектах в работе, к которым давно не возвращались',
+  'Depois de': 'Через',
+  'Vem desligado. É só um cartão discreto, que some ao tocar em “Agora não”.': 'По умолчанию выключено. Просто ненавязчивая карточка, которая исчезает по нажатию «Не сейчас».',
+  'Esperando por você': 'Ждут вас',
+  'Agora não': 'Не сейчас',
+  'Sem transcrição? Algumas IAs, como o Gemini, assistem ao vídeo pelo link:': 'Нет текста видео? Некоторые ИИ, например Gemini, смотрят видео по ссылке:',
+  '🔗 Copiar pedido só com o link': '🔗 Скопировать запрос только со ссылкой',
+  'Pedido copiado. Cole no Gemini (ou outra IA que abra vídeos)': 'Запрос скопирован. Вставьте его в Gemini (или другой ИИ, который открывает видео)',
+  'Converter': 'Преобразовать',
+  'Só a barra': 'Только панель',
+  'Receita convertida. Confira os pontos menos comuns.': 'Схема преобразована. Проверьте редкие элементы.',
+  'Nada para converter': 'Нечего преобразовывать',
+  'Pedido para IA: botão “🔗 Copiar pedido só com o link”, para o Gemini (ou outra IA que assiste vídeos), sem precisar da transcrição. Trocar a notação no editor agora oferece converter a receita inteira (pt ⇄ US ⇄ UK). A página do projeto mostra as marcações e anotações do PDF daquele projeto, que agora também vão na sincronização com o OneDrive. Nos ajustes (Contador e leitor), lembrete opcional de projetos parados, desligado por padrão.': 'Запрос к ИИ: кнопка «🔗 Скопировать запрос только со ссылкой» для Gemini (или другого ИИ, который смотрит видео) — без текста видео. Смена обозначений в редакторе теперь предлагает преобразовать всю схему (pt ⇄ US ⇄ UK). На странице проекта видны его пометки и заметки в PDF, и они теперь синхронизируются с OneDrive. В настройках (Счётчик и чтение) — необязательное напоминание о заброшенных проектах, по умолчанию выключено.',
 };
 
 const padroes = [

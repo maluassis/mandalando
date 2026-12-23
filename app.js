@@ -8,7 +8,7 @@ import { LANG, LANGS, LOCALE, setLang, langChosen, suggestLang, startTranslating
 import { createStock, ICON_SCAN } from './stock.js';
 import { createCatalog } from './catalog.js';
 import { createWriter } from './writer.js';
-const APP_VERSION = '0.37.0';
+const APP_VERSION = '0.38.0';
 
 /* ---------- utilidades ---------- */
 const $ = (s, r = document) => r.querySelector(s);
@@ -244,6 +244,10 @@ const SET_PAGES = {
   contador: () => `<div class="card"><h2>Contador</h2>
       <label class="switch"><input type="checkbox" data-pref="vibrate" ${prefs().vibrate ? 'checked' : ''}> Vibrar a cada toque no contador</label>
       <p class="hint" style="margin-top:8px">“Manter tela ligada” e “zerar pontos ao passar de carreira” ficam no próprio contador, em cada projeto.</p></div>
+    <div class="card"><h2>Projetos parados</h2>
+      <label class="switch"><input type="checkbox" data-pref="stallOn" ${prefs().stallOn ? 'checked' : ''}> Lembrar, no início, dos projetos em andamento sem crochê há um tempo</label>
+      <label class="f" style="margin-top:10px">Depois de<select data-act-change="stalldays">${[14, 21, 30, 60, 90].map(d => `<option value="${d}" ${(prefs().stallDays || 30) === d ? 'selected' : ''}>${d} dias</option>`).join('')}</select></label>
+      <p class="hint">Vem desligado. É só um cartão discreto, que some ao tocar em “Agora não”.</p></div>
     <div class="card"><h2>Leitor de receitas</h2>
       <label class="switch"><input type="checkbox" data-pref="rdDark" ${prefs().rdDark ? 'checked' : ''}> Abrir as receitas no modo escuro</label>
       <p class="hint" style="margin-top:8px">Dentro do leitor, o botão ◐ troca na hora.</p></div>
@@ -284,6 +288,7 @@ const SET_PAGES = {
       <div class="card"><h2>Mandalando: Crochê Track</h2><p>Versão ${APP_VERSION}</p></div>`;
   },
 };
+document.addEventListener('change', e => { if (e.target.dataset?.actChange === 'stalldays') { setPref('stallDays', +e.target.value); toast('Salvo'); return; } });
 document.addEventListener('change', e => { const k = e.target.dataset?.pref; if (k) { setPref(k, e.target.checked).then(() => { if (k === 'rulerDim') render(); }); toast('Salvo'); } });
 
 const PALETTES = [
@@ -439,9 +444,10 @@ function openDlg(html, onSubmit) {
   if (f && onSubmit) f.onsubmit = async ev => { ev.preventDefault(); if (await onSubmit(new FormData(f), f) !== false) dlg.close(); };
 }
 dlg.addEventListener('click', e => { if (e.target === dlg || e.target.closest('[data-close]')) dlg.close(); });
-function ask(msg, ok = 'Excluir') {
+function ask(msg, ok = 'Excluir', no = 'Cancelar') {
+  const cls = no === 'Cancelar' ? 'danger' : 'primary';
   return new Promise(res => {
-    openDlg(`<div class="dform"><p>${esc(msg)}</p><div class="actions end"><button type="button" class="btn ghost" id="askNo">Cancelar</button><button type="button" class="btn danger" id="askYes">${esc(ok)}</button></div></div>`);
+    openDlg(`<div class="dform"><p>${esc(msg)}</p><div class="actions end"><button type="button" class="btn ghost" id="askNo">${esc(no)}</button><button type="button" class="btn ${cls}" id="askYes">${esc(ok)}</button></div></div>`);
     $('#askNo').onclick = () => { dlg.close(); res(false); };
     $('#askYes').onclick = () => { dlg.close(); res(true); };
   });
@@ -574,6 +580,7 @@ function vToday() {
   ${sync.banner(esc) ? `<section class="band">${sync.banner(esc)}</section>` : ''}
   <section class="band tgrid">
     ${name ? '' : `<form class="card namecard" id="nameform">${langChips()}<label class="f">Qual é o seu nome?<input id="u-name" name="name" placeholder="Para a saudação aqui em cima" autocomplete="given-name"></label><button class="btn primary">Salvar</button></form>`}
+    ${stallCard()}
     ${cfg.order.filter(k => !cfg.off.includes(k) && B[k]).map(k => B[k]()).join('\n')}
     <button class="btn ghost small homeedit" data-act="homeedit">✎ Personalizar o início</button>
   </section>`;
@@ -627,6 +634,17 @@ document.addEventListener('click', e => {
 }, true);
 document.addEventListener('toggle', e => { if (e.target.matches?.('details.pop') && e.target.open) for (const d of $$('details.pop[open]')) if (d !== e.target) d.open = false; }, true);
 
+// projetos em andamento sem sessão há N dias (só com a opção ligada nos ajustes)
+function stallCard() {
+  const pf = prefs(); if (!pf.stallOn) return '';
+  const days = pf.stallDays || 30, lim = Date.now() - days * 864e5, snooze = S.meta.stall?.until || 0;
+  if (snooze > Date.now()) return '';
+  const last = p => { const ss = sessionsOf(p.id)[0]; return Math.max(ss ? parseYmd(ss.date).getTime() : 0, p.startDate ? parseYmd(p.startDate).getTime() : 0, p.createdAt || 0); };
+  const l = S.projects.filter(p => !p.deleted && p.status === 'andamento' && last(p) < lim).sort((a, b) => last(a) - last(b)).slice(0, 6);
+  if (!l.length) return '';
+  return `<div class="sec stall"><div class="sechead"><h2>Esperando por você</h2><button class="btn small ghost" data-act="stallsnooze">Agora não</button></div>
+    <div class="hscroll">${l.map(p => `<a class="mini" href="#p-${p.id}">${coverHtml(p, 'mcover')}<b>${esc(p.name)}</b><span>${Math.floor((Date.now() - last(p)) / 864e5)} dias</span></a>`).join('')}</div></div>`;
+}
 const HOME_BLOCKS = [['continuar', 'Continuar o projeto'], ['atalhos', 'Atalhos'], ['negocios', 'Negócios'], ['semana', 'Últimos 7 dias'], ['agulhas', 'Também nas agulhas'], ['recentes', 'Últimos projetos'],
   ['ideias', 'Inspirações recentes'], ['receitas', 'Receitas recentes'], ['estoque', 'Estoque']];
 // [id, nome, destino (#rota ou ação), mostrar só se]
@@ -884,7 +902,7 @@ function tSummary(p) {
       <dt>Terminou</dt><dd>${fmtDate(p.endDate)}</dd>
       <dt>Tempo</dt><dd>${fmtMin(minutesOf(p.id))} em ${ss.length} ${ss.length === 1 ? 'sessão' : 'sessões'}</dd>
     </dl></div>
-    ${recipe(p.recipeId) ? `<div class="card rlink"><h2>${recipe(p.recipeId).written ? 'Receita escrita' : 'Receita em PDF'}</h2>${recipeChip(recipe(p.recipeId), p)}<button class="btn small" data-act="rdup" data-id="${p.recipeId}" data-p="${p.id}">⧉ Duplicar a receita para este projeto</button></div>${recipe(p.recipeId).written && p.status !== 'finalizado' ? stock.recipeCard(recipe(p.recipeId)) : ''}` : ''}
+    ${recipe(p.recipeId) ? `<div class="card rlink"><h2>${recipe(p.recipeId).written ? 'Receita escrita' : 'Receita em PDF'}</h2>${recipeChip(recipe(p.recipeId), p)}<button class="btn small" data-act="rdup" data-id="${p.recipeId}" data-p="${p.id}">⧉ Duplicar a receita para este projeto</button></div>${recipeParts(recipe(p.recipeId)).length ? marksCard(recipe(p.recipeId), p) : ''}${recipe(p.recipeId).written && p.status !== 'finalizado' ? stock.recipeCard(recipe(p.recipeId)) : ''}` : ''}
     ${p.notes ? `<div class="card"><h2>Notas</h2><p class="notes">${esc(p.notes)}</p></div>` : ''}
     <div class="actions">
       <a class="btn primary" href="#editar-${p.id}">Editar</a>
@@ -1885,18 +1903,19 @@ function setReaderTool(t) {
   if (TOOL) { if (bar) bar.outerHTML = mkBar(); else $('.rbar')?.insertAdjacentHTML('afterend', mkBar()); } else bar?.remove();
   RD?.inst?.setTool(TOOL, TOOL === 'pen' ? PEN_COLOR : MK_COLOR);
 }
-function marksCard(r) {
-  const parts = recipeParts(r), all = [];
-  parts.forEach((pt, k) => { for (const m of marksOf(r.id, pt.id)) all.push({ ...m, part: pt.id, k }); });
+function marksCard(r, p) {
+  if (p && !p.marks) return ''; // projeto que ainda não marcou nada usa as da receita
+  const parts = recipeParts(r), all = [], dp = p ? ` data-p="${p.id}"` : '';
+  parts.forEach((pt, k) => { for (const m of marksOf(r.id, pt.id, p?.id)) all.push({ ...m, part: pt.id, k }); });
   if (!all.length) return '';
   const pens = all.filter(m => m.type === 'pen').length, hl = all.length - pens;
   all.sort((a, b) => a.k - b.k || a.page - b.page || (a.y || 0) - (b.y || 0));
   const notes = all.filter(m => m.note);
   const where = m => `${parts.length > 1 ? `Parte ${m.k + 1}, ` : ''}página ${m.page + 1}`;
-  return `<div class="card"><h2>Marcações e anotações</h2>
+  return `<div class="card"><h2>${p ? 'Marcações deste projeto' : 'Marcações e anotações'}</h2>
     <p class="muted">${[hl && `${hl} ${hl === 1 ? 'trecho marcado' : 'trechos marcados'}${notes.length ? ` (${notes.length} com anotação)` : ''}`, pens && `${pens} ${pens === 1 ? 'desenho' : 'desenhos'} a lápis`].filter(Boolean).join(' · ')}.</p>
-    ${notes.length ? `<ul class="mklist">${notes.map(m => `<li><span class="dot mk-${m.color || 'amarelo'}"></span><span class="tx">${esc(m.note)}<small>${where(m)}</small></span><button class="btn small" data-act="mkgo" data-id="${r.id}" data-part="${m.part}" data-page="${m.page}" data-y="${m.y}">Ver</button></li>`).join('')}</ul>` : '<p class="hint">Toque num trecho marcado, dentro do leitor, para escrever uma anotação.</p>'}
-    <div class="actions"><button class="btn small ghost danger" data-act="mkclear" data-id="${r.id}">Apagar todas</button></div></div>`;
+    ${notes.length ? `<ul class="mklist">${notes.map(m => `<li><span class="dot mk-${m.color || 'amarelo'}"></span><span class="tx">${esc(m.note)}<small>${where(m)}</small></span><button class="btn small" data-act="mkgo" data-id="${r.id}"${dp} data-part="${m.part}" data-page="${m.page}" data-y="${m.y}">Ver</button></li>`).join('')}</ul>` : '<p class="hint">Toque num trecho marcado, dentro do leitor, para escrever uma anotação.</p>'}
+    <div class="actions"><button class="btn small ghost danger" data-act="mkclear" data-id="${r.id}"${dp}>Apagar todas</button></div></div>`;
 }
 function markDialog(rid, partId, id, pid) {
   const list = marksOf(rid, partId, pid), m = list.find(x => x.id === id); if (!m) return;
@@ -2398,6 +2417,7 @@ const ACT = {
   rmYarn: el => el.closest('.yrow').remove(),
   iadd: () => inspForm(),
   ropen: el => go(`#rec-${el.dataset.id}`),
+  stallsnooze: async () => { await setMeta('stall', { until: Date.now() + 14 * 864e5 }); render(); },
   redit: el => { const r = recipe(el.dataset.id); if (r) recipeForm(r); },
   rdup: el => dupRecipe(el.dataset.id, el.dataset.p || ''),
   rdel: async el => {
@@ -2417,6 +2437,14 @@ const ACT = {
   mktool: el => setReaderTool(el.dataset.v),
   setlang: el => { if (el.dataset.v === LANG) return; setLang(el.dataset.v); location.reload(); },
   mkclear: async el => {
+    if (el.dataset.p) {
+      const p = proj(el.dataset.p); if (!p?.marks) return;
+      const n = Object.values(p.marks).reduce((t, l) => t + l.length, 0);
+      if (!await ask(`Apagar ${n === 1 ? 'a marcação' : `as ${n} marcações e desenhos`} deste projeto? A receita original não muda.`, 'Apagar todas')) return;
+      const before = p.marks;
+      await save('projects', { ...p, marks: {} }); render();
+      return toastUndo(n === 1 ? 'Marcação apagada' : `${n} apagadas`, async () => { await save('projects', { ...proj(p.id), marks: before }); render(); });
+    }
     const r = recipe(el.dataset.id); if (!r?.marks) return;
     const n = Object.values(r.marks).reduce((t, l) => t + l.length, 0);
     if (!await ask(`Apagar ${n === 1 ? 'a marcação' : `as ${n} marcações e desenhos`} desta receita? As anotações escritas também somem.`, 'Apagar todas')) return;
@@ -2429,7 +2457,7 @@ const ACT = {
     for (const b of $$('#mkbar .sw')) b.setAttribute('aria-pressed', b === el);
     RD?.inst?.setTool(TOOL, TOOL === 'pen' ? PEN_COLOR : MK_COLOR);
   },
-  mkgo: el => { RD_GOTO = { part: el.dataset.part, page: +el.dataset.page, y: +el.dataset.y }; RD_PART = el.dataset.part; go(`#ler-${el.dataset.id}`); },
+  mkgo: el => { RD_GOTO = { part: el.dataset.part, page: +el.dataset.page, y: +el.dataset.y }; RD_PART = el.dataset.part; go(`#ler-${el.dataset.id}${el.dataset.p ? '-' + el.dataset.p : ''}`); },
   rpart: el => { RD_PART = el.dataset.part; go(`#ler-${el.dataset.id}`); },
   rnext: () => { if (!RD) return; const ps = recipeParts(recipe(RD.rid)), k = ps.findIndex(pt => pt.id === RD.part); if (ps[k + 1]) openPart(RD, ps[k + 1].id); },
   rpmove: async el => { const r = recipe(el.dataset.id); if (!r) return; const ps = [...recipeParts(r)], k = +el.dataset.k, j = k + +el.dataset.d; if (!ps[j]) return; [ps[k], ps[j]] = [ps[j], ps[k]]; await save('recipes', withParts(r, ps)); render(); },
@@ -2607,7 +2635,7 @@ Object.assign(ACT, stock.acts);
 const catalog = createCatalog({ pdfReady: f => writer.pdfReady(f), S, save, setMeta, esc, toast, openDlg, ask, render, uid, imgUrl, $, $$, dlg, fmtMin, minutesOf, photosOf, coverOf, fmtDate, shrink, blobToDataUrl, LOCALE,
   priceOf: p => bizPrefs().on ? bizCall('priceText', p) : '', mandala: mandalaSvg, statusName: s => STATUS[s] || '' });
 Object.assign(ACT, catalog.acts);
-const writer = createWriter({ S, save, esc, toast, openDlg, go, render, uid, $, $$, prefs, setPref, setMeta, safeUrl, recipe, ask, shrink, today, proj, counters, readerProject, fmtDate,
+const writer = createWriter({ S, save, esc, toast, toastUndo, openDlg, go, render, uid, $, $$, prefs, setPref, setMeta, safeUrl, recipe, ask, shrink, today, proj, counters, readerProject, fmtDate,
   timerBtn, wake: { on: () => !!wakeLock, set: on => setWake(on, true) },
   setRows: async (p, v) => { const c = counters(p); if (v > c.rows && c.autoReset) c.stitches = 0; c.rows = v; if (p.status !== 'andamento' || !p.startDate) await touchProject(p); else await save('projects', p); },
   toImage, isImg,

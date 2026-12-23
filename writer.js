@@ -67,6 +67,46 @@ export function createWriter(api) {
     f.addEventListener('change', () => { const mine = f.kind.value === 'mine'; $('#w-video').hidden = mine; $('#w-mine').hidden = !mine; });
   }
 
+  /* ---------- conversão de notação (pt ⇄ US ⇄ UK) ---------- */
+  // [us, uk, pt]: abreviações e expressões comuns; o resto fica como está
+  const CONV = [
+    ['magic ring', 'magic ring', 'anel mágico'], ['MR', 'MR', 'anel mágico'],
+    ['sc2tog', 'dc2tog', '2 pb juntos'], ['hdc2tog', 'htr2tog', '2 mpa juntos'], ['dc2tog', 'tr2tog', '2 pa juntos'], ['dc3tog', 'tr3tog', '3 pa juntos'],
+    ['sl st', 'ss', 'pbx'], ['ch', 'ch', 'corr'], ['sc', 'dc', 'pb'], ['hdc', 'htr', 'mpa'], ['dc', 'tr', 'pa'], ['tr', 'dtr', 'pad'], ['dtr', 'trtr', 'pat'],
+    ['inc', 'inc', 'aum'], ['dec', 'dec', 'dim'], ['sts', 'sts', 'pts'], ['st', 'st', 'pt'], ['sk', 'miss', 'pular'], ['sp', 'sp', 'esp'],
+    ['FLO', 'FLO', 'alça da frente'], ['BLO', 'BLO', 'alça de trás'], ['popcorn', 'popcorn', 'pipoca'], ['bobble', 'bobble', 'ponto bolha'], ['picot', 'picot', 'picô'],
+    ['in the same st', 'in the same st', 'no mesmo ponto'], ['in same st', 'in same st', 'no mesmo ponto'], ['in next st', 'in next st', 'no próximo ponto'], ['in each st', 'in each st', 'em cada ponto'],
+    ['in next', 'in next', 'no próximo'], ['in each', 'in each', 'em cada'], ['in ring', 'in ring', 'no anel'], ['around', 'around', 'ao redor'],
+    ['counts as', 'counts as', 'conta como'], ['times', 'times', 'vezes'], ['repeat', 'repeat', 'repetir'], ['rep', 'rep', 'repetir'], ['join with', 'join with', 'fechar com'], ['join', 'join', 'fechar'],
+  ];
+  const IDX = { us: 0, uk: 1, pt: 2 };
+  function convertNota(text, from, to) {
+    const a = IDX[from], b = IDX[to];
+    // mais longos primeiro; uma passada só, para "dc" (UK) virar "sc" sem depois virar outra coisa
+    const pairs = new Map();
+    for (const row of CONV) { const k = row[a].toLowerCase(); if (!pairs.has(k)) pairs.set(k, row[b]); }
+    if (from === 'pt') { pairs.set('am', to === 'pt' ? 'am' : 'MR'); pairs.set('correntes', 'ch'); pairs.set('corrente', 'ch'); pairs.set('pontos', 'sts'); pairs.set('ponto', 'st'); }
+    const keys = [...pairs.keys()].sort((x, y) => y.length - x.length).map(k => k.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/ /g, '\\s+'));
+    const re = new RegExp(`(^|[^\\p{L}\\d])(${keys.join('|')})(?=$|[^\\p{L}])`, 'giu');
+    const out = text.split('\n').map(line => {
+      // rótulos das carreiras: R3 ⇄ C3, Rnd 3 ⇄ C3
+      let l = line.replace(/^(\s*(?:\[[^\]]*\]\s*)?)(?:(Rnd|Round|Row|R|Carreira|Volta|C)\s*(\d+))/i, (m, pre, w, n) => pre + (to === 'pt' ? 'C' : 'R') + n);
+      if (to === 'pt') l = l.replace(/\b(?:in|into) (?:the )?next (\d+)/gi, 'nos próximos $1');
+      else if (from === 'pt') l = l.replace(/\bnos pr[óo]ximos (\d+)/gi, 'in next $1');
+      return l.replace(re, (m, pre, w) => { const v = pairs.get(w.toLowerCase().replace(/\s+/g, ' ')); return v == null ? m : pre + v; });
+    });
+    return out.join('\n');
+  }
+  // em que notação o texto parece estar
+  function guessNota(text) {
+    const t = ' ' + text.toLowerCase() + ' ';
+    const c = re => (t.match(re) || []).length;
+    const pt = c(/[^\p{L}](pb|pa|mpa|corr|pbx|aum|dim|pts?)[^\p{L}]/gu), en = c(/[^\p{L}](sc|hdc|dc|ch|sl st|inc|dec|sts?|htr|ss|tr)[^\p{L}]/gu);
+    if (pt > en) return 'pt';
+    if (!en) return '';
+    return c(/[^\p{L}](htr|ss|miss)[^\p{L}]/gu) > c(/[^\p{L}](hdc|sl st|sc|sk)[^\p{L}]/gu) ? 'uk' : 'us';
+  }
+
   /* ---------- pedido para uma IA: transcrição do vídeo → receita no formato do app ---------- */
   const NOTE_AI = {
     pt: 'Use a notação brasileira (corr, pbx, pb, mpa, pa, pad, aum, dim, anel mágico) e numere as carreiras como C1:, C2:, C3:…',
@@ -93,8 +133,7 @@ export function createWriter(api) {
       '- Não invente pontos ou contagens. Onde a transcrição não deixar claro (a pessoa só mostra, "faz assim"), escreva a carreira como der e marque com (?) para eu conferir no vídeo.',
       '- Responda só com a receita, sem comentários antes ou depois.',
       '',
-      'Transcrição:',
-      trans || '(cole aqui a transcrição do vídeo)',
+      ...(trans === null ? ['Assista ao vídeo do link acima (use a legenda ou a transcrição dele) e escreva a receita a partir dele.'] : ['Transcrição:', trans || '(cole aqui a transcrição do vídeo)']),
     ];
     return L.filter((x, k) => x || L[k - 1]).join('\n');
   }
@@ -105,6 +144,8 @@ export function createWriter(api) {
       <textarea id="waitr" rows="6" placeholder="Cole aqui a transcrição (pode ser com os minutos)"></textarea>
       <p class="hint">2. Copie o pedido pronto (ou envie direto para o app do Claude ou de outra IA) e mande para ela.</p>
       <div class="actions"><button type="button" class="btn primary" id="waicp">📋 Copiar pedido</button>${navigator.share ? '<button type="button" class="btn" id="waish">Enviar…</button>' : ''}</div>
+      ${r.link ? `<p class="hint">Sem transcrição? Algumas IAs, como o Gemini, assistem ao vídeo pelo link:</p>
+      <div class="actions"><button type="button" class="btn" id="wailk">🔗 Copiar pedido só com o link</button>${navigator.share ? '<button type="button" class="btn" id="wailks">Enviar…</button>' : ''}</div>` : ''}
       <p class="hint">3. Copie a resposta da IA e cole aqui; ela entra no fim do texto da receita.</p>
       <textarea id="waians" rows="5" placeholder="Cole aqui a resposta da IA"></textarea>
       <div class="actions end"><button type="button" class="btn ghost" data-close>Fechar</button><button class="btn primary">Colocar na receita</button></div></form>`,
@@ -123,6 +164,9 @@ export function createWriter(api) {
       catch { const t = $('#waitr'); t.value = text(); t.select(); toast('Selecionei o pedido: copie pelo menu'); }
     });
     $('#waish')?.addEventListener('click', () => navigator.share({ text: text() }).catch(() => {}));
+    const ltext = () => aiPrompt(recipe(id), null, $('#wnot')?.value || notation());
+    $('#wailk')?.addEventListener('click', async () => { try { await navigator.clipboard.writeText(ltext()); toast('Pedido copiado. Cole no Gemini (ou outra IA que abra vídeos)'); } catch { const t = $('#waitr'); t.value = ltext(); t.select(); toast('Selecionei o pedido: copie pelo menu'); } });
+    $('#wailks')?.addEventListener('click', () => navigator.share({ text: ltext() }).catch(() => {}));
   }
 
   /* ---------- editor ---------- */
@@ -309,7 +353,18 @@ export function createWriter(api) {
     // 📷: câmera ou galeria; a foto fica na carreira onde estava o cursor
     $('#wphbtn').onclick = async () => { const st = stepAt(ta); await flush(); photoAsk(id, st); };
     $('#wphstrip').onclick = async e => { const b = e.target.closest('[data-ph]'), add = e.target.closest('.wphadd'); if (!b && !add) return; const st = stepAt(ta); await flush(); if (b) photoEdit(id, b.dataset.ph); else photoAsk(id, st); };
-    $('#wnot').onchange = async e => { await setPref('notation', e.target.value); box.innerHTML = bar(); };
+    $('#wnot').onchange = async e => {
+      const from = notation(), to = e.target.value;
+      await setPref('notation', to); box.innerHTML = bar();
+      const ta = $('#wtext'); if (!ta?.value.trim() || from === to) return;
+      const guess = guessNota(ta.value) || from;
+      if (guess === to) return;
+      if (!await ask(`Converter o texto da receita de ${NOTATIONS[guess].name} para ${NOTATIONS[to].name}? Você pode desfazer logo depois.`, 'Converter', 'Só a barra')) return;
+      const before = ta.value, after = convertNota(before, guess, to);
+      if (after === before) return toast('Nada para converter');
+      ta.value = after; ta.dispatchEvent(new Event('input', { bubbles: true }));
+      api.toastUndo('Receita convertida. Confira os pontos menos comuns.', () => { ta.value = before; ta.dispatchEvent(new Event('input', { bubbles: true })); });
+    };
     if (!ta.value) setTimeout(() => ta.focus(), 50);
   }
 

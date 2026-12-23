@@ -756,6 +756,21 @@ const textos = {
   'Fica só neste projeto; a receita original não muda.': 'この作品だけに残り、元のレシピは変わりません。',
   'Fica na receita original.': '元のレシピに保存されます。',
   'PDF aberto pelo projeto: marca-texto, lápis e anotações agora ficam só no projeto (começam com as da receita), sem mudar a original. Aberto pela página da receita, continuam na original. E novo botão “⧉ Duplicar” para fazer uma cópia separada da receita, já ligada ao projeto se quiser.': '作品から開いた PDF：マーカー・鉛筆・メモはその作品だけに保存され（最初はレシピのマークから）、元は変わりません。レシピのページから開くと元に保存されます。新ボタン「⧉ 複製」でレシピの別コピーを作り、作品につなぐこともできます。',
+  'Marcações deste projeto': 'この作品のマーク',
+  'Projetos parados': '止まっている作品',
+  'Lembrar, no início, dos projetos em andamento sem crochê há um tempo': 'ホームで、しばらく編んでいない進行中の作品を知らせる',
+  'Depois de': '期間',
+  'Vem desligado. É só um cartão discreto, que some ao tocar em “Agora não”.': '初期設定はオフ。控えめなカードで、「今はいい」をタップすると消えます。',
+  'Esperando por você': 'あなたを待っています',
+  'Agora não': '今はいい',
+  'Sem transcrição? Algumas IAs, como o Gemini, assistem ao vídeo pelo link:': '文字起こしがない？Gemini など一部の AI はリンクから動画を見られます：',
+  '🔗 Copiar pedido só com o link': '🔗 リンクだけの依頼をコピー',
+  'Pedido copiado. Cole no Gemini (ou outra IA que abra vídeos)': '依頼をコピーしました。Gemini（など動画を開ける AI）に貼り付けてください',
+  'Converter': '変換',
+  'Só a barra': 'バーだけ',
+  'Receita convertida. Confira os pontos menos comuns.': 'レシピを変換しました。珍しい目は確認してください。',
+  'Nada para converter': '変換するものはありません',
+  'Pedido para IA: botão “🔗 Copiar pedido só com o link”, para o Gemini (ou outra IA que assiste vídeos), sem precisar da transcrição. Trocar a notação no editor agora oferece converter a receita inteira (pt ⇄ US ⇄ UK). A página do projeto mostra as marcações e anotações do PDF daquele projeto, que agora também vão na sincronização com o OneDrive. Nos ajustes (Contador e leitor), lembrete opcional de projetos parados, desligado por padrão.': 'AIへの依頼：Gemini（など動画を見られる AI）向けに「🔗 リンクだけの依頼をコピー」ボタン。文字起こし不要です。編集画面で記号を切り替えると、レシピ全体の変換（pt ⇄ US ⇄ UK）を提案します。作品ページにその作品の PDF マークとメモを表示し、OneDrive とも同期します。設定（カウンターとリーダー）に、止まっている作品の通知（任意・初期オフ）。',
 };
 
 const padroes = [

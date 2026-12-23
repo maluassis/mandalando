@@ -757,6 +757,21 @@ const textos = {
   'Fica só neste projeto; a receita original não muda.': 'Queda solo en este proyecto; la receta original no cambia.',
   'Fica na receita original.': 'Queda en la receta original.',
   'PDF aberto pelo projeto: marca-texto, lápis e anotações agora ficam só no projeto (começam com as da receita), sem mudar a original. Aberto pela página da receita, continuam na original. E novo botão “⧉ Duplicar” para fazer uma cópia separada da receita, já ligada ao projeto se quiser.': 'PDF abierto desde el proyecto: marcador, lápiz y notas ahora quedan solo en el proyecto (empiezan con las de la receta), sin cambiar la original. Abierto desde la receta, siguen en la original. Y nuevo botón “⧉ Duplicar” para hacer una copia separada de la receta, ya ligada al proyecto si quieres.',
+  'Marcações deste projeto': 'Marcas de este proyecto',
+  'Projetos parados': 'Proyectos parados',
+  'Lembrar, no início, dos projetos em andamento sem crochê há um tempo': 'Recordar en el inicio los proyectos en curso sin tejer desde hace un tiempo',
+  'Depois de': 'Después de',
+  'Vem desligado. É só um cartão discreto, que some ao tocar em “Agora não”.': 'Viene apagado. Es solo una tarjeta discreta que desaparece al tocar “Ahora no”.',
+  'Esperando por você': 'Esperándote',
+  'Agora não': 'Ahora no',
+  'Sem transcrição? Algumas IAs, como o Gemini, assistem ao vídeo pelo link:': '¿Sin transcripción? Algunas IA, como Gemini, ven el video por el enlace:',
+  '🔗 Copiar pedido só com o link': '🔗 Copiar pedido solo con el enlace',
+  'Pedido copiado. Cole no Gemini (ou outra IA que abra vídeos)': 'Pedido copiado. Pégalo en Gemini (u otra IA que abra videos)',
+  'Converter': 'Convertir',
+  'Só a barra': 'Solo la barra',
+  'Receita convertida. Confira os pontos menos comuns.': 'Receta convertida. Revisa los puntos menos comunes.',
+  'Nada para converter': 'Nada que convertir',
+  'Pedido para IA: botão “🔗 Copiar pedido só com o link”, para o Gemini (ou outra IA que assiste vídeos), sem precisar da transcrição. Trocar a notação no editor agora oferece converter a receita inteira (pt ⇄ US ⇄ UK). A página do projeto mostra as marcações e anotações do PDF daquele projeto, que agora também vão na sincronização com o OneDrive. Nos ajustes (Contador e leitor), lembrete opcional de projetos parados, desligado por padrão.': 'Pedido a IA: botón “🔗 Copiar pedido solo con el enlace”, para Gemini (u otra IA que ve videos), sin transcripción. Cambiar la notación en el editor ahora ofrece convertir toda la receta (pt ⇄ US ⇄ UK). La página del proyecto muestra las marcas y notas del PDF de ese proyecto, que ahora también se sincronizan con OneDrive. En ajustes (Contador y lector), recordatorio opcional de proyectos parados, apagado por defecto.',
 };
 
 const padroes = [

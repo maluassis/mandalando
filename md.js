@@ -77,10 +77,10 @@ function writeFront(known, entries, order) {
 }
 
 /* ---------- seções do corpo ---------- */
-const SEC = { notas: 'notas', diario: 'diario', fotos: 'fotos' };
+const SEC = { notas: 'notas', diario: 'diario', fotos: 'fotos', 'anotacoes no pdf': 'marcas' };
 function splitSections(body) {
   const lines = body.split(/\r?\n/);
-  const out = { pre: [], notas: null, diario: null, fotos: null, extra: [] };
+  const out = { pre: [], notas: null, diario: null, fotos: null, marcas: null, extra: [] };
   let cur = out.pre, curKey = 'pre';
   for (const l of lines) {
     const h = l.match(/^##\s+(.+?)\s*#*\s*$/);
@@ -95,7 +95,7 @@ function splitSections(body) {
   while (out.pre.length && !out.pre[0].trim()) out.pre.shift();
   if (out.pre[0] && /^#\s/.test(out.pre[0])) out.pre.shift();
   const trimBlock = a => (a || []).join('\n').replace(/^\s*\n/, '').replace(/\s+$/, '');
-  return { pre: trimBlock(out.pre), notas: trimBlock(out.notas), diario: out.diario || [], fotos: out.fotos || [], extra: trimBlock(out.extra) };
+  return { pre: trimBlock(out.pre), notas: trimBlock(out.notas), diario: out.diario || [], fotos: out.fotos || [], marcas: out.marcas, extra: trimBlock(out.extra) };
 }
 
 /* ---------- duração ---------- */
@@ -151,6 +151,8 @@ export function projectToMd(p, sessions, photos, keep = {}, extra = {}) {
   const parts = [front];
   if (keep.pre) parts.push(keep.pre);
   parts.push('## Notas', p.notes || '', '## Diário', [...diary, ...(keep.diaryExtra || [])].join('\n'), '## Fotos', [...ph, ...(keep.photoExtra || [])].join('\n'));
+  // marcações do PDF feitas pelo projeto (só existe quando o projeto tem as suas)
+  if (p.marks && extra.partIds?.length) parts.push('## Anotações no PDF', marksToMd({ marks: p.marks, parts: extra.partIds.map(id => ({ id })) }).replace(/^## .*\n?/, ''));
   if (keep.extra) parts.push(keep.extra);
   return parts.join('\n\n').replace(/\n{3,}/g, '\n\n').replace(/\s*$/, '\n');
 }
@@ -195,6 +197,7 @@ export function projectFromMd(text, name) {
     },
     coverPath: capa, recipeLink: str(f('receita_salva')).match(/\[\[([^\]|]+)/)?.[1]?.trim() || '', sessions, photos,
     keep: { entries, pre: sec.pre, extra: sec.extra, diaryExtra, photoExtra }, ...parseEdited(f('editado')),
+    marksByPart: sec.marcas === null ? null : marksFromLines(sec.marcas).byPart,
   };
 }
 

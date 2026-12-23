@@ -259,7 +259,7 @@ export function createSync(api) {
     else if (key === 'recipes') await uploadRecipeFiles(rec);
     else await uploadInspImage(rec);
     const text = key === 'projects'
-      ? projectToMd(rec, kids('sessions', rec.id), kids('photos', rec.id).map(photoInfo), keep || m?.keep || {}, { recipeLink: recipeLink(rec.recipeId) })
+      ? projectToMd(rec, kids('sessions', rec.id), kids('photos', rec.id).map(photoInfo), keep || m?.keep || {}, { recipeLink: recipeLink(rec.recipeId), partIds: recipeParts(S.recipes.find(r => r.id === rec.recipeId)).map(pt => pt.id) })
       : key === 'recipes' ? recipeToMd(rec, pdfPaths(rec), M['thumb:' + rec.id]?.vpath || '', keep || m?.keep || {})
       : inspToMd(rec, M['img:' + rec.id]?.vpath || '', keep || m?.keep || {});
     const base = fileName(key === 'projects' ? rec.name : (rec.title || (key === 'recipes' ? 'Receita' : 'Inspiração')));
@@ -331,6 +331,9 @@ export function createSync(api) {
     P.recipeId = recipeFromLink(parsed.recipeLink) || (parsed.recipeLink ? old.recipeId || '' : '');
     const c = { autoReset: true, ...(old.counters || {}), ...P.counters };
     const next = { ...old, ...P, id, counters: c };
+    // marcações do PDF do projeto: na nota vêm pela ordem das partes da receita
+    if (parsed.marksByPart) { const ps = recipeParts(S.recipes.find(r => r.id === next.recipeId)), mk = {}; parsed.marksByPart.forEach((l, k) => { if (l?.length && ps[k]) mk[ps[k].id] = l; }); next.marks = mk; }
+    else delete next.marks;
     // sessões
     const known = new Set(map()[id]?.sess || []);
     const local = kids('sessions', id);

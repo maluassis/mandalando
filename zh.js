@@ -756,6 +756,21 @@ const textos = {
   'Fica só neste projeto; a receita original não muda.': '只保存在这个作品里；原图解不变。',
   'Fica na receita original.': '保存在原图解里。',
   'PDF aberto pelo projeto: marca-texto, lápis e anotações agora ficam só no projeto (começam com as da receita), sem mudar a original. Aberto pela página da receita, continuam na original. E novo botão “⧉ Duplicar” para fazer uma cópia separada da receita, já ligada ao projeto se quiser.': '从作品打开 PDF：荧光笔、铅笔和批注现在只保存在该作品里（以图解原有标记为起点），不改动原图解。从图解页面打开则仍保存在原图解。新增“⧉ 复制”按钮，可另存一份图解，并可直接关联到作品。',
+  'Marcações deste projeto': '本作品的标记',
+  'Projetos parados': '停滞的作品',
+  'Lembrar, no início, dos projetos em andamento sem crochê há um tempo': '在首页提醒一段时间没钩的进行中作品',
+  'Depois de': '超过',
+  'Vem desligado. É só um cartão discreto, que some ao tocar em “Agora não”.': '默认关闭。只是一张低调的卡片，点“暂时不要”就会消失。',
+  'Esperando por você': '在等你',
+  'Agora não': '暂时不要',
+  'Sem transcrição? Algumas IAs, como o Gemini, assistem ao vídeo pelo link:': '没有文字稿？有些 AI（如 Gemini）可以通过链接看视频：',
+  '🔗 Copiar pedido só com o link': '🔗 复制仅含链接的请求',
+  'Pedido copiado. Cole no Gemini (ou outra IA que abra vídeos)': '请求已复制。粘贴到 Gemini（或其他能打开视频的 AI）',
+  'Converter': '转换',
+  'Só a barra': '只换工具栏',
+  'Receita convertida. Confira os pontos menos comuns.': '图解已转换。请检查不常见的针法。',
+  'Nada para converter': '没有需要转换的',
+  'Pedido para IA: botão “🔗 Copiar pedido só com o link”, para o Gemini (ou outra IA que assiste vídeos), sem precisar da transcrição. Trocar a notação no editor agora oferece converter a receita inteira (pt ⇄ US ⇄ UK). A página do projeto mostra as marcações e anotações do PDF daquele projeto, que agora também vão na sincronização com o OneDrive. Nos ajustes (Contador e leitor), lembrete opcional de projetos parados, desligado por padrão.': 'AI 请求：新增“🔗 复制仅含链接的请求”，用于 Gemini（或其他能看视频的 AI），无需文字稿。在编辑器中切换记号时，可以转换整份图解（pt ⇄ US ⇄ UK）。作品页面显示该作品的 PDF 标记和批注，并会同步到 OneDrive。设置（计数器和阅读器）中新增可选的停滞作品提醒，默认关闭。',
 };
 
 const padroes = [
