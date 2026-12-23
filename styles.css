@@ -922,3 +922,10 @@ input[type=radio],input[type=checkbox]{width:20px;height:20px;min-height:0;margi
 .chleg{display:flex;flex-wrap:wrap;gap:4px 14px;margin:6px 0}
 .wclg{display:inline-flex;align-items:center;gap:4px;font-size:13px}
 .rlink > .btn{margin-top:10px}
+/* modo seguir: barra com voltar, vídeo, editar e letra fica presa no topo ao rolar */
+.wfollow .wfbar{position:sticky;top:0;z-index:6;margin:-12px calc(-1 * max(16px,env(safe-area-inset-left,0px))) 8px;padding:calc(8px + env(safe-area-inset-top,0px)) 62px 8px max(16px,env(safe-area-inset-left,0px));background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);border-bottom:1px solid var(--line);flex-wrap:wrap;row-gap:6px}
+body.navhide .wfollow .wfbar{padding-right:max(16px,env(safe-area-inset-right,0px))}
+.wfollow #ytbox:not([hidden]){position:sticky;top:var(--wfbar-h,56px);z-index:5}
+.wfollow .wfbar small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.wfollow .wfbar .chip{padding-inline:10px}
+.wfollow .wfbar>div{min-width:4.5em}

@@ -827,7 +827,7 @@ ${o.forPdf ? '' : `<button class="pdf" onclick="print()">${esc(T('Salvar como PD
     const others = S.projects.filter(x => x.recipeId === rid && (x.status !== 'finalizado' || x.id === p?.id));
     const who = p ? others.length > 1 ? `<select class="rcsel" id="wfproj" data-rid="${rid}" aria-label="Projeto">${others.map(x => `<option value="${x.id}" ${x.id === p.id ? 'selected' : ''}>${esc(x.name)}</option>`).join('')}</select>` : `<small translate="no">${esc(p.name)}</small>` : '<small>Sem projeto</small>';
     return `<section class="band wfollow" style="--wfs:${prefs().wfs || 1}">
-      <div class="whead"><a class="chip small" href="#rec-${rid}" aria-label="Fechar">‹</a><div><b translate="no">${esc(r.title || 'Sem título')}</b><small>${esc(r.mine ? 'Criação sua' : r.author ? `por ${r.author}` : '')}</small></div>
+      <div class="whead wfbar"><a class="chip small" href="#p-${p.id}" aria-label="Voltar para o projeto">‹</a><div><b translate="no">${esc(r.title || 'Sem título')}</b><small>${esc(r.mine ? 'Criação sua' : r.author ? `por ${r.author}` : '')}</small></div>
         ${ytId(r.link) ? `<button type="button" class="chip small" data-act="wvideo" aria-pressed="false">▶ Vídeo</button>` : ''}
         <a class="chip small icon" href="#escrever-${rid}" aria-label="Editar o texto" title="Editar o texto">✎</a>
         <button type="button" class="chip small icon" data-act="wlook" aria-label="Aparência" title="Aparência">Aa</button>
@@ -849,6 +849,8 @@ ${o.forPdf ? '' : `<button class="pdf" onclick="print()">${esc(T('Salvar como PD
   function followMount(rid, pid) {
     const r = recipe(rid); if (!r || !readerProject(rid, pid)) return;
     follow = { rid, pid: pid || '', wakeBefore: wake.on() };
+    // altura da barra presa no topo, para o vídeo ficar logo abaixo dela
+    const bar = $('.wfbar'); if (bar && window.ResizeObserver) new ResizeObserver(() => $('.wfollow')?.style.setProperty('--wfbar-h', bar.offsetHeight + 'px')).observe(bar);
     if (!follow.wakeBefore) wake.set(true);
     setTimeout(() => $('.frow.cur')?.scrollIntoView({ block: 'center' }), 60);
     const ph = $('#wfphoto');

@@ -1,5 +1,8 @@
 // Novidades de cada versão, da mais nova para a mais antiga. Ao lançar uma versão, acrescente uma entrada no topo.
 export const NEWS = [
+  { v: '0.38.2', d: '2026-12-23', items: [
+    'Modo seguir: a barra de cima (voltar, ▶ Vídeo, ✎ editar, aparência e tamanho da letra) fica presa no topo enquanto você rola a receita, e o vídeo aberto fica logo abaixo dela. O ‹ agora volta para o projeto.',
+  ] },
   { v: '0.38.1', d: '2026-12-23', items: [
     '“✓ Salvar e terminar” no editor agora volta para a tela de onde você abriu o editor (por exemplo, o projeto com o cronômetro ligado), e não mais sempre para a página da receita.',
   ] },

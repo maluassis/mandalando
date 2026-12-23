@@ -772,6 +772,8 @@ const textos = {
   'Nada para converter': '没有需要转换的',
   'Pedido para IA: botão “🔗 Copiar pedido só com o link”, para o Gemini (ou outra IA que assiste vídeos), sem precisar da transcrição. Trocar a notação no editor agora oferece converter a receita inteira (pt ⇄ US ⇄ UK). A página do projeto mostra as marcações e anotações do PDF daquele projeto, que agora também vão na sincronização com o OneDrive. Nos ajustes (Contador e leitor), lembrete opcional de projetos parados, desligado por padrão.': 'AI 请求：新增“🔗 复制仅含链接的请求”，用于 Gemini（或其他能看视频的 AI），无需文字稿。在编辑器中切换记号时，可以转换整份图解（pt ⇄ US ⇄ UK）。作品页面显示该作品的 PDF 标记和批注，并会同步到 OneDrive。设置（计数器和阅读器）中新增可选的停滞作品提醒，默认关闭。',
   '“✓ Salvar e terminar” no editor agora volta para a tela de onde você abriu o editor (por exemplo, o projeto com o cronômetro ligado), e não mais sempre para a página da receita.': '编辑器里的“✓ 保存并完成”现在会回到你打开编辑器之前的页面（例如正在计时的作品），而不是总回到图解页面。',
+  'Voltar para o projeto': '返回作品',
+  'Modo seguir: a barra de cima (voltar, ▶ Vídeo, ✎ editar, aparência e tamanho da letra) fica presa no topo enquanto você rola a receita, e o vídeo aberto fica logo abaixo dela. O ‹ agora volta para o projeto.': '跟随模式：顶部栏（返回、▶ 视频、✎ 编辑、外观和字号）在滚动图解时固定在顶部，打开的视频就在它下方。‹ 现在返回作品。',
 };
 
 const padroes = [

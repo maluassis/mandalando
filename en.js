@@ -774,6 +774,8 @@ const textos = {
   'Nada para converter': 'Nothing to convert',
   'Pedido para IA: botão “🔗 Copiar pedido só com o link”, para o Gemini (ou outra IA que assiste vídeos), sem precisar da transcrição. Trocar a notação no editor agora oferece converter a receita inteira (pt ⇄ US ⇄ UK). A página do projeto mostra as marcações e anotações do PDF daquele projeto, que agora também vão na sincronização com o OneDrive. Nos ajustes (Contador e leitor), lembrete opcional de projetos parados, desligado por padrão.': 'AI request: “🔗 Copy request with just the link” button for Gemini (or another AI that watches videos), no transcript needed. Changing the notation in the editor now offers to convert the whole recipe (pt ⇄ US ⇄ UK). The project page shows that project’s PDF markings and notes, which now also sync with OneDrive. In settings (Counter and reader), an optional reminder for paused projects, off by default.',
   '“✓ Salvar e terminar” no editor agora volta para a tela de onde você abriu o editor (por exemplo, o projeto com o cronômetro ligado), e não mais sempre para a página da receita.': '“✓ Save and finish” in the editor now returns to the screen you opened it from (for example, the project with the timer running), instead of always going to the recipe page.',
+  'Voltar para o projeto': 'Back to the project',
+  'Modo seguir: a barra de cima (voltar, ▶ Vídeo, ✎ editar, aparência e tamanho da letra) fica presa no topo enquanto você rola a receita, e o vídeo aberto fica logo abaixo dela. O ‹ agora volta para o projeto.': 'Follow mode: the top bar (back, ▶ Video, ✎ edit, appearance and text size) stays pinned at the top while you scroll the recipe, with the open video right below it. The ‹ now goes back to the project.',
 };
 
 const padroes = [
