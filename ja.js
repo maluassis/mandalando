@@ -726,6 +726,7 @@ const textos = {
   'Receita criada. O vídeo abre em cima do texto: use “⏱ Anotar aqui” para marcar os minutos.': 'レシピを作成しました。動画が文章の上に開きます。「⏱ ここをメモ」で時間を記録できます。',
   'Receita criada': 'レシピを作成しました',
   'Inspirações: “📝 Escrever receita do vídeo” cria uma receita escrita com o nome, o link, a foto e as etiquetas da ideia e abre o editor com o vídeo em cima, para anotar enquanto assiste.': 'インスピレーション：「📝 動画からレシピを書く」で、アイデアの名前・リンク・写真・タグつきのレシピを作り、動画を上に表示した編集画面を開きます。見ながらメモできます。',
+  'Gráfico de símbolos: agora cada ponto sai do lugar onde é feito na carreira anterior (2 pontos no mesmo ponto viram um leque, “pular” deixa o espaço vazio, pontos “no espaço de corr” saem do meio das correntes), e cada anel mostra o número e a contagem de pontos.': '記号図：各目が前の段の編み入れる場所から出るようになりました（同じ目に 2 目なら扇形、「とばす」は空きのまま、「くさりのループに」編む目はくさりの中央から出ます）。各段に段数と目数も表示します。',
 };
 
 const padroes = [

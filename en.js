@@ -728,6 +728,7 @@ const textos = {
   'Receita criada. O vídeo abre em cima do texto: use “⏱ Anotar aqui” para marcar os minutos.': 'Recipe created. The video opens above the text: use “⏱ Mark here” to note the minutes.',
   'Receita criada': 'Recipe created',
   'Inspirações: “📝 Escrever receita do vídeo” cria uma receita escrita com o nome, o link, a foto e as etiquetas da ideia e abre o editor com o vídeo em cima, para anotar enquanto assiste.': 'Inspirations: “📝 Write recipe from video” creates a written recipe with the idea’s name, link, photo and tags and opens the editor with the video on top, so you can take notes while watching.',
+  'Gráfico de símbolos: agora cada ponto sai do lugar onde é feito na carreira anterior (2 pontos no mesmo ponto viram um leque, “pular” deixa o espaço vazio, pontos “no espaço de corr” saem do meio das correntes), e cada anel mostra o número e a contagem de pontos.': 'Symbol chart: each stitch now starts from the place it is worked in the previous round (2 stitches in one stitch fan out, “skip” leaves a gap, stitches “in the ch space” start from the middle of the chains), and each ring shows its number and stitch count.',
 };
 
 const padroes = [

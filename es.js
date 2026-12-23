@@ -727,6 +727,7 @@ const textos = {
   'Receita criada. O vídeo abre em cima do texto: use “⏱ Anotar aqui” para marcar os minutos.': 'Receta creada. El video se abre sobre el texto: usa “⏱ Anotar aquí” para marcar los minutos.',
   'Receita criada': 'Receta creada',
   'Inspirações: “📝 Escrever receita do vídeo” cria uma receita escrita com o nome, o link, a foto e as etiquetas da ideia e abre o editor com o vídeo em cima, para anotar enquanto assiste.': 'Inspiraciones: “📝 Escribir receta del video” crea una receta escrita con el nombre, enlace, foto y etiquetas de la idea y abre el editor con el video arriba, para anotar mientras miras.',
+  'Gráfico de símbolos: agora cada ponto sai do lugar onde é feito na carreira anterior (2 pontos no mesmo ponto viram um leque, “pular” deixa o espaço vazio, pontos “no espaço de corr” saem do meio das correntes), e cada anel mostra o número e a contagem de pontos.': 'Gráfico de símbolos: ahora cada punto sale del lugar donde se teje en la vuelta anterior (2 puntos en el mismo punto forman un abanico, “saltar” deja el hueco, los puntos “en el espacio de cadenas” salen del medio de las cadenas), y cada anillo muestra su número y la cantidad de puntos.',
 };
 
 const padroes = [

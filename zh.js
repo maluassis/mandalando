@@ -726,6 +726,7 @@ const textos = {
   'Receita criada. O vídeo abre em cima do texto: use “⏱ Anotar aqui” para marcar os minutos.': '图解已创建。视频在文字上方打开：用“⏱ 在此标记”记下时间。',
   'Receita criada': '图解已创建',
   'Inspirações: “📝 Escrever receita do vídeo” cria uma receita escrita com o nome, o link, a foto e as etiquetas da ideia e abre o editor com o vídeo em cima, para anotar enquanto assiste.': '灵感：“📝 根据视频写图解”会用灵感的名称、链接、照片和标签创建文字图解，并打开编辑器，视频在上方，可边看边记。',
+  'Gráfico de símbolos: agora cada ponto sai do lugar onde é feito na carreira anterior (2 pontos no mesmo ponto viram um leque, “pular” deixa o espaço vazio, pontos “no espaço de corr” saem do meio das correntes), e cada anel mostra o número e a contagem de pontos.': '符号图：现在每一针都从上一圈中钩入的位置长出（同一针里钩 2 针会呈扇形，“跳过”会留空，“在锁针空隙里”的针从锁针中间长出），每一圈都显示圈数和针数。',
 };
 
 const padroes = [

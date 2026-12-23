@@ -735,6 +735,7 @@ const textos = {
   'Receita criada. O vídeo abre em cima do texto: use “⏱ Anotar aqui” para marcar os minutos.': 'Схема создана. Видео открывается над текстом: нажимайте «⏱ Отметить здесь», чтобы записать минуту.',
   'Receita criada': 'Схема создана',
   'Inspirações: “📝 Escrever receita do vídeo” cria uma receita escrita com o nome, o link, a foto e as etiquetas da ideia e abre o editor com o vídeo em cima, para anotar enquanto assiste.': 'Вдохновение: «📝 Записать схему по видео» создаёт записанную схему с названием, ссылкой, фото и метками идеи и открывает редактор с видео сверху — можно записывать во время просмотра.',
+  'Gráfico de símbolos: agora cada ponto sai do lugar onde é feito na carreira anterior (2 pontos no mesmo ponto viram um leque, “pular” deixa o espaço vazio, pontos “no espaço de corr” saem do meio das correntes), e cada anel mostra o número e a contagem de pontos.': 'Схема символов: теперь каждый столбик выходит из того места предыдущего ряда, куда он вяжется (2 столбика в одну петлю расходятся веером, «пропустить» оставляет промежуток, столбики «в арку из ВП» выходят из середины цепочки), а на каждом кольце видны номер ряда и число петель.',
 };
 
 const padroes = [
