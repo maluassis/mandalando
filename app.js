@@ -8,7 +8,7 @@ import { LANG, LANGS, LOCALE, setLang, langChosen, suggestLang, startTranslating
 import { createStock, ICON_SCAN } from './stock.js';
 import { createCatalog } from './catalog.js';
 import { createWriter } from './writer.js';
-const APP_VERSION = '0.35.0';
+const APP_VERSION = '0.35.1';
 
 /* ---------- utilidades ---------- */
 const $ = (s, r = document) => r.querySelector(s);
@@ -1491,6 +1491,7 @@ function inspView(id) {
     ${link ? `<a class="btn" href="${esc(link)}" target="_blank" rel="noopener">Abrir link original</a>` : ''}
     ${link && !inspImg(i) ? `<button class="btn small" data-act="ifetch" data-id="${i.id}">Buscar imagem do link</button>` : ''}
     <div class="actions"><button class="btn primary" data-act="ito-proj" data-id="${i.id}">Começar projeto com esta ideia</button>
+      ${(() => { const had = S.recipes.find(r => r.fromInsp === i.id && !r.deleted), yt = writer.ytId(i.url || ''); return had ? `<a class="btn" href="#escrever-${had.id}" data-close>📝 Abrir a receita escrita</a>` : `<button class="btn" data-act="ito-rec" data-id="${i.id}">📝 ${yt ? 'Escrever receita do vídeo' : 'Escrever receita desta ideia'}</button>`; })()}
       <button class="btn small" data-act="iedit" data-id="${i.id}">Editar</button>
       <button class="btn small danger" data-act="idel" data-id="${i.id}">Excluir</button>
       <button class="btn small ghost" data-close>Fechar</button></div></div></div>`);
@@ -2467,6 +2468,18 @@ const ACT = {
   catnew: () => catNewDialog(),
   catmenu: el => catMenu(el.dataset.c),
   catback: () => go('#' + COL[catFrom].route),
+  // receita escrita a partir da ideia: nome, link (o vídeo abre junto no editor), foto e etiquetas vêm da ideia
+  'ito-rec': async el => {
+    const i = S.insp.find(x => x.id === el.dataset.id); dlg.close();
+    const link = safeUrl(i.url) || '', yt = writer.ytId(link);
+    const img = i.image || (i.imageUrl ? await fetchImageBlob(i.imageUrl).catch(() => null) : null);
+    const r = { id: uid(), title: i.title || 'Receita do vídeo', written: true, mine: false, text: '', category: i.category || '', tags: [...(i.tags || [])],
+      author: '', link, source: yt ? 'YouTube' : guessSource(link), wstatus: '', note: i.note || '', thumb: img ? await shrink(img, 600) : null, fromInsp: i.id, createdAt: Date.now() };
+    await save('recipes', r);
+    toast(yt ? 'Receita criada. O vídeo abre em cima do texto: use “⏱ Anotar aqui” para marcar os minutos.' : 'Receita criada');
+    go(`#escrever-${r.id}`);
+    if (yt) setTimeout(() => { const b = $('[data-act=wvideo]'); if (b && b.getAttribute('aria-pressed') !== 'true') b.click(); }, 700);
+  },
   'ito-proj': async el => {
     const i = S.insp.find(x => x.id === el.dataset.id); dlg.close();
     const id = uid();

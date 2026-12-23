@@ -720,6 +720,13 @@ const textos = {
   'Gráfico montado a partir do texto: confira com a receita. Pontos que o app não conhece não aparecem.': 'Gráfico armado a partir del texto: compáralo con la receta. Los puntos que la app no conoce no aparecen.',
   'pontos fechados juntos (cluster)': 'puntos cerrados juntos (cluster)',
   'Receitas escritas: “◎ Gráfico” monta o gráfico de símbolos da mandala a partir do texto, com um anel por carreira na cor da receita, os símbolos de cada ponto, zoom e legenda. Toque num anel para ver a carreira.': 'Recetas escritas: “◎ Gráfico” arma el gráfico de símbolos de la mandala a partir del texto, un anillo por vuelta con los colores de la receta, el símbolo de cada punto, zoom y leyenda. Toca un anillo para ver la vuelta.',
+  '📝 Escrever receita do vídeo': '📝 Escribir receta del video',
+  '📝 Escrever receita desta ideia': '📝 Escribir receta de esta idea',
+  '📝 Abrir a receita escrita': '📝 Abrir la receta escrita',
+  'Receita do vídeo': 'Receta del video',
+  'Receita criada. O vídeo abre em cima do texto: use “⏱ Anotar aqui” para marcar os minutos.': 'Receta creada. El video se abre sobre el texto: usa “⏱ Anotar aquí” para marcar los minutos.',
+  'Receita criada': 'Receta creada',
+  'Inspirações: “📝 Escrever receita do vídeo” cria uma receita escrita com o nome, o link, a foto e as etiquetas da ideia e abre o editor com o vídeo em cima, para anotar enquanto assiste.': 'Inspiraciones: “📝 Escribir receta del video” crea una receta escrita con el nombre, enlace, foto y etiquetas de la idea y abre el editor con el video arriba, para anotar mientras miras.',
 };
 
 const padroes = [

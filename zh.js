@@ -719,6 +719,13 @@ const textos = {
   'Gráfico montado a partir do texto: confira com a receita. Pontos que o app não conhece não aparecem.': '图解根据文字生成：请对照图解核对。应用不认识的针法不会显示。',
   'pontos fechados juntos (cluster)': '并针（簇）',
   'Receitas escritas: “◎ Gráfico” monta o gráfico de símbolos da mandala a partir do texto, com um anel por carreira na cor da receita, os símbolos de cada ponto, zoom e legenda. Toque num anel para ver a carreira.': '文字图解：“◎ 图解”根据文字生成曼陀罗符号图，每行一圈，使用图解的颜色，显示每针的符号，可缩放并带图例。点一圈可查看这一行。',
+  '📝 Escrever receita do vídeo': '📝 根据视频写图解',
+  '📝 Escrever receita desta ideia': '📝 根据这个灵感写图解',
+  '📝 Abrir a receita escrita': '📝 打开文字图解',
+  'Receita do vídeo': '视频图解',
+  'Receita criada. O vídeo abre em cima do texto: use “⏱ Anotar aqui” para marcar os minutos.': '图解已创建。视频在文字上方打开：用“⏱ 在此标记”记下时间。',
+  'Receita criada': '图解已创建',
+  'Inspirações: “📝 Escrever receita do vídeo” cria uma receita escrita com o nome, o link, a foto e as etiquetas da ideia e abre o editor com o vídeo em cima, para anotar enquanto assiste.': '灵感：“📝 根据视频写图解”会用灵感的名称、链接、照片和标签创建文字图解，并打开编辑器，视频在上方，可边看边记。',
 };
 
 const padroes = [

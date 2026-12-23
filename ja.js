@@ -719,6 +719,13 @@ const textos = {
   'Gráfico montado a partir do texto: confira com a receita. Pontos que o app não conhece não aparecem.': '図は文章から作成しています。レシピと照らし合わせてください。アプリが知らない編み目は表示されません。',
   'pontos fechados juntos (cluster)': 'ひと目にまとめる（クラスター）',
   'Receitas escritas: “◎ Gráfico” monta o gráfico de símbolos da mandala a partir do texto, com um anel por carreira na cor da receita, os símbolos de cada ponto, zoom e legenda. Toque num anel para ver a carreira.': '書いたレシピ：「◎ 図」で文章からマンダラの編み図を作成。段ごとに1つの輪をレシピの色で描き、編み目記号・ズーム・凡例つき。輪をタップすると段が見られます。',
+  '📝 Escrever receita do vídeo': '📝 動画からレシピを書く',
+  '📝 Escrever receita desta ideia': '📝 このアイデアからレシピを書く',
+  '📝 Abrir a receita escrita': '📝 書いたレシピを開く',
+  'Receita do vídeo': '動画のレシピ',
+  'Receita criada. O vídeo abre em cima do texto: use “⏱ Anotar aqui” para marcar os minutos.': 'レシピを作成しました。動画が文章の上に開きます。「⏱ ここをメモ」で時間を記録できます。',
+  'Receita criada': 'レシピを作成しました',
+  'Inspirações: “📝 Escrever receita do vídeo” cria uma receita escrita com o nome, o link, a foto e as etiquetas da ideia e abre o editor com o vídeo em cima, para anotar enquanto assiste.': 'インスピレーション：「📝 動画からレシピを書く」で、アイデアの名前・リンク・写真・タグつきのレシピを作り、動画を上に表示した編集画面を開きます。見ながらメモできます。',
 };
 
 const padroes = [

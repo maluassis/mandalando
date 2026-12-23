@@ -728,6 +728,13 @@ const textos = {
   'Gráfico montado a partir do texto: confira com a receita. Pontos que o app não conhece não aparecem.': 'Схема построена по тексту: сверьте с описанием. Неизвестные приложению петли не показаны.',
   'pontos fechados juntos (cluster)': 'столбики с общей вершиной',
   'Receitas escritas: “◎ Gráfico” monta o gráfico de símbolos da mandala a partir do texto, com um anel por carreira na cor da receita, os símbolos de cada ponto, zoom e legenda. Toque num anel para ver a carreira.': 'Записанные схемы: «◎ Схема» строит условную схему мандалы по тексту — кольцо на каждый ряд в цветах схемы, символ каждой петли, масштаб и легенда. Нажмите на кольцо, чтобы увидеть ряд.',
+  '📝 Escrever receita do vídeo': '📝 Записать схему по видео',
+  '📝 Escrever receita desta ideia': '📝 Записать схему по идее',
+  '📝 Abrir a receita escrita': '📝 Открыть записанную схему',
+  'Receita do vídeo': 'Схема по видео',
+  'Receita criada. O vídeo abre em cima do texto: use “⏱ Anotar aqui” para marcar os minutos.': 'Схема создана. Видео открывается над текстом: нажимайте «⏱ Отметить здесь», чтобы записать минуту.',
+  'Receita criada': 'Схема создана',
+  'Inspirações: “📝 Escrever receita do vídeo” cria uma receita escrita com o nome, o link, a foto e as etiquetas da ideia e abre o editor com o vídeo em cima, para anotar enquanto assiste.': 'Вдохновение: «📝 Записать схему по видео» создаёт записанную схему с названием, ссылкой, фото и метками идеи и открывает редактор с видео сверху — можно записывать во время просмотра.',
 };
 
 const padroes = [

@@ -721,6 +721,13 @@ const textos = {
   'Gráfico montado a partir do texto: confira com a receita. Pontos que o app não conhece não aparecem.': 'Chart built from the text: check it against the recipe. Stitches the app doesn’t know are not shown.',
   'pontos fechados juntos (cluster)': 'cluster',
   'Receitas escritas: “◎ Gráfico” monta o gráfico de símbolos da mandala a partir do texto, com um anel por carreira na cor da receita, os símbolos de cada ponto, zoom e legenda. Toque num anel para ver a carreira.': 'Written recipes: “◎ Chart” builds the mandala stitch chart from the text, one ring per round in the recipe’s colours, with each stitch’s symbol, zoom and a legend. Tap a ring to see the round.',
+  '📝 Escrever receita do vídeo': '📝 Write recipe from video',
+  '📝 Escrever receita desta ideia': '📝 Write recipe from this idea',
+  '📝 Abrir a receita escrita': '📝 Open the written recipe',
+  'Receita do vídeo': 'Recipe from video',
+  'Receita criada. O vídeo abre em cima do texto: use “⏱ Anotar aqui” para marcar os minutos.': 'Recipe created. The video opens above the text: use “⏱ Mark here” to note the minutes.',
+  'Receita criada': 'Recipe created',
+  'Inspirações: “📝 Escrever receita do vídeo” cria uma receita escrita com o nome, o link, a foto e as etiquetas da ideia e abre o editor com o vídeo em cima, para anotar enquanto assiste.': 'Inspirations: “📝 Write recipe from video” creates a written recipe with the idea’s name, link, photo and tags and opens the editor with the video on top, so you can take notes while watching.',
 };
 
 const padroes = [
