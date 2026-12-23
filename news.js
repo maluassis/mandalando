@@ -1,5 +1,8 @@
 // Novidades de cada versão, da mais nova para a mais antiga. Ao lançar uma versão, acrescente uma entrada no topo.
 export const NEWS = [
+  { v: '0.41.2', d: '2026-12-23', items: [
+    'Vídeos acrescentados numa ideia depois de escrever a receita agora passam para essa receita (e para as cópias dela, como a do projeto) ao salvar ou abrir a ideia.',
+  ] },
   { v: '0.41.1', d: '2026-12-23', items: [
     'Campo “Mais vídeos”: o teclado agora mostra o Enter para pular de linha entre um link e outro (dá também para separar os links com espaço).',
   ] },

@@ -8,7 +8,7 @@ import { LANG, LANGS, LOCALE, setLang, langChosen, suggestLang, startTranslating
 import { createStock, ICON_SCAN } from './stock.js';
 import { createCatalog } from './catalog.js';
 import { createWriter } from './writer.js';
-const APP_VERSION = '0.41.1';
+const APP_VERSION = '0.41.2';
 
 /* ---------- utilidades ---------- */
 const $ = (s, r = document) => r.querySelector(s);
@@ -1219,6 +1219,7 @@ function inspForm(i = {}, preImage = null) {
       if (newImage) { rec.image = newImage; delete rec.imageUrl; }
       else if (newImageUrl) { rec.imageUrl = newImageUrl; delete rec.image; }
       await save('insp', rec);
+      await inspVidsToRecipes(rec);
       toast('Inspiração salva');
       if (location.hash !== '#inspiracoes') go('#inspiracoes'); else render();
     });
@@ -1504,8 +1505,22 @@ async function addImages(files) {
   if (location.hash === '#inspiracoes') render(); else go('#inspiracoes');
   toast(imgs.length === 1 ? 'Ideia adicionada em Sem categoria' : `${imgs.length} ideias adicionadas em Sem categoria`);
 }
+// vídeos acrescentados na ideia depois: passam para as receitas escritas a partir dela (e cópias), sem tirar nada
+async function inspVidsToRecipes(i) {
+  if (!i?.videos?.length) return;
+  for (const r of S.recipes.filter(r => r.fromInsp === i.id && !r.deleted)) {
+    const have = new Set([r.link, ...(r.videos || [])].filter(Boolean));
+    const add = [i.url, ...i.videos].filter(u => safeUrl(u) && !have.has(u));
+    if (!add.length) continue;
+    // o link principal da ideia é o vídeo 1: se a receita não tem link, ele entra como link
+    const next = { ...r, videos: [...(r.videos || [])] };
+    for (const u of add) { if (!next.link && u === i.url) next.link = u; else next.videos.push(u); }
+    await save('recipes', next);
+  }
+}
 function inspView(id) {
   const i = S.insp.find(x => x.id === id); if (!i) return;
+  inspVidsToRecipes(i);
   const link = safeUrl(i.url);
   openDlg(`<div>${inspImg(i) ? `<img class="dimg" src="${esc(inspImg(i))}" alt="" referrerpolicy="no-referrer">` : ''}
     <div class="dform">${i.category ? `<span class="pill planejado">${esc(i.category)}</span>` : ''}<h2>${esc(i.title || 'Sem título')}</h2>
