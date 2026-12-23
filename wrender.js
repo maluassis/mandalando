@@ -43,6 +43,13 @@ const LOCK = new Set('next same the each every first 1st following last top of b
 const SKIP = new Set('sk skip pular pule saltar'.split(' '));
 
 const WS = /(\d+)\s*(?:x|×|times|vezes|veces)\b|(?:x|×)\s*(\d+)/i;
+// quantas vezes fazer a parte, no fim do título: (x6), (6x), (6 vezes), (fazer 6), (faça 6), (make 6), (hacer 6)
+const MULT = /\s*\(\s*(?:(?:×|x)\s*(\d+)|(\d+)\s*(?:×|x|vezes|veces|times)|(?:fazer|faça|faca|fa[çc]a|make|hacer|haz|tejer)\s+(\d+)(?:\s+[\p{L}]+)?)\s*\)\s*$/iu;
+// bolinhas da parte repetida: feitas, a atual e as que faltam
+export function partDots(v, ps, L, m) {
+  const done = v >= ps + L * m ? m : v >= ps ? Math.floor((v - ps) / L) : 0, at = v >= ps && v < ps + L * m ? done : -1;
+  return Array.from({ length: m }, (_, k) => `<i class="${k < done ? 'on' : k === at ? 'at' : ''}">${k < done ? '✓' : k + 1}</i>`).join('');
+}
 
 /* ---------- contagem automática ---------- */
 // devolve o número de pontos ou null quando a carreira tem algo que o app não sabe contar
@@ -123,7 +130,7 @@ export function parse(text) {
     const c = l.match(COLOR_LINE);
     if (c && l.trim().startsWith('🎨')) { color = { name: c[1].trim(), hex: c[2] || guessHex(c[1]) }; cur = null; items.push({ t: 'color', ...color }); continue; }
     const p = l.match(PART);
-    if (p) { const mult = p[1].match(/\((?:×|x)\s*(\d+)\)\s*$/i); part = p[1].replace(/\s*\((?:×|x)\s*\d+\)\s*$/i, ''); cur = null; items.push({ t: 'part', title: part, mult: mult ? +mult[1] : 0 }); continue; }
+    if (p) { const mm = p[1].match(MULT), mult = mm ? +(mm[1] || mm[2] || mm[3]) : 0; part = mm ? p[1].slice(0, mm.index) : p[1]; cur = null; items.push({ t: 'part', title: part, mult }); continue; }
     const asm = l.match(/^\s*🪡\s*(.*)$/u);
     if (asm || ASM.test(norm(part)) && !LABEL.test(l)) { cur = null; items.push({ t: 'asm', text: (asm ? asm[1] : l.replace(/^\s*[-•*]\s+/, '')).trim(), part }); continue; }
     const m = l.match(LABEL);
@@ -293,7 +300,7 @@ export function render(r, o) {
       if (inMat) { out.push(`<div class="wmat"><h3 class="wpart">${inline(it.title)}</h3><ul>`); matOpen = true; continue; }
       const st = cur != null && it.m > 1 ? rstate(cur, { ps: it.ps, L: it.L, m: it.m, rel: 0, n: it.L }) : null;
       const copy = st && cur >= it.ps && cur < it.ps + it.L * it.m ? st.c + 1 : 0;
-      out.push(`${closeMat()}<h3 class="wpart"${cur != null && it.m > 1 ? ` data-ps="${it.ps}" data-l="${it.L}" data-m="${it.m}"` : ''}>${inline(it.title)}${it.mult > 1 ? ` <span class="wmult">${esc(tr('fazer'))} ${it.mult}</span>` : ''}${cur != null && it.m > 1 ? `<span class="fcopy">${copy ? `${copy}/${it.m}` : ''}</span>` : ''}</h3>`); continue;
+      out.push(`${closeMat()}<h3 class="wpart"${cur != null && it.m > 1 ? ` data-ps="${it.ps}" data-l="${it.L}" data-m="${it.m}"` : ''}>${inline(it.title)}${it.mult > 1 ? ` <span class="wmult">${esc(tr('fazer'))} ${it.mult}</span>` : ''}${cur != null && it.m > 1 ? `<span class="fcopy">${copy ? `${copy}/${it.m}` : ''}</span>${it.m <= 20 ? `<span class="fdots">${partDots(cur, it.ps, it.L, it.m)}</span>` : ''}` : ''}</h3>`); continue;
     }
     if (it.t === 'asm') {
       const st = astate(cur, it);
@@ -404,6 +411,11 @@ export const CSS = `
 .wr .wli::before{content:"•";position:absolute;left:4px;color:var(--wh)}
 .wr .fcopy{margin-left:auto;font-size:.8em;font-weight:800;padding:1px 9px;border-radius:999px;background:var(--wf);color:var(--wh);text-transform:none;letter-spacing:0}
 .wr .fcopy:empty{display:none}
+.wr .wpart{flex-wrap:wrap}
+.wr .fdots{flex-basis:100%;display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 2px}
+.wr .fdots i{font-style:normal;display:grid;place-items:center;width:30px;height:30px;border-radius:50%;border:2px solid var(--wh);color:var(--wh);font-size:.8em;font-weight:800;background:transparent}
+.wr .fdots i.on{background:var(--wh);color:#fff}
+.wr .fdots i.at{box-shadow:0 0 0 3px var(--wf)}
 .wr .wasm{display:flex;gap:8px;align-items:flex-start;margin:4px 0 10px;padding:8px 12px;border-radius:14px;border:2px dashed var(--wh);background:color-mix(in srgb,var(--wh) 7%,var(--wcard))}
 .wr .wasm p{margin:0;font-weight:700}
 .wr .wasmi{font-size:1.1em;line-height:1.4}

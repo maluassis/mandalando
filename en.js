@@ -798,6 +798,7 @@ const textos = {
   'Arrumar': 'Fix',
   'Correntes arrumadas': 'Chains fixed',
   'Converter a notação agora acerta a ordem das correntes: “ch 3” vira “3 corr” e “ch-2 sp” vira “esp de 2 corr” (e o contrário, do português para o inglês). Receitas que já ficaram com “corr 3” podem ser arrumadas: troque a notação para US e de volta para Português, e o app oferece “Arrumar”.': 'Converting the notation now fixes the order of chains: “ch 3” becomes “3 corr” and “ch-2 sp” becomes “esp de 2 corr” (and the other way round, from Portuguese to English). Recipes that already ended up with “corr 3” can be fixed: switch the notation to US and back to Portuguese, and the app offers “Fix”.',
+  'Modo seguir: botão 📏 liga a régua de leitura (a mesma do PDF, com a cor e o escurecer dos ajustes); ela fica parada na tela, o texto rola por baixo e dá para arrastá-la. Partes repetidas agora entendem “(fazer 6)”, “(faça 6)”, “(make 6)”, “(6x)” além de “(x6)”, e mostram uma bolinha por vez: as feitas ficam com ✓ e a atual em destaque.': 'Follow mode: the 📏 button turns on the reading ruler (the same as for PDFs, with the colour and dimming from settings); it stays put on screen, the text scrolls under it and you can drag it. Repeated parts now understand “(fazer 6)”, “(make 6)”, “(6x)” as well as “(x6)”, and show one circle per repeat: done ones get a ✓ and the current one is highlighted.',
 };
 
 const padroes = [

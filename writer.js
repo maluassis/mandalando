@@ -916,6 +916,7 @@ ${o.forPdf ? '' : `<button class="pdf" onclick="print()">${esc(T('Salvar como PD
         ${ytId(r.link) ? `<button type="button" class="chip small" data-act="wvideo" aria-pressed="false">▶ Vídeo</button>` : ''}
         <a class="chip small icon" href="#escrever-${rid}" aria-label="Editar o texto" title="Editar o texto">✎</a>
         <button type="button" class="chip small icon" data-act="wlook" aria-label="Aparência" title="Aparência">Aa</button>
+        <button type="button" class="chip small icon" data-act="wruler" aria-pressed="${!!prefs().wfRuler}" aria-label="Régua de leitura" title="Régua de leitura">📏</button>
         <button type="button" class="chip small icon" data-act="wfs" data-d="-1" aria-label="Letra menor">A−</button><button type="button" class="chip small icon" data-act="wfs" data-d="1" aria-label="Letra maior">A+</button></div>
       <div id="ytbox" hidden></div>
       ${n ? '' : '<p class="hint">Esta receita ainda não tem carreiras numeradas. Use “+ Rnd” no editor para que o app acompanhe onde você está.</p>'}
@@ -931,9 +932,27 @@ ${o.forPdf ? '' : `<button class="pdf" onclick="print()">${esc(T('Salvar como PD
       </div>
     </section>`;
   }
+  // régua de leitura: faixa presa na tela; o texto rola por baixo dela. Arrasta para mudar de lugar (fica guardado)
+  function rulerShow() {
+    const box = $('.wfollow'); if (!box) return;
+    let el = $('#wfruler');
+    if (!prefs().wfRuler) { el?.remove(); return; }
+    if (!el) {
+      el = document.createElement('div'); el.id = 'wfruler'; el.className = 'wfruler' + (api.rulerDim() ? '' : ' nodim');
+      el.setAttribute('aria-hidden', 'true'); el.style.cssText = api.readerStyle();
+      box.append(el);
+      let drag = null;
+      el.addEventListener('pointerdown', e => { drag = { y: e.clientY, top: el.offsetTop }; el.setPointerCapture(e.pointerId); el.classList.add('drag'); });
+      el.addEventListener('pointermove', e => { if (!drag) return; const t = Math.max(60, Math.min(innerHeight - 140, drag.top + e.clientY - drag.y)); el.style.top = t + 'px'; });
+      const end = () => { if (!drag) return; drag = null; el.classList.remove('drag'); setPref('wfRulerY', Math.round(el.offsetTop / innerHeight * 1000) / 1000); };
+      el.addEventListener('pointerup', end); el.addEventListener('pointercancel', end);
+    }
+    el.style.top = Math.round((prefs().wfRulerY || 0.38) * innerHeight) + 'px';
+  }
   function followMount(rid, pid) {
     const r = recipe(rid); if (!r || !readerProject(rid, pid)) return;
     follow = { rid, pid: pid || '', wakeBefore: wake.on() };
+    rulerShow();
     // altura da barra presa no topo, para o vídeo ficar logo abaixo dela
     const bar = $('.wftop'); if (bar && window.ResizeObserver) new ResizeObserver(() => $('.wfollow')?.style.setProperty('--wfbar-h', bar.offsetHeight + 'px')).observe(bar);
     if (!follow.wakeBefore) wake.set(true);
@@ -964,6 +983,7 @@ ${o.forPdf ? '' : `<button class="pdf" onclick="print()">${esc(T('Salvar como PD
     for (const h of $$('.wfollow .wpart[data-ps]')) {
       const ps = +h.dataset.ps, L = +h.dataset.l, m = +h.dataset.m, f = h.querySelector('.fcopy');
       if (f) f.textContent = v >= ps && v < ps + L * m ? `${Math.floor((v - ps) / L) + 1}/${m}` : '';
+      const dots = h.querySelector('.fdots'); if (dots) dots.innerHTML = WR.partDots(v, ps, L, m);
     }
     const now = $('#wfnow'); if (now) now.innerHTML = n ? v >= n ? esc(tr('✓ Tudo feito')) : nowHtml(rows[v], v, n) : '';
     $('.frow.cur')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
@@ -1042,6 +1062,7 @@ ${o.forPdf ? '' : `<button class="pdf" onclick="print()">${esc(T('Salvar como PD
       wgo: (el, e) => { const a = e?.target?.closest?.('a'); if (a) { window.open(a.href, '_blank', 'noopener'); return; } const ps = +el.dataset.ps, L = +el.dataset.l, m = +el.dataset.m || 1, cur = curPos(); const c = m > 1 && cur >= ps && cur < ps + L * m ? Math.floor((cur - ps) / L) : 0; setPos(+el.dataset.i + c * L); },
       wfs: async el => { const v = Math.max(0.8, Math.min(2, Math.round(((prefs().wfs || 1) + 0.15 * el.dataset.d) * 100) / 100)); await setPref('wfs', v); $('.wfollow')?.style.setProperty('--wfs', v); },
       wtest: el => testForm(el.dataset.id),
+      wruler: async el => { const on = !prefs().wfRuler; await setPref('wfRuler', on); el.setAttribute('aria-pressed', on); rulerShow(); },
       wtestdel: async el => {
         if (!await ask('Apagar esta anotação do diário?', 'Apagar')) return;
         const r = recipe(el.dataset.id); if (!r) return;

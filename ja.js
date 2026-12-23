@@ -796,6 +796,7 @@ const textos = {
   'Arrumar': '直す',
   'Correntes arrumadas': 'くさりを直しました',
   'Converter a notação agora acerta a ordem das correntes: “ch 3” vira “3 corr” e “ch-2 sp” vira “esp de 2 corr” (e o contrário, do português para o inglês). Receitas que já ficaram com “corr 3” podem ser arrumadas: troque a notação para US e de volta para Português, e o app oferece “Arrumar”.': '記号の変換で、くさりの数の順番も直すようになりました。「ch 3」は「3 corr」、「ch-2 sp」は「esp de 2 corr」に（ポルトガル語から英語へは逆に）。すでに「corr 3」になったレシピは、記号を US に切り替えてからポルトガル語に戻すと「直す」が出ます。',
+  'Modo seguir: botão 📏 liga a régua de leitura (a mesma do PDF, com a cor e o escurecer dos ajustes); ela fica parada na tela, o texto rola por baixo e dá para arrastá-la. Partes repetidas agora entendem “(fazer 6)”, “(faça 6)”, “(make 6)”, “(6x)” além de “(x6)”, e mostram uma bolinha por vez: as feitas ficam com ✓ e a atual em destaque.': '追従モード：📏 ボタンでリーディングルーラー（PDF と同じ、設定の色と暗さ）をオン。画面に固定され、文章がその下をスクロールし、ドラッグで動かせます。繰り返しパーツは「(x6)」に加えて「(fazer 6)」「(make 6)」「(6x)」も認識し、1 回ごとに丸を表示します。できた分は ✓、今の回は強調表示。',
 };
 
 const padroes = [

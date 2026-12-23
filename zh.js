@@ -796,6 +796,7 @@ const textos = {
   'Arrumar': '整理',
   'Correntes arrumadas': '锁针已整理',
   'Converter a notação agora acerta a ordem das correntes: “ch 3” vira “3 corr” e “ch-2 sp” vira “esp de 2 corr” (e o contrário, do português para o inglês). Receitas que já ficaram com “corr 3” podem ser arrumadas: troque a notação para US e de volta para Português, e o app oferece “Arrumar”.': '转换记号时现在会调整锁针的顺序：“ch 3”变成“3 corr”，“ch-2 sp”变成“esp de 2 corr”（从葡萄牙语转英语时反过来）。已经变成“corr 3”的图解可以修正：把记号切到 US 再切回葡萄牙语，应用会提示“整理”。',
+  'Modo seguir: botão 📏 liga a régua de leitura (a mesma do PDF, com a cor e o escurecer dos ajustes); ela fica parada na tela, o texto rola por baixo e dá para arrastá-la. Partes repetidas agora entendem “(fazer 6)”, “(faça 6)”, “(make 6)”, “(6x)” além de “(x6)”, e mostram uma bolinha por vez: as feitas ficam com ✓ e a atual em destaque.': '跟随模式：📏 按钮打开阅读标尺（和 PDF 相同，使用设置里的颜色和变暗效果）；标尺固定在屏幕上，文字在下面滚动，可以拖动。重复的部分现在除了“(x6)”也认得“(fazer 6)”“(make 6)”“(6x)”，并且每一遍显示一个圆点：完成的打 ✓，当前的高亮。',
 };
 
 const padroes = [

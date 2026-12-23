@@ -797,6 +797,7 @@ const textos = {
   'Arrumar': 'Arreglar',
   'Correntes arrumadas': 'Cadenas arregladas',
   'Converter a notação agora acerta a ordem das correntes: “ch 3” vira “3 corr” e “ch-2 sp” vira “esp de 2 corr” (e o contrário, do português para o inglês). Receitas que já ficaram com “corr 3” podem ser arrumadas: troque a notação para US e de volta para Português, e o app oferece “Arrumar”.': 'Convertir la notación ahora corrige el orden de las cadenas: “ch 3” pasa a “3 corr” y “ch-2 sp” a “esp de 2 corr” (y al revés, del portugués al inglés). Las recetas que ya quedaron con “corr 3” se pueden arreglar: cambia la notación a US y de vuelta a portugués, y la app ofrece “Arreglar”.',
+  'Modo seguir: botão 📏 liga a régua de leitura (a mesma do PDF, com a cor e o escurecer dos ajustes); ela fica parada na tela, o texto rola por baixo e dá para arrastá-la. Partes repetidas agora entendem “(fazer 6)”, “(faça 6)”, “(make 6)”, “(6x)” além de “(x6)”, e mostram uma bolinha por vez: as feitas ficam com ✓ e a atual em destaque.': 'Modo seguir: el botón 📏 activa la regla de lectura (la misma del PDF, con el color y el oscurecido de los ajustes); queda fija en la pantalla, el texto se desplaza debajo y se puede arrastrar. Las partes repetidas ahora entienden “(fazer 6)”, “(hacer 6)”, “(make 6)”, “(6x)” además de “(x6)”, y muestran un círculo por vez: los hechos con ✓ y el actual resaltado.',
 };
 
 const padroes = [

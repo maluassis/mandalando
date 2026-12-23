@@ -928,3 +928,9 @@ input[type=radio],input[type=checkbox]{width:20px;height:20px;min-height:0;margi
 .wfollow .wftop small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .wfollow .wftop .chip{padding-inline:9px;flex:none}
 .wfollow .wftop>div{min-width:3em}
+/* régua de leitura no modo seguir */
+.wfruler{position:fixed;left:6px;right:6px;z-index:4;height:calc(17px * var(--fs,1) * var(--wfs,1) * 1.75);border-radius:6px;background:color-mix(in srgb,var(--rule,var(--acc)) 16%,transparent);border-top:2px solid var(--rule,var(--acc));border-bottom:2px solid var(--rule,var(--acc));box-shadow:0 0 0 100vmax rgba(0,0,0,.14);touch-action:none;cursor:grab}
+.wfruler.nodim{box-shadow:none}
+.wfruler::before{content:'';position:absolute;left:0;right:0;top:-14px;bottom:-14px}
+.wfruler::after{content:'⇕';position:absolute;right:6px;top:50%;transform:translateY(-50%);font-size:14px;color:var(--rule,var(--acc));opacity:.8}
+.wfruler.drag{cursor:grabbing}
