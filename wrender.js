@@ -392,6 +392,11 @@ export const CSS = `
 .wr .wpart{font-size:1.02em;margin:16px 0 8px;display:flex;align-items:center;gap:8px;color:var(--wpart);background:var(--wpartbg);border-radius:8px}
 .wr.c-vitral .wpart{padding:6px 12px;justify-content:center;text-transform:uppercase;letter-spacing:.06em}
 .wr.c-vitral .wpart .wmult{background:rgb(255 255 255/.92);color:#a8460f}
+.wr.c-vitral .wpart .fcopy{background:rgb(255 255 255/.92);color:#a8460f}
+.wr.c-vitral .wpart .fdots{justify-content:center}
+.wr.c-vitral .wpart .fdots button{border-color:#fff;color:#fff}
+.wr.c-vitral .wpart .fdots button.on{background:#fff;color:#a8460f}
+.wr.c-vitral .wpart .fdots button.at{box-shadow:0 0 0 3px rgb(255 255 255/.45)}
 .wr.c-app .wpart::after{content:"";flex:1;height:2px;background:var(--wline)}
 .wr .wmult{font-size:.78em;font-weight:800;padding:1px 8px;border-radius:999px;background:var(--wf);color:var(--wh);text-transform:none;letter-spacing:0}
 .wr .wgl{display:grid;grid-template-columns:auto 1fr auto 1fr;gap:2px 8px;background:var(--wcard);border-radius:14px;padding:10px 12px;margin:0 0 12px;font-size:.86em}

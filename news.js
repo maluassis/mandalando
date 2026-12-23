@@ -1,5 +1,8 @@
 // Novidades de cada versão, da mais nova para a mais antiga. Ao lançar uma versão, acrescente uma entrada no topo.
 export const NEWS = [
+  { v: '0.40.4', d: '2026-12-23', items: [
+    'Tema Vitral: as bolinhas e o contador “4/6” no cabeçalho laranja das partes agora são brancos, com mais contraste, e as bolinhas ficam centralizadas.',
+  ] },
   { v: '0.40.3', d: '2026-12-23', items: [
     'Faixas de carreiras (C6-10) no modo seguir ganham uma bolinha por carreira: elas vão sendo marcadas com o contador, e tocar numa bolinha marca até ela (ou desmarca, se já estiver marcada).',
   ] },
