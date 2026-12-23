@@ -904,3 +904,6 @@ input[type=radio],input[type=checkbox]{width:20px;height:20px;min-height:0;margi
 .catprev .cpbar{display:flex;gap:8px;align-items:center;padding:calc(8px + env(safe-area-inset-top,0px)) 10px 8px;background:var(--card);border-bottom:1px solid var(--line)}
 .catprev .cpbar span{flex:1}
 .catprev iframe{flex:1;border:0;width:100%;background:#fff}
+.calcout{margin:10px 0 0;padding:12px 14px}
+.calcout p{margin:4px 0}
+.calcout .wwarn{color:#c62828}

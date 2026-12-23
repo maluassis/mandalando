@@ -1,5 +1,8 @@
 // Novidades de cada versão, da mais nova para a mais antiga. Ao lançar uma versão, acrescente uma entrada no topo.
 export const NEWS = [
+  { v: '0.34.0', d: '2026-12-22', items: [
+    'Contador: “📏 Calcular tamanho” diz quantas carreiras faltam para chegar a uma medida (mandala redonda ou peça reta), quanto fio vai precisar e até que tamanho dá com o fio que você tem. Pode virar a meta de carreiras.',
+  ] },
   { v: '0.33.1', d: '2026-12-22', items: [
     'Catálogo e portfólio: “Ver como fica” abre a prévia dentro do app (antes ficava em branco no app instalado); “Salvar PDF” monta um PDF de verdade, pronto para salvar ou enviar; e o arquivo para compartilhar ficou bem menor, com as fotos ajustadas para caber no WhatsApp.',
   ] },

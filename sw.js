@@ -1,6 +1,6 @@
 // Service worker: deixa o app abrir sem internet.
 // Arquivos do próprio app: busca a versão nova na internet primeiro e usa a cópia guardada só quando estiver offline.
-const V = 'croche-v78';
+const V = 'croche-v79';
 const ASSETS = ['./', 'index.html', 'styles.css', 'app.js', 'md.js', 'sync.js', 'reader.js', 'illus.js', 'news.js', 'i18n.js', 'en.js', 'es.js', 'zh.js', 'ru.js', 'ja.js', 'stock.js', 'catalog.js', 'writer.js', 'wrender.js', 'igimport.js', 'postimg.js', 'retro.js', 'vendor/pdfmake/jspdf.umd.min.js', 'vendor/pdfmake/html2canvas-pro.min.js', 'vendor/pdfjs/pdf.min.mjs', 'vendor/pdfjs/pdf.worker.min.mjs', 'manifest.webmanifest', 'icons/favicon-64.png', 'icons/mandala.png', 'icons/icon-192.png', 'icons/icon-512.png'];
 
 self.addEventListener('install', e => { e.waitUntil(caches.open(V).then(c => c.addAll(ASSETS.map(a => new Request(a, { cache: 'reload' }))))); self.skipWaiting(); });

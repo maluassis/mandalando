@@ -8,7 +8,7 @@ import { LANG, LANGS, LOCALE, setLang, langChosen, suggestLang, startTranslating
 import { createStock, ICON_SCAN } from './stock.js';
 import { createCatalog } from './catalog.js';
 import { createWriter } from './writer.js';
-const APP_VERSION = '0.33.1';
+const APP_VERSION = '0.34.0';
 
 /* ---------- utilidades ---------- */
 const $ = (s, r = document) => r.querySelector(s);
@@ -829,7 +829,7 @@ function tCounter(p) {
       <label class="switch"><input type="checkbox" id="autoReset" ${c.autoReset ? 'checked' : ''}> Zerar pontos a cada carreira</label>
       <label class="switch"><input type="checkbox" id="wake" ${wakeLock ? 'checked' : ''}> Manter tela ligada</label>
     </div>
-    <div class="crow"><button class="btn small" data-act="cgoal">Definir metas</button><button class="btn small ghost" data-act="creset">Zerar contadores</button></div>
+    <div class="crow"><button class="btn small" data-act="cgoal">Definir metas</button><button class="btn small" data-act="ccalc" data-id="${p.id}">📏 Calcular tamanho</button><button class="btn small ghost" data-act="creset">Zerar contadores</button></div>
     ${timer}
   </section>`;
 }
@@ -2268,6 +2268,47 @@ const ACT = {
   precdrop: async el => { const p = proj(el.dataset.id); await save('projects', { ...p, recipeId: '' }); toast('Receita desligada do projeto'); render(); },
   retro: async () => (await import('./retro.js')).open({ S, esc, openDlg, toast, prefs, $, $$, tr, LOCALE }),
   psel: () => { PSEL = PSEL ? null : new Set(); render(); },
+  // calculadora: carreiras e fio para chegar a um tamanho (redonda: o diâmetro cresce com as carreiras e o fio com a área)
+  ccalc: el => {
+    const p = proj(el.dataset.id), c = counters(p), z = p.sizeCalc || {};
+    const n = v => { const x = parseFloat(String(v ?? '').replace(',', '.')); return Number.isFinite(x) && x > 0 ? x : 0; };
+    const f = (k, label, v, ph) => `<label class="f">${label}<input name="${k}" inputmode="decimal" value="${esc(String(v ?? '').replace('.', ','))}" placeholder="${ph || ''}"></label>`;
+    openDlg(`<form class="dform calc"><h2>Calcular tamanho</h2>
+      <div class="chips" id="ccshape" role="group" aria-label="Forma"><button type="button" class="chip" data-v="redonda" aria-pressed="${z.shape !== 'reta'}">◯ Redonda</button><button type="button" class="chip" data-v="reta" aria-pressed="${z.shape === 'reta'}">▭ Reta</button></div>
+      <p class="hint" id="cchint"></p>
+      <div class="row2">${f('rows', 'Carreiras feitas', z.rows || c.rows || '')}${f('now', 'Medida agora (cm)', z.now, 'Ex.: 30')}</div>
+      <div class="row2">${f('want', 'Medida desejada (cm)', z.want, 'Ex.: 80')}${f('used', 'Fio usado até agora (g)', z.used, 'Opcional')}</div>
+      ${f('have', 'Fio que você tem, ao todo (g)', z.have, 'Opcional: inclui o já usado')}
+      <div class="card calcout" id="ccout"></div>
+      <div class="actions end"><button type="button" class="btn ghost" data-close>Fechar</button><button class="btn primary" id="ccgoal">Usar como meta de carreiras</button></div></form>`,
+      async fd => {
+        const r = calc(fd); if (!r.total) { toast('Preencha carreiras e medidas'); return false; }
+        c.rowGoal = r.total; await save('projects', { ...p, counters: c, sizeCalc: r.z }); toast(`Meta: ${r.total} carreiras`); render();
+      });
+    let shape = z.shape === 'reta' ? 'reta' : 'redonda';
+    const form = $('#dlg form');
+    const calc = fd => {
+      const zz = { shape, rows: n(fd.get('rows')), now: n(fd.get('now')), want: n(fd.get('want')), used: n(fd.get('used')), have: n(fd.get('have')) };
+      const k = zz.now && zz.want ? zz.want / zz.now : 0, pow = shape === 'reta' ? 1 : 2;
+      const total = zz.rows && k ? Math.max(zz.rows, Math.round(zz.rows * k)) : 0;
+      return { z: zz, k, pow, total };
+    };
+    const show = () => {
+      const r = calc(new FormData(form)), z2 = r.z, out = [];
+      $('#cchint').textContent = shape === 'reta' ? 'Peça reta (cachecol, manta): conta o comprimento; o fio cresce junto.' : 'Peça redonda (mandala, tapete, toalhinha): conta o diâmetro; o fio cresce com a área, bem mais rápido.';
+      if (r.total) out.push(`<p><b>Faltam ~${r.total - z2.rows} carreiras</b> (total ~${r.total}) para ${fmtN(z2.want)} cm.</p>`);
+      if (r.k && z2.used) { const tot = z2.used * r.k ** r.pow; out.push(`<p>Fio: <b>~${Math.round(tot)} g no total</b>, faltam ~${Math.round(Math.max(0, tot - z2.used))} g.</p>`); }
+      if (z2.have && z2.used && z2.now) {
+        const maxM = z2.now * (z2.have / z2.used) ** (1 / r.pow), maxR = z2.rows ? Math.floor(z2.rows * maxM / z2.now) : 0;
+        out.push(`<p>Com ${fmtN(z2.have)} g dá para chegar a <b>~${fmtN(Math.round(maxM))} cm</b>${maxR ? ` (~${maxR} carreiras)` : ''}.${z2.want && maxM < z2.want ? ' <b class="wwarn">Não chega à medida desejada.</b>' : ''}</p>`);
+      }
+      $('#ccout').innerHTML = out.join('') || '<p class="hint">Preencha carreiras feitas e as duas medidas. Com o peso do fio usado, a conta do fio aparece também.</p>';
+    };
+    const fmtN = v => (+v).toLocaleString(LOCALE, { maximumFractionDigits: 1 });
+    form.addEventListener('input', show);
+    $('#ccshape').onclick = e => { const b = e.target.closest('.chip'); if (!b) return; shape = b.dataset.v; for (const x of $$('#ccshape .chip')) x.setAttribute('aria-pressed', x === b); show(); };
+    show();
+  },
   // marca/desmarca todos os que estão na tela (respeita o filtro)
   pall: () => { const vis = $$('.pcard.pick[data-id]').map(c => c.dataset.id), all = vis.every(id => PSEL.has(id)); for (const id of vis) all ? PSEL.delete(id) : PSEL.add(id); pselSync(); },
   pallig: () => { for (const p of S.projects) if (p.ig || p.igAll) PSEL.add(p.id); pselSync(); },
