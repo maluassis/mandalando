@@ -751,6 +751,20 @@ const textos = {
   'Pedido copiado. Cole na conversa com a IA': 'Запрос скопирован. Вставьте его в чат с ИИ',
   'Selecionei o pedido: copie pelo menu': 'Запрос выделен: скопируйте через меню',
   'Receitas escritas de vídeo: “🤖 Pedido p/ IA” no editor monta um pedido com a transcrição do vídeo para colar no Claude (ou outra IA), que devolve a receita no formato do app; depois é só colar a resposta de volta.': 'Схемы по видео: «🤖 Запрос к ИИ» в редакторе собирает запрос с текстом видео для Claude (или другого ИИ), который вернёт схему в формате приложения; потом просто вставьте ответ обратно.',
+  '⧉ Duplicar': '⧉ Дублировать',
+  '⧉ Duplicar receita': '⧉ Дублировать схему',
+  '⧉ Duplicar a receita para este projeto': '⧉ Дублировать схему для этого проекта',
+  'A cópia é uma receita nova, separada: mudar uma não muda a outra.': 'Копия — новая отдельная схема: изменения в одной не меняют другую.',
+  'Nome da cópia': 'Название копии',
+  'Usar a cópia no projeto': 'Использовать копию в проекте',
+  'Nenhum (só duplicar)': 'Нет (только дублировать)',
+  'O projeto escolhido passa a usar a cópia, levando as marcações que já tem; a original fica como está.': 'Выбранный проект перейдёт на копию вместе со своими пометками; оригинал останется как есть.',
+  'Duplicar': 'Дублировать',
+  'Cópia criada': 'Копия создана',
+  'O PDF ainda não foi baixado do OneDrive: abra a receita uma vez e tente de novo': 'PDF ещё не скачан из OneDrive: откройте схему один раз и попробуйте снова',
+  'Fica só neste projeto; a receita original não muda.': 'Остаётся только в этом проекте; исходная схема не меняется.',
+  'Fica na receita original.': 'Сохраняется в исходной схеме.',
+  'PDF aberto pelo projeto: marca-texto, lápis e anotações agora ficam só no projeto (começam com as da receita), sem mudar a original. Aberto pela página da receita, continuam na original. E novo botão “⧉ Duplicar” para fazer uma cópia separada da receita, já ligada ao projeto se quiser.': 'PDF, открытый из проекта: маркер, карандаш и заметки теперь сохраняются только в проекте (начиная с пометок схемы), не меняя оригинал. Открытый со страницы схемы — сохраняются в оригинале. И новая кнопка «⧉ Дублировать» — отдельная копия схемы, при желании сразу привязанная к проекту.',
 };
 
 const padroes = [

@@ -921,3 +921,4 @@ input[type=radio],input[type=checkbox]{width:20px;height:20px;min-height:0;margi
 .chview .chinfo p{margin:4px 0}
 .chleg{display:flex;flex-wrap:wrap;gap:4px 14px;margin:6px 0}
 .wclg{display:inline-flex;align-items:center;gap:4px;font-size:13px}
+.rlink > .btn{margin-top:10px}

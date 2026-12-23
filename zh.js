@@ -742,6 +742,20 @@ const textos = {
   'Pedido copiado. Cole na conversa com a IA': '请求已复制。粘贴到与 AI 的对话中',
   'Selecionei o pedido: copie pelo menu': '已选中请求：请从菜单复制',
   'Receitas escritas de vídeo: “🤖 Pedido p/ IA” no editor monta um pedido com a transcrição do vídeo para colar no Claude (ou outra IA), que devolve a receita no formato do app; depois é só colar a resposta de volta.': '视频图解：编辑器里的“🤖 AI 请求”会用视频文字稿生成请求，粘贴到 Claude（或其他 AI），它会按本应用的格式返回图解；再把回答粘贴回来即可。',
+  '⧉ Duplicar': '⧉ 复制',
+  '⧉ Duplicar receita': '⧉ 复制图解',
+  '⧉ Duplicar a receita para este projeto': '⧉ 为这个作品复制图解',
+  'A cópia é uma receita nova, separada: mudar uma não muda a outra.': '副本是一份独立的新图解：改一份不会影响另一份。',
+  'Nome da cópia': '副本名称',
+  'Usar a cópia no projeto': '在作品中使用副本',
+  'Nenhum (só duplicar)': '无（仅复制）',
+  'O projeto escolhido passa a usar a cópia, levando as marcações que já tem; a original fica como está.': '所选作品改用副本，并带上已有的标记；原图解保持不变。',
+  'Duplicar': '复制',
+  'Cópia criada': '已创建副本',
+  'O PDF ainda não foi baixado do OneDrive: abra a receita uma vez e tente de novo': 'PDF 还没从 OneDrive 下载：先打开一次图解再试',
+  'Fica só neste projeto; a receita original não muda.': '只保存在这个作品里；原图解不变。',
+  'Fica na receita original.': '保存在原图解里。',
+  'PDF aberto pelo projeto: marca-texto, lápis e anotações agora ficam só no projeto (começam com as da receita), sem mudar a original. Aberto pela página da receita, continuam na original. E novo botão “⧉ Duplicar” para fazer uma cópia separada da receita, já ligada ao projeto se quiser.': '从作品打开 PDF：荧光笔、铅笔和批注现在只保存在该作品里（以图解原有标记为起点），不改动原图解。从图解页面打开则仍保存在原图解。新增“⧉ 复制”按钮，可另存一份图解，并可直接关联到作品。',
 };
 
 const padroes = [

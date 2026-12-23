@@ -743,6 +743,20 @@ const textos = {
   'Pedido copiado. Cole na conversa com a IA': 'Pedido copiado. Pégalo en la conversación con la IA',
   'Selecionei o pedido: copie pelo menu': 'Seleccioné el pedido: cópialo desde el menú',
   'Receitas escritas de vídeo: “🤖 Pedido p/ IA” no editor monta um pedido com a transcrição do vídeo para colar no Claude (ou outra IA), que devolve a receita no formato do app; depois é só colar a resposta de volta.': 'Recetas de video: “🤖 Pedido a IA” en el editor arma un pedido con la transcripción del video para pegar en Claude (u otra IA), que devuelve la receta en el formato de la app; luego solo pegas la respuesta.',
+  '⧉ Duplicar': '⧉ Duplicar',
+  '⧉ Duplicar receita': '⧉ Duplicar receta',
+  '⧉ Duplicar a receita para este projeto': '⧉ Duplicar la receta para este proyecto',
+  'A cópia é uma receita nova, separada: mudar uma não muda a outra.': 'La copia es una receta nueva y separada: cambiar una no cambia la otra.',
+  'Nome da cópia': 'Nombre de la copia',
+  'Usar a cópia no projeto': 'Usar la copia en el proyecto',
+  'Nenhum (só duplicar)': 'Ninguno (solo duplicar)',
+  'O projeto escolhido passa a usar a cópia, levando as marcações que já tem; a original fica como está.': 'El proyecto elegido pasa a usar la copia, con las marcas que ya tiene; la original queda igual.',
+  'Duplicar': 'Duplicar',
+  'Cópia criada': 'Copia creada',
+  'O PDF ainda não foi baixado do OneDrive: abra a receita uma vez e tente de novo': 'El PDF aún no se descargó de OneDrive: abre la receta una vez e inténtalo de nuevo',
+  'Fica só neste projeto; a receita original não muda.': 'Queda solo en este proyecto; la receta original no cambia.',
+  'Fica na receita original.': 'Queda en la receta original.',
+  'PDF aberto pelo projeto: marca-texto, lápis e anotações agora ficam só no projeto (começam com as da receita), sem mudar a original. Aberto pela página da receita, continuam na original. E novo botão “⧉ Duplicar” para fazer uma cópia separada da receita, já ligada ao projeto se quiser.': 'PDF abierto desde el proyecto: marcador, lápiz y notas ahora quedan solo en el proyecto (empiezan con las de la receta), sin cambiar la original. Abierto desde la receta, siguen en la original. Y nuevo botón “⧉ Duplicar” para hacer una copia separada de la receta, ya ligada al proyecto si quieres.',
 };
 
 const padroes = [

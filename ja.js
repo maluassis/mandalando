@@ -742,6 +742,20 @@ const textos = {
   'Pedido copiado. Cole na conversa com a IA': '依頼をコピーしました。AI との会話に貼り付けてください',
   'Selecionei o pedido: copie pelo menu': '依頼を選択しました：メニューからコピーしてください',
   'Receitas escritas de vídeo: “🤖 Pedido p/ IA” no editor monta um pedido com a transcrição do vídeo para colar no Claude (ou outra IA), que devolve a receita no formato do app; depois é só colar a resposta de volta.': '動画のレシピ：編集画面の「🤖 AIへの依頼」で動画の文字起こしつきの依頼を作り、Claude（など）に貼ると、アプリの形式でレシピが返ってきます。あとは回答を貼り戻すだけ。',
+  '⧉ Duplicar': '⧉ 複製',
+  '⧉ Duplicar receita': '⧉ レシピを複製',
+  '⧉ Duplicar a receita para este projeto': '⧉ この作品用にレシピを複製',
+  'A cópia é uma receita nova, separada: mudar uma não muda a outra.': '複製は別の新しいレシピです。片方を変えてももう片方は変わりません。',
+  'Nome da cópia': '複製の名前',
+  'Usar a cópia no projeto': '複製を使う作品',
+  'Nenhum (só duplicar)': 'なし（複製だけ）',
+  'O projeto escolhido passa a usar a cópia, levando as marcações que já tem; a original fica como está.': '選んだ作品は今あるマークごと複製を使うようになり、元のレシピはそのままです。',
+  'Duplicar': '複製',
+  'Cópia criada': '複製しました',
+  'O PDF ainda não foi baixado do OneDrive: abra a receita uma vez e tente de novo': 'PDF がまだ OneDrive からダウンロードされていません。一度レシピを開いてからもう一度どうぞ',
+  'Fica só neste projeto; a receita original não muda.': 'この作品だけに残り、元のレシピは変わりません。',
+  'Fica na receita original.': '元のレシピに保存されます。',
+  'PDF aberto pelo projeto: marca-texto, lápis e anotações agora ficam só no projeto (começam com as da receita), sem mudar a original. Aberto pela página da receita, continuam na original. E novo botão “⧉ Duplicar” para fazer uma cópia separada da receita, já ligada ao projeto se quiser.': '作品から開いた PDF：マーカー・鉛筆・メモはその作品だけに保存され（最初はレシピのマークから）、元は変わりません。レシピのページから開くと元に保存されます。新ボタン「⧉ 複製」でレシピの別コピーを作り、作品につなぐこともできます。',
 };
 
 const padroes = [

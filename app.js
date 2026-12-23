@@ -8,7 +8,7 @@ import { LANG, LANGS, LOCALE, setLang, langChosen, suggestLang, startTranslating
 import { createStock, ICON_SCAN } from './stock.js';
 import { createCatalog } from './catalog.js';
 import { createWriter } from './writer.js';
-const APP_VERSION = '0.36.1';
+const APP_VERSION = '0.37.0';
 
 /* ---------- utilidades ---------- */
 const $ = (s, r = document) => r.querySelector(s);
@@ -884,7 +884,7 @@ function tSummary(p) {
       <dt>Terminou</dt><dd>${fmtDate(p.endDate)}</dd>
       <dt>Tempo</dt><dd>${fmtMin(minutesOf(p.id))} em ${ss.length} ${ss.length === 1 ? 'sessão' : 'sessões'}</dd>
     </dl></div>
-    ${recipe(p.recipeId) ? `<div class="card rlink"><h2>${recipe(p.recipeId).written ? 'Receita escrita' : 'Receita em PDF'}</h2>${recipeChip(recipe(p.recipeId), p)}</div>${recipe(p.recipeId).written && p.status !== 'finalizado' ? stock.recipeCard(recipe(p.recipeId)) : ''}` : ''}
+    ${recipe(p.recipeId) ? `<div class="card rlink"><h2>${recipe(p.recipeId).written ? 'Receita escrita' : 'Receita em PDF'}</h2>${recipeChip(recipe(p.recipeId), p)}<button class="btn small" data-act="rdup" data-id="${p.recipeId}" data-p="${p.id}">⧉ Duplicar a receita para este projeto</button></div>${recipe(p.recipeId).written && p.status !== 'finalizado' ? stock.recipeCard(recipe(p.recipeId)) : ''}` : ''}
     ${p.notes ? `<div class="card"><h2>Notas</h2><p class="notes">${esc(p.notes)}</p></div>` : ''}
     <div class="actions">
       <a class="btn primary" href="#editar-${p.id}">Editar</a>
@@ -1730,7 +1730,7 @@ function vRecipe(id) {
     ${W ? writer.testsCard(r) : ''}
     ${r.note ? `<div class="card"><h2>Notas</h2><p class="notes">${esc(r.note)}</p></div>` : ''}
     ${marksCard(r)}
-    <div class="actions"><button class="btn small" data-act="redit" data-id="${id}">${W ? 'Editar nome e crédito' : 'Editar'}</button>${W ? '' : `<button class="btn small" data-act="raddpart" data-id="${id}">+ Adicionar parte</button>`}<button class="btn small danger" data-act="rdel" data-id="${id}">Excluir</button></div>
+    <div class="actions"><button class="btn small" data-act="redit" data-id="${id}">${W ? 'Editar nome e crédito' : 'Editar'}</button>${W ? '' : `<button class="btn small" data-act="raddpart" data-id="${id}">+ Adicionar parte</button>`}<button class="btn small" data-act="rdup" data-id="${id}">⧉ Duplicar</button><button class="btn small danger" data-act="rdel" data-id="${id}">Excluir</button></div>
   </section>`;
 }
 // capa: a primeira página do PDF é o padrão; a pessoa pode pôr uma imagem e depois voltar ao PDF
@@ -1821,8 +1821,16 @@ const ICO = {
 // marcações e anotações ficam guardadas por receita (e por parte), iguais para todos os projetos
 // ficam dentro da receita (r.marks, por parte), então vão junto para o OneDrive/Obsidian e para o backup
 const mkKey = rid => 'mk:' + rid; // formato antigo (0.14), guardado à parte neste aparelho
-const marksOf = (rid, partId) => recipe(rid)?.marks?.[partId] || [];
-async function saveMarks(rid, partId, list) {
+// aberta pelo projeto, a receita usa as marcações do projeto (p.marks): começam como cópia das da receita e não mexem nela
+const marksOwner = (rid, pid) => { const p = pid ? proj(pid) : null; return p && p.recipeId === rid ? p : null; };
+const marksOf = (rid, partId, pid) => { const p = marksOwner(rid, pid); return (p?.marks ? p.marks[partId] : recipe(rid)?.marks?.[partId]) || []; };
+async function saveMarks(rid, partId, list, pid) {
+  const p = marksOwner(rid, pid);
+  if (p) {
+    const marks = { ...(p.marks || recipe(rid)?.marks || {}), [partId]: list };
+    if (!list.length) delete marks[partId];
+    return save('projects', { ...proj(p.id), marks });
+  }
   const r = recipe(rid); if (!r) return;
   const marks = { ...(r.marks || {}), [partId]: list };
   if (!list.length) delete marks[partId];
@@ -1840,7 +1848,7 @@ const mkBar = () => {
   const tl = (t, n) => `<button class="tl" data-act="mktool" data-v="${t}" aria-pressed="${TOOL === t}">${ICO[t]}${n}</button>`;
   const cols = TOOL === 'mark' ? MK_COLORS.map(([v, n]) => `<button class="sw mk-${v}" data-act="mkcolor" data-v="${v}" aria-pressed="${MK_COLOR === v}" aria-label="${n}"></button>`).join('')
     : TOOL === 'pen' ? PEN_COLORS.map(([v, n, c]) => `<button class="sw pen-dot" style="--pc:${c}" data-act="mkcolor" data-v="${v}" aria-pressed="${PEN_COLOR === v}" aria-label="${n}"></button>`).join('') : '';
-  const hint = { mark: 'Passe o dedo sobre a linha para marcar. Toque numa marcação para escrever uma anotação.', pen: 'Escreva ou desenhe com o dedo. Dois dedos: zoom.', erase: 'Toque ou passe o dedo sobre uma marcação ou desenho para apagar.' }[TOOL] || '';
+  const hint = ({ mark: 'Passe o dedo sobre a linha para marcar. Toque numa marcação para escrever uma anotação.', pen: 'Escreva ou desenhe com o dedo. Dois dedos: zoom.', erase: 'Toque ou passe o dedo sobre uma marcação ou desenho para apagar.' }[TOOL] || '') + (TOOL ? ' ' + (RD && marksOwner(RD.rid, RD.pidArg) ? tr('Fica só neste projeto; a receita original não muda.') : tr('Fica na receita original.')) : '');
   return `<div class="mkbar" id="mkbar"><span class="tools">${tl('mark', 'Marcar')}${tl('pen', 'Lápis')}${tl('erase', 'Borracha')}</span>${cols}<small class="bhint">${hint} Para rolar a página, feche no botão do topo.</small></div>`;
 };
 // a posição, o zoom e a régua ficam guardados por projeto (e por parte): dois projetos com a mesma receita não se misturam
@@ -1890,22 +1898,22 @@ function marksCard(r) {
     ${notes.length ? `<ul class="mklist">${notes.map(m => `<li><span class="dot mk-${m.color || 'amarelo'}"></span><span class="tx">${esc(m.note)}<small>${where(m)}</small></span><button class="btn small" data-act="mkgo" data-id="${r.id}" data-part="${m.part}" data-page="${m.page}" data-y="${m.y}">Ver</button></li>`).join('')}</ul>` : '<p class="hint">Toque num trecho marcado, dentro do leitor, para escrever uma anotação.</p>'}
     <div class="actions"><button class="btn small ghost danger" data-act="mkclear" data-id="${r.id}">Apagar todas</button></div></div>`;
 }
-function markDialog(rid, partId, id) {
-  const list = marksOf(rid, partId), m = list.find(x => x.id === id); if (!m) return;
+function markDialog(rid, partId, id, pid) {
+  const list = marksOf(rid, partId, pid), m = list.find(x => x.id === id); if (!m) return;
   let color = m.color || 'amarelo';
   openDlg(`<form class="dform"><h2>Marcação</h2><p class="muted">Página ${m.page + 1}</p>
     <label class="f">Anotação<textarea name="note" rows="4" placeholder="Ex.: aqui troquei para a agulha 4 mm">${esc(m.note || '')}</textarea></label>
     <div class="mkcols">${MK_COLORS.map(([v, n]) => `<button type="button" class="sw mk-${v}" data-c="${v}" aria-pressed="${color === v}" aria-label="${n}"></button>`).join('')}</div>
     <div class="actions"><button type="button" class="btn ghost danger" id="mkdel">Apagar marcação</button><span class="sp"></span><button type="button" class="btn ghost" data-close>Cancelar</button><button class="btn primary">Salvar</button></div></form>`,
     async fd => {
-      const next = marksOf(rid, partId).map(x => x.id === id ? { ...x, note: String(fd.get('note') || '').trim(), color } : x);
-      await saveMarks(rid, partId, next); RD?.inst && RD.part === partId && RD.inst.setMarks(next);
+      const next = marksOf(rid, partId, pid).map(x => x.id === id ? { ...x, note: String(fd.get('note') || '').trim(), color } : x);
+      await saveMarks(rid, partId, next, pid); RD?.inst && RD.part === partId && RD.inst.setMarks(next);
     });
   for (const b of $$('.mkcols .sw', dlg)) b.onclick = () => { color = b.dataset.c; for (const x of $$('.mkcols .sw', dlg)) x.setAttribute('aria-pressed', x === b); };
   $('#mkdel', dlg).onclick = async () => {
-    const before = marksOf(rid, partId), next = before.filter(x => x.id !== id);
-    dlg.close(); await saveMarks(rid, partId, next); RD?.inst && RD.part === partId && RD.inst.setMarks(next);
-    toastUndo('Marcação apagada', async () => { await saveMarks(rid, partId, before); RD?.inst && RD.part === partId && RD.inst.setMarks(before); });
+    const before = marksOf(rid, partId, pid), next = before.filter(x => x.id !== id);
+    dlg.close(); await saveMarks(rid, partId, next, pid); RD?.inst && RD.part === partId && RD.inst.setMarks(next);
+    toastUndo('Marcação apagada', async () => { await saveMarks(rid, partId, before, pid); RD?.inst && RD.part === partId && RD.inst.setMarks(before); });
   };
 }
 function timerBtn(p) {
@@ -1922,6 +1930,32 @@ function readerBar(r, p) {
   return `<div class="rcb"><div class="rcn">${name}<span>Carreira <b id="v-rows">${c.rows}</b>${c.rowGoal ? ` de ${c.rowGoal}` : ''}</span></div>${timer}<span class="sp"></span>
     <button class="rcbtn" data-act="cnt" data-k="rows" data-d="-1" data-pid="${p.id}" aria-label="Diminuir carreira">−</button>
     <button class="rcbtn plus" data-act="cnt" data-k="rows" data-d="1" data-pid="${p.id}" aria-label="Aumentar carreira">+</button></div>`;
+}
+// cópia da receita (texto, PDF, fotos e marcações); com projeto, ele passa a usar a cópia
+async function dupRecipe(rid, pid) {
+  const r = recipe(rid); if (!r) return;
+  if (recipeParts(r).some(pt => !pt.pdf)) return toast('O PDF ainda não foi baixado do OneDrive: abra a receita uma vez e tente de novo');
+  const p = pid ? proj(pid) : null;
+  const projs = S.projects.filter(x => x.recipeId === rid && x.status !== 'finalizado');
+  openDlg(`<form class="dform"><h2>⧉ Duplicar receita</h2>
+    <p class="muted">A cópia é uma receita nova, separada: mudar uma não muda a outra.</p>
+    <label class="f">Nome da cópia<input name="title" required value="${esc((r.title || 'Receita') + ' (cópia)')}"></label>
+    ${projs.length ? `<label class="f">Usar a cópia no projeto<select name="pid"><option value="">Nenhum (só duplicar)</option>${projs.map(x => `<option value="${x.id}" ${x.id === p?.id ? 'selected' : ''}>${esc(x.name)}</option>`).join('')}</select></label>
+    <p class="hint">O projeto escolhido passa a usar a cópia, levando as marcações que já tem; a original fica como está.</p>` : ''}
+    <div class="actions end"><button type="button" class="btn ghost" data-close>Cancelar</button><button class="btn primary">Duplicar</button></div></form>`,
+    async fd => {
+      const cur = recipe(rid), np = fd.get('pid') ? proj(fd.get('pid')) : null;
+      const copy = { ...cur, id: uid(), title: fd.get('title').trim(), createdAt: Date.now(), dupOf: rid };
+      delete copy.updatedAt; delete copy.deleted;
+      if (np?.marks) copy.marks = np.marks;
+      await save('recipes', copy);
+      if (np) {
+        const q = { ...proj(np.id), recipeId: copy.id }; delete q.marks; await save('projects', q);
+        const st = S.meta[rdKey(rid, np)]?.st; if (st) await setMeta(rdKey(copy.id, np), { st }); // onde parou de ler
+      }
+      toast(np ? `Cópia criada e ligada a “${np.name}”` : 'Cópia criada');
+      go(`#rec-${copy.id}`);
+    });
 }
 async function mountReader(rid, pid) {
   const r = recipe(rid); if (!r || (RD?.rid === rid && RD.pidArg === (pid || ''))) return;
@@ -1957,12 +1991,12 @@ async function openPart(me, partId) {
   if (go) { pos0.page = go.page; pos0.frac = Math.max(0, go.y - 0.08); }
   try {
     inst = await openReader($('#rdroot'), blob, pos0, s => { save1(s); nextBtn(s); }, {
-      marks: marksOf(me.rid, partId),
+      marks: marksOf(me.rid, partId, me.pidArg),
       onMarks: (list, info) => {
-        saveMarks(me.rid, partId, list);
-        if (info?.erased) toastUndo(info.erased === 1 ? 'Apagado' : `${info.erased} apagados`, async () => { await saveMarks(me.rid, partId, info.before); RD?.inst && RD.part === partId && RD.inst.setMarks(info.before); });
+        saveMarks(me.rid, partId, list, me.pidArg);
+        if (info?.erased) toastUndo(info.erased === 1 ? 'Apagado' : `${info.erased} apagados`, async () => { await saveMarks(me.rid, partId, info.before, me.pidArg); RD?.inst && RD.part === partId && RD.inst.setMarks(info.before); });
       },
-      onMarkTap: id => markDialog(me.rid, partId, id),
+      onMarkTap: id => markDialog(me.rid, partId, id, me.pidArg),
     });
   }
   catch (e) { return readerMsg(me, 'Não consegui abrir este PDF: ' + esc(e.message)); }
@@ -2365,6 +2399,7 @@ const ACT = {
   iadd: () => inspForm(),
   ropen: el => go(`#rec-${el.dataset.id}`),
   redit: el => { const r = recipe(el.dataset.id); if (r) recipeForm(r); },
+  rdup: el => dupRecipe(el.dataset.id, el.dataset.p || ''),
   rdel: async el => {
     const r = recipe(el.dataset.id); if (!r) return;
     if (!await ask(`Excluir a receita “${r.title}”?${sync.connected() ? ' A nota e o PDF continuam no cofre do Obsidian, marcados como arquivados.' : ''}`)) return;

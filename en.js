@@ -744,6 +744,20 @@ const textos = {
   'Pedido copiado. Cole na conversa com a IA': 'Request copied. Paste it in the chat with the AI',
   'Selecionei o pedido: copie pelo menu': 'Request selected: copy it from the menu',
   'Receitas escritas de vídeo: “🤖 Pedido p/ IA” no editor monta um pedido com a transcrição do vídeo para colar no Claude (ou outra IA), que devolve a receita no formato do app; depois é só colar a resposta de volta.': 'Recipes from videos: “🤖 AI request” in the editor builds a request with the video transcript to paste into Claude (or another AI), which returns the recipe in the app’s format; then just paste the answer back.',
+  '⧉ Duplicar': '⧉ Duplicate',
+  '⧉ Duplicar receita': '⧉ Duplicate recipe',
+  '⧉ Duplicar a receita para este projeto': '⧉ Duplicate the recipe for this project',
+  'A cópia é uma receita nova, separada: mudar uma não muda a outra.': 'The copy is a new, separate recipe: changing one doesn’t change the other.',
+  'Nome da cópia': 'Copy name',
+  'Usar a cópia no projeto': 'Use the copy in project',
+  'Nenhum (só duplicar)': 'None (just duplicate)',
+  'O projeto escolhido passa a usar a cópia, levando as marcações que já tem; a original fica como está.': 'The chosen project switches to the copy, taking its markings along; the original stays as it is.',
+  'Duplicar': 'Duplicate',
+  'Cópia criada': 'Copy created',
+  'O PDF ainda não foi baixado do OneDrive: abra a receita uma vez e tente de novo': 'The PDF hasn’t been downloaded from OneDrive yet: open the recipe once and try again',
+  'Fica só neste projeto; a receita original não muda.': 'Stays in this project only; the original recipe doesn’t change.',
+  'Fica na receita original.': 'Saved in the original recipe.',
+  'PDF aberto pelo projeto: marca-texto, lápis e anotações agora ficam só no projeto (começam com as da receita), sem mudar a original. Aberto pela página da receita, continuam na original. E novo botão “⧉ Duplicar” para fazer uma cópia separada da receita, já ligada ao projeto se quiser.': 'PDF opened from a project: highlighter, pencil and notes now stay in that project only (starting from the recipe’s), without changing the original. Opened from the recipe page, they stay in the original. Plus a new “⧉ Duplicate” button to make a separate copy of the recipe, linked to a project if you like.',
 };
 
 const padroes = [
