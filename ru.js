@@ -780,6 +780,7 @@ const textos = {
   'Receita convertida. Confira os pontos menos comuns.': 'Схема преобразована. Проверьте редкие элементы.',
   'Nada para converter': 'Нечего преобразовывать',
   'Pedido para IA: botão “🔗 Copiar pedido só com o link”, para o Gemini (ou outra IA que assiste vídeos), sem precisar da transcrição. Trocar a notação no editor agora oferece converter a receita inteira (pt ⇄ US ⇄ UK). A página do projeto mostra as marcações e anotações do PDF daquele projeto, que agora também vão na sincronização com o OneDrive. Nos ajustes (Contador e leitor), lembrete opcional de projetos parados, desligado por padrão.': 'Запрос к ИИ: кнопка «🔗 Скопировать запрос только со ссылкой» для Gemini (или другого ИИ, который смотрит видео) — без текста видео. Смена обозначений в редакторе теперь предлагает преобразовать всю схему (pt ⇄ US ⇄ UK). На странице проекта видны его пометки и заметки в PDF, и они теперь синхронизируются с OneDrive. В настройках (Счётчик и чтение) — необязательное напоминание о заброшенных проектах, по умолчанию выключено.',
+  '“✓ Salvar e terminar” no editor agora volta para a tela de onde você abriu o editor (por exemplo, o projeto com o cronômetro ligado), e não mais sempre para a página da receita.': '«✓ Сохранить и закончить» в редакторе теперь возвращает на экран, откуда вы его открыли (например, в проект с запущенным таймером), а не всегда на страницу схемы.',
 };
 
 const padroes = [

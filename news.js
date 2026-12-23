@@ -1,5 +1,8 @@
 // Novidades de cada versão, da mais nova para a mais antiga. Ao lançar uma versão, acrescente uma entrada no topo.
 export const NEWS = [
+  { v: '0.38.1', d: '2026-12-23', items: [
+    '“✓ Salvar e terminar” no editor agora volta para a tela de onde você abriu o editor (por exemplo, o projeto com o cronômetro ligado), e não mais sempre para a página da receita.',
+  ] },
   { v: '0.38.0', d: '2026-12-23', items: [
     'Pedido para IA: botão “🔗 Copiar pedido só com o link”, para o Gemini (ou outra IA que assiste vídeos), sem precisar da transcrição. Trocar a notação no editor agora oferece converter a receita inteira (pt ⇄ US ⇄ UK). A página do projeto mostra as marcações e anotações do PDF daquele projeto, que agora também vão na sincronização com o OneDrive. Nos ajustes (Contador e leitor), lembrete opcional de projetos parados, desligado por padrão.',
   ] },

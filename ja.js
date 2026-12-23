@@ -771,6 +771,7 @@ const textos = {
   'Receita convertida. Confira os pontos menos comuns.': 'レシピを変換しました。珍しい目は確認してください。',
   'Nada para converter': '変換するものはありません',
   'Pedido para IA: botão “🔗 Copiar pedido só com o link”, para o Gemini (ou outra IA que assiste vídeos), sem precisar da transcrição. Trocar a notação no editor agora oferece converter a receita inteira (pt ⇄ US ⇄ UK). A página do projeto mostra as marcações e anotações do PDF daquele projeto, que agora também vão na sincronização com o OneDrive. Nos ajustes (Contador e leitor), lembrete opcional de projetos parados, desligado por padrão.': 'AIへの依頼：Gemini（など動画を見られる AI）向けに「🔗 リンクだけの依頼をコピー」ボタン。文字起こし不要です。編集画面で記号を切り替えると、レシピ全体の変換（pt ⇄ US ⇄ UK）を提案します。作品ページにその作品の PDF マークとメモを表示し、OneDrive とも同期します。設定（カウンターとリーダー）に、止まっている作品の通知（任意・初期オフ）。',
+  '“✓ Salvar e terminar” no editor agora volta para a tela de onde você abriu o editor (por exemplo, o projeto com o cronômetro ligado), e não mais sempre para a página da receita.': '編集画面の「✓ 保存して終了」で、開く前の画面（たとえばタイマー作動中の作品）に戻るようになりました。いつもレシピのページに戻るのではありません。',
 };
 
 const padroes = [

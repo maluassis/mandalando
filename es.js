@@ -772,6 +772,7 @@ const textos = {
   'Receita convertida. Confira os pontos menos comuns.': 'Receta convertida. Revisa los puntos menos comunes.',
   'Nada para converter': 'Nada que convertir',
   'Pedido para IA: botão “🔗 Copiar pedido só com o link”, para o Gemini (ou outra IA que assiste vídeos), sem precisar da transcrição. Trocar a notação no editor agora oferece converter a receita inteira (pt ⇄ US ⇄ UK). A página do projeto mostra as marcações e anotações do PDF daquele projeto, que agora também vão na sincronização com o OneDrive. Nos ajustes (Contador e leitor), lembrete opcional de projetos parados, desligado por padrão.': 'Pedido a IA: botón “🔗 Copiar pedido solo con el enlace”, para Gemini (u otra IA que ve videos), sin transcripción. Cambiar la notación en el editor ahora ofrece convertir toda la receta (pt ⇄ US ⇄ UK). La página del proyecto muestra las marcas y notas del PDF de ese proyecto, que ahora también se sincronizan con OneDrive. En ajustes (Contador y lector), recordatorio opcional de proyectos parados, apagado por defecto.',
+  '“✓ Salvar e terminar” no editor agora volta para a tela de onde você abriu o editor (por exemplo, o projeto com o cronômetro ligado), e não mais sempre para a página da receita.': '“✓ Guardar y terminar” en el editor ahora vuelve a la pantalla desde donde lo abriste (por ejemplo, el proyecto con el cronómetro en marcha), y ya no siempre a la página de la receta.',
 };
 
 const padroes = [

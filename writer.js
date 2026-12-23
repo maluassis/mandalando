@@ -169,6 +169,17 @@ export function createWriter(api) {
     $('#wailks')?.addEventListener('click', () => navigator.share({ text: ltext() }).catch(() => {}));
   }
 
+  // de onde o editor foi aberto (ex.: o projeto com o cronômetro): "Salvar e terminar" volta para lá
+  let cameFrom = { id: '', hash: '' };
+  addEventListener('hashchange', e => {
+    const to = location.hash, from = new URL(e.oldURL).hash;
+    const m = to.match(/^#escrever-(.+)$/);
+    if (m && !from.startsWith('#escrever-')) cameFrom = { id: m[1], hash: from };
+  });
+  // a tela pode ter sido desenhada antes deste aviso: acerta o link na hora do toque
+  document.addEventListener('click', e => { const b = e.target.closest?.('#wdone'); const m = location.hash.match(/^#escrever-(.+)$/); if (b && m) b.href = backTo(m[1]); }, true);
+  const backTo = id => cameFrom.id === id && cameFrom.hash && cameFrom.hash !== '#' ? cameFrom.hash : `#rec-${id}`;
+
   /* ---------- editor ---------- */
   function bar() {
     const n = notation(), N = NOTATIONS[n];
@@ -202,7 +213,7 @@ export function createWriter(api) {
       <div id="wbarbox">${bar()}</div>
       <textarea id="wtext" spellcheck="false" autocapitalize="off" placeholder="O primeiro botão da barra começa a carreira 1. Ao pular de linha, o número da próxima aparece sozinho.">${esc(r.text || '')}</textarea>
       <div class="wphstrip" id="wphstrip">${stripHtml(r)}</div>
-      <div class="wfoot"><button type="button" class="btn small" id="wphbtn">📷 Foto</button><p class="hint" id="wsaved">Salva sozinho enquanto você escreve.</p><a class="btn primary small" href="#rec-${id}" id="wdone">✓ Salvar e terminar</a></div>
+      <div class="wfoot"><button type="button" class="btn small" id="wphbtn">📷 Foto</button><p class="hint" id="wsaved">Salva sozinho enquanto você escreve.</p><a class="btn primary small" href="${backTo(id)}" id="wdone">✓ Salvar e terminar</a></div>
     </section>`;
   }
 
