@@ -715,6 +715,12 @@ const textos = {
   'Preencha carreiras e medidas': 'Fill in rows and sizes',
   'Preencha carreiras feitas e as duas medidas. Com o peso do fio usado, a conta do fio aparece também.': 'Fill in rows done and both sizes. With the weight of yarn used, the yarn estimate shows too.',
   'Contador: “📏 Calcular tamanho” diz quantas carreiras faltam para chegar a uma medida (mandala redonda ou peça reta), quanto fio vai precisar e até que tamanho dá com o fio que você tem. Pode virar a meta de carreiras.': 'Counter: “📏 Size calculator” tells how many rows are left to reach a size (round mandala or straight piece), how much yarn you’ll need and how big you can go with the yarn you have. It can become the row goal.',
+  '◎ Gráfico': '◎ Chart',
+  'Toque num anel para ver a carreira.': 'Tap a ring to see the round.',
+  'Não encontrei carreiras nesta receita': 'No rounds found in this recipe',
+  'Gráfico montado a partir do texto: confira com a receita. Pontos que o app não conhece não aparecem.': 'Chart built from the text: check it against the recipe. Stitches the app doesn’t know are not shown.',
+  'pontos fechados juntos (cluster)': 'cluster',
+  'Receitas escritas: “◎ Gráfico” monta o gráfico de símbolos da mandala a partir do texto, com um anel por carreira na cor da receita, os símbolos de cada ponto, zoom e legenda. Toque num anel para ver a carreira.': 'Written recipes: “◎ Chart” builds the mandala stitch chart from the text, one ring per round in the recipe’s colours, with each stitch’s symbol, zoom and a legend. Tap a ring to see the round.',
 };
 
 const padroes = [

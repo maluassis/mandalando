@@ -722,6 +722,12 @@ const textos = {
   'Preencha carreiras e medidas': 'Заполните ряды и размеры',
   'Preencha carreiras feitas e as duas medidas. Com o peso do fio usado, a conta do fio aparece também.': 'Заполните сделанные ряды и оба размера. С весом израсходованной пряжи появится и расчёт пряжи.',
   'Contador: “📏 Calcular tamanho” diz quantas carreiras faltam para chegar a uma medida (mandala redonda ou peça reta), quanto fio vai precisar e até que tamanho dá com o fio que você tem. Pode virar a meta de carreiras.': 'Счётчик: «📏 Рассчитать размер» показывает, сколько рядов осталось до нужного размера (круглая мандала или прямое полотно), сколько понадобится пряжи и до какого размера хватит имеющейся. Можно сделать целью по рядам.',
+  '◎ Gráfico': '◎ Схема',
+  'Toque num anel para ver a carreira.': 'Нажмите на кольцо, чтобы увидеть ряд.',
+  'Não encontrei carreiras nesta receita': 'В этой схеме не найдено рядов',
+  'Gráfico montado a partir do texto: confira com a receita. Pontos que o app não conhece não aparecem.': 'Схема построена по тексту: сверьте с описанием. Неизвестные приложению петли не показаны.',
+  'pontos fechados juntos (cluster)': 'столбики с общей вершиной',
+  'Receitas escritas: “◎ Gráfico” monta o gráfico de símbolos da mandala a partir do texto, com um anel por carreira na cor da receita, os símbolos de cada ponto, zoom e legenda. Toque num anel para ver a carreira.': 'Записанные схемы: «◎ Схема» строит условную схему мандалы по тексту — кольцо на каждый ряд в цветах схемы, символ каждой петли, масштаб и легенда. Нажмите на кольцо, чтобы увидеть ряд.',
 };
 
 const padroes = [

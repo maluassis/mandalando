@@ -8,7 +8,7 @@ import { LANG, LANGS, LOCALE, setLang, langChosen, suggestLang, startTranslating
 import { createStock, ICON_SCAN } from './stock.js';
 import { createCatalog } from './catalog.js';
 import { createWriter } from './writer.js';
-const APP_VERSION = '0.34.0';
+const APP_VERSION = '0.35.0';
 
 /* ---------- utilidades ---------- */
 const $ = (s, r = document) => r.querySelector(s);
@@ -1724,7 +1724,7 @@ function vRecipe(id) {
     ${np > 1 ? partsCard(r) : ''}
     ${W ? stock.recipeCard(r) : ''}
     ${projs.length ? `<div class="card"><h2>Projetos com esta receita</h2>${projs.map(p => `<div class="rprow"><a href="#p-${p.id}">${esc(p.name)}</a><span class="pill ${p.status}">${STATUS[p.status] || ''}</span>${W ? `<a class="btn small" href="#seguir-${id}-${p.id}">Seguir no projeto</a>` : `<a class="btn small" href="#ler-${id}-${p.id}">Ler com o contador</a>`}</div>`).join('')}</div>` : ''}
-    ${W && writer.hasText(r) ? `<div class="card wcard" data-id="${id}"><div class="sechead"><h2>Visualização</h2><span class="wctools"><button class="chip small" data-act="wlook">Aparência</button><button class="chip small" data-act="wexport" data-id="${id}">Exportar</button><a class="chip small" href="#escrever-${id}">✎ Editar</a></span></div>${writer.textHtml(r)}<p class="hint wtap">Toque no texto para editar.</p></div>` : ''}
+    ${W && writer.hasText(r) ? `<div class="card wcard" data-id="${id}"><div class="sechead"><h2>Visualização</h2><span class="wctools"><button class="chip small" data-act="wchart" data-id="${id}">◎ Gráfico</button><button class="chip small" data-act="wlook">Aparência</button><button class="chip small" data-act="wexport" data-id="${id}">Exportar</button><a class="chip small" href="#escrever-${id}">✎ Editar</a></span></div>${writer.textHtml(r)}<p class="hint wtap">Toque no texto para editar.</p></div>` : ''}
     ${W ? writer.photosCard(r) : ''}
     ${W ? writer.testsCard(r) : ''}
     ${r.note ? `<div class="card"><h2>Notas</h2><p class="notes">${esc(r.note)}</p></div>` : ''}
@@ -2267,6 +2267,7 @@ const ACT = {
   frecdrop: el => { $('#f-recipe').value = ''; $('#f-recbtn').innerHTML = '📖 <span>Escolher das minhas receitas</span>'; el.remove(); },
   precdrop: async el => { const p = proj(el.dataset.id); await save('projects', { ...p, recipeId: '' }); toast('Receita desligada do projeto'); render(); },
   retro: async () => (await import('./retro.js')).open({ S, esc, openDlg, toast, prefs, $, $$, tr, LOCALE }),
+  wchart: async el => (await import('./chart.js')).open({ esc, toast, tr }, recipe(el.dataset.id), prefs().notation),
   psel: () => { PSEL = PSEL ? null : new Set(); render(); },
   // calculadora: carreiras e fio para chegar a um tamanho (redonda: o diâmetro cresce com as carreiras e o fio com a área)
   ccalc: el => {

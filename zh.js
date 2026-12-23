@@ -713,6 +713,12 @@ const textos = {
   'Preencha carreiras e medidas': '请填写行数和尺寸',
   'Preencha carreiras feitas e as duas medidas. Com o peso do fio usado, a conta do fio aparece também.': '填写已钩行数和两个尺寸。再填已用线的重量，也会显示用线估算。',
   'Contador: “📏 Calcular tamanho” diz quantas carreiras faltam para chegar a uma medida (mandala redonda ou peça reta), quanto fio vai precisar e até que tamanho dá com o fio que você tem. Pode virar a meta de carreiras.': '计数器：“📏 计算尺寸”告诉你达到某个尺寸还差多少行（圆形曼陀罗或直片）、需要多少线，以及现有的线能钩多大。可设为行数目标。',
+  '◎ Gráfico': '◎ 图解',
+  'Toque num anel para ver a carreira.': '点一圈查看这一行。',
+  'Não encontrei carreiras nesta receita': '这个图解里没有找到行',
+  'Gráfico montado a partir do texto: confira com a receita. Pontos que o app não conhece não aparecem.': '图解根据文字生成：请对照图解核对。应用不认识的针法不会显示。',
+  'pontos fechados juntos (cluster)': '并针（簇）',
+  'Receitas escritas: “◎ Gráfico” monta o gráfico de símbolos da mandala a partir do texto, com um anel por carreira na cor da receita, os símbolos de cada ponto, zoom e legenda. Toque num anel para ver a carreira.': '文字图解：“◎ 图解”根据文字生成曼陀罗符号图，每行一圈，使用图解的颜色，显示每针的符号，可缩放并带图例。点一圈可查看这一行。',
 };
 
 const padroes = [

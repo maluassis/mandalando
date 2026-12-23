@@ -713,6 +713,12 @@ const textos = {
   'Preencha carreiras e medidas': '段数とサイズを入力してください',
   'Preencha carreiras feitas e as duas medidas. Com o peso do fio usado, a conta do fio aparece também.': '編んだ段数と2つのサイズを入力。使った糸の重さを入れると糸の見積もりも出ます。',
   'Contador: “📏 Calcular tamanho” diz quantas carreiras faltam para chegar a uma medida (mandala redonda ou peça reta), quanto fio vai precisar e até que tamanho dá com o fio que você tem. Pode virar a meta de carreiras.': 'カウンター：「📏 サイズを計算」で、目標サイズまでの残り段数（丸いマンダラ・平らな作品）、必要な糸、手持ちの糸でどこまで編めるかがわかります。段数の目標にもできます。',
+  '◎ Gráfico': '◎ 図',
+  'Toque num anel para ver a carreira.': '輪をタップすると段が見られます。',
+  'Não encontrei carreiras nesta receita': 'このレシピに段が見つかりません',
+  'Gráfico montado a partir do texto: confira com a receita. Pontos que o app não conhece não aparecem.': '図は文章から作成しています。レシピと照らし合わせてください。アプリが知らない編み目は表示されません。',
+  'pontos fechados juntos (cluster)': 'ひと目にまとめる（クラスター）',
+  'Receitas escritas: “◎ Gráfico” monta o gráfico de símbolos da mandala a partir do texto, com um anel por carreira na cor da receita, os símbolos de cada ponto, zoom e legenda. Toque num anel para ver a carreira.': '書いたレシピ：「◎ 図」で文章からマンダラの編み図を作成。段ごとに1つの輪をレシピの色で描き、編み目記号・ズーム・凡例つき。輪をタップすると段が見られます。',
 };
 
 const padroes = [

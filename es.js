@@ -714,6 +714,12 @@ const textos = {
   'Preencha carreiras e medidas': 'Completa vueltas y medidas',
   'Preencha carreiras feitas e as duas medidas. Com o peso do fio usado, a conta do fio aparece também.': 'Completa las vueltas hechas y las dos medidas. Con el peso del hilo usado, también aparece el cálculo del hilo.',
   'Contador: “📏 Calcular tamanho” diz quantas carreiras faltam para chegar a uma medida (mandala redonda ou peça reta), quanto fio vai precisar e até que tamanho dá com o fio que você tem. Pode virar a meta de carreiras.': 'Contador: “📏 Calcular tamaño” dice cuántas vueltas faltan para llegar a una medida (mandala redonda o pieza recta), cuánto hilo necesitarás y hasta qué tamaño alcanza el hilo que tienes. Puede ser la meta de vueltas.',
+  '◎ Gráfico': '◎ Gráfico',
+  'Toque num anel para ver a carreira.': 'Toca un anillo para ver la vuelta.',
+  'Não encontrei carreiras nesta receita': 'No encontré vueltas en esta receta',
+  'Gráfico montado a partir do texto: confira com a receita. Pontos que o app não conhece não aparecem.': 'Gráfico armado a partir del texto: compáralo con la receta. Los puntos que la app no conoce no aparecen.',
+  'pontos fechados juntos (cluster)': 'puntos cerrados juntos (cluster)',
+  'Receitas escritas: “◎ Gráfico” monta o gráfico de símbolos da mandala a partir do texto, com um anel por carreira na cor da receita, os símbolos de cada ponto, zoom e legenda. Toque num anel para ver a carreira.': 'Recetas escritas: “◎ Gráfico” arma el gráfico de símbolos de la mandala a partir del texto, un anillo por vuelta con los colores de la receta, el símbolo de cada punto, zoom y leyenda. Toca un anillo para ver la vuelta.',
 };
 
 const padroes = [

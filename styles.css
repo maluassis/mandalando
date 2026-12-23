@@ -907,3 +907,17 @@ input[type=radio],input[type=checkbox]{width:20px;height:20px;min-height:0;margi
 .calcout{margin:10px 0 0;padding:12px 14px}
 .calcout p{margin:4px 0}
 .calcout .wwarn{color:#c62828}
+
+.chview .chtit{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:40vw}
+.chview .chparts{padding:8px 10px 0;background:var(--card)}
+.chview .chwrap{flex:1;overflow:auto;background:#fffdf9}
+.chview .chin{margin:auto;min-width:100%;transition:width .2s}
+.chview .chin svg{display:block;width:100%;height:auto}
+.wchart .ring .hit{stroke:transparent;pointer-events:stroke}
+.wchart .ring{cursor:pointer}
+.wchart .ring.on .hit{stroke:color-mix(in srgb,var(--c) 14%,transparent)}
+.wchart .fill{fill:var(--c);stroke:none}.wchart .fill.soft{fill:color-mix(in srgb,var(--c) 30%,transparent);stroke:var(--c)}
+.chview .chinfo{background:var(--card);border-top:1px solid var(--line);padding:10px 14px calc(10px + env(safe-area-inset-bottom,0px));max-height:34vh;overflow:auto}
+.chview .chinfo p{margin:4px 0}
+.chleg{display:flex;flex-wrap:wrap;gap:4px 14px;margin:6px 0}
+.wclg{display:inline-flex;align-items:center;gap:4px;font-size:13px}
