@@ -1,5 +1,8 @@
 // Novidades de cada versão, da mais nova para a mais antiga. Ao lançar uma versão, acrescente uma entrada no topo.
 export const NEWS = [
+  { v: '0.38.3', d: '2026-12-23', items: [
+    'Barra de pontos em inglês (US/UK): o botão “ch” agora escreve “ch-”, sem vírgula, para você completar com o número (ch-3) ou com “sp” (ch-sp). O próximo ponto entra depois com a vírgula normal.',
+  ] },
   { v: '0.38.2', d: '2026-12-23', items: [
     'Modo seguir: a barra de cima (voltar, ▶ Vídeo, ✎ editar, aparência e tamanho da letra) fica presa no topo enquanto você rola a receita, e o vídeo aberto fica logo abaixo dela. O ‹ agora volta para o projeto.',
   ] },

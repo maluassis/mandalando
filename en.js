@@ -776,6 +776,7 @@ const textos = {
   '“✓ Salvar e terminar” no editor agora volta para a tela de onde você abriu o editor (por exemplo, o projeto com o cronômetro ligado), e não mais sempre para a página da receita.': '“✓ Save and finish” in the editor now returns to the screen you opened it from (for example, the project with the timer running), instead of always going to the recipe page.',
   'Voltar para o projeto': 'Back to the project',
   'Modo seguir: a barra de cima (voltar, ▶ Vídeo, ✎ editar, aparência e tamanho da letra) fica presa no topo enquanto você rola a receita, e o vídeo aberto fica logo abaixo dela. O ‹ agora volta para o projeto.': 'Follow mode: the top bar (back, ▶ Video, ✎ edit, appearance and text size) stays pinned at the top while you scroll the recipe, with the open video right below it. The ‹ now goes back to the project.',
+  'Barra de pontos em inglês (US/UK): o botão “ch” agora escreve “ch-”, sem vírgula, para você completar com o número (ch-3) ou com “sp” (ch-sp). O próximo ponto entra depois com a vírgula normal.': 'Stitch bar in English (US/UK): the “ch” button now types “ch-” with no comma, so you can finish it with the number (ch-3) or “sp” (ch-sp). The next stitch then goes in with the usual comma.',
 };
 
 const padroes = [

@@ -783,6 +783,7 @@ const textos = {
   '“✓ Salvar e terminar” no editor agora volta para a tela de onde você abriu o editor (por exemplo, o projeto com o cronômetro ligado), e não mais sempre para a página da receita.': '«✓ Сохранить и закончить» в редакторе теперь возвращает на экран, откуда вы его открыли (например, в проект с запущенным таймером), а не всегда на страницу схемы.',
   'Voltar para o projeto': 'Назад к проекту',
   'Modo seguir: a barra de cima (voltar, ▶ Vídeo, ✎ editar, aparência e tamanho da letra) fica presa no topo enquanto você rola a receita, e o vídeo aberto fica logo abaixo dela. O ‹ agora volta para o projeto.': 'Режим «следовать»: верхняя панель (назад, ▶ Видео, ✎ правка, вид и размер шрифта) закреплена вверху при прокрутке схемы, а открытое видео — сразу под ней. ‹ теперь возвращает в проект.',
+  'Barra de pontos em inglês (US/UK): o botão “ch” agora escreve “ch-”, sem vírgula, para você completar com o número (ch-3) ou com “sp” (ch-sp). O próximo ponto entra depois com a vírgula normal.': 'Панель петель на английском (US/UK): кнопка «ch» теперь пишет «ch-» без запятой — допишите число (ch-3) или «sp» (ch-sp). Следующая петля добавится с обычной запятой.',
 };
 
 const padroes = [

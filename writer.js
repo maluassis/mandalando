@@ -261,7 +261,9 @@ export function createWriter(api) {
     if (s === '×' && /, $/.test(before)) ta.setSelectionRange(ta.selectionStart - 2, ta.selectionEnd);
     const b2 = ta.value.slice(0, ta.selectionStart);
     if (s === '×') return insert(ta, (b2 && !/\s$/.test(b2) ? ' ' : '') + '×');
-    const pre = !b2 || /[\s([{]$/.test(b2) ? '' : /[A-Za-zÀ-ú)\]}]$/.test(b2) ? ', ' : ' ';
+    const pre = !b2 || /[\s([{]$/.test(b2) ? '' : /[A-Za-zÀ-ú)\]}]$/.test(b2) || /\bch-\d+$/i.test(b2) ? ', ' : ' ';
+    // corrente em inglês: "ch-" e você completa com o número (ch-3) ou "sp" (ch-sp)
+    if (s === 'ch' && notation() !== 'pt') return insert(ta, pre + 'ch-');
     const post = /^[\]),.}]/.test(after) ? '' : ', ';
     insert(ta, pre + s + post);
   }

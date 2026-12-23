@@ -774,6 +774,7 @@ const textos = {
   '“✓ Salvar e terminar” no editor agora volta para a tela de onde você abriu o editor (por exemplo, o projeto com o cronômetro ligado), e não mais sempre para a página da receita.': '編集画面の「✓ 保存して終了」で、開く前の画面（たとえばタイマー作動中の作品）に戻るようになりました。いつもレシピのページに戻るのではありません。',
   'Voltar para o projeto': '作品に戻る',
   'Modo seguir: a barra de cima (voltar, ▶ Vídeo, ✎ editar, aparência e tamanho da letra) fica presa no topo enquanto você rola a receita, e o vídeo aberto fica logo abaixo dela. O ‹ agora volta para o projeto.': '追従モード：上のバー（戻る・▶ 動画・✎ 編集・表示・文字サイズ）がレシピをスクロールしても上に固定され、開いた動画はそのすぐ下に表示されます。‹ は作品に戻るようになりました。',
+  'Barra de pontos em inglês (US/UK): o botão “ch” agora escreve “ch-”, sem vírgula, para você completar com o número (ch-3) ou com “sp” (ch-sp). O próximo ponto entra depois com a vírgula normal.': '英語の記号バー（US/UK）：「ch」ボタンは「ch-」をコンマなしで入力します。数字（ch-3）か「sp」（ch-sp）を続けて書いてください。次の目は通常どおりコンマつきで入ります。',
 };
 
 const padroes = [

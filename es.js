@@ -775,6 +775,7 @@ const textos = {
   '“✓ Salvar e terminar” no editor agora volta para a tela de onde você abriu o editor (por exemplo, o projeto com o cronômetro ligado), e não mais sempre para a página da receita.': '“✓ Guardar y terminar” en el editor ahora vuelve a la pantalla desde donde lo abriste (por ejemplo, el proyecto con el cronómetro en marcha), y ya no siempre a la página de la receta.',
   'Voltar para o projeto': 'Volver al proyecto',
   'Modo seguir: a barra de cima (voltar, ▶ Vídeo, ✎ editar, aparência e tamanho da letra) fica presa no topo enquanto você rola a receita, e o vídeo aberto fica logo abaixo dela. O ‹ agora volta para o projeto.': 'Modo seguir: la barra de arriba (volver, ▶ Video, ✎ editar, apariencia y tamaño de letra) queda fija arriba mientras desplazas la receta, y el video abierto queda justo debajo. El ‹ ahora vuelve al proyecto.',
+  'Barra de pontos em inglês (US/UK): o botão “ch” agora escreve “ch-”, sem vírgula, para você completar com o número (ch-3) ou com “sp” (ch-sp). O próximo ponto entra depois com a vírgula normal.': 'Barra de puntos en inglés (US/UK): el botón “ch” ahora escribe “ch-”, sin coma, para completar con el número (ch-3) o con “sp” (ch-sp). El siguiente punto entra luego con la coma normal.',
 };
 
 const padroes = [

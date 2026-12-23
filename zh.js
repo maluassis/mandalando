@@ -774,6 +774,7 @@ const textos = {
   '“✓ Salvar e terminar” no editor agora volta para a tela de onde você abriu o editor (por exemplo, o projeto com o cronômetro ligado), e não mais sempre para a página da receita.': '编辑器里的“✓ 保存并完成”现在会回到你打开编辑器之前的页面（例如正在计时的作品），而不是总回到图解页面。',
   'Voltar para o projeto': '返回作品',
   'Modo seguir: a barra de cima (voltar, ▶ Vídeo, ✎ editar, aparência e tamanho da letra) fica presa no topo enquanto você rola a receita, e o vídeo aberto fica logo abaixo dela. O ‹ agora volta para o projeto.': '跟随模式：顶部栏（返回、▶ 视频、✎ 编辑、外观和字号）在滚动图解时固定在顶部，打开的视频就在它下方。‹ 现在返回作品。',
+  'Barra de pontos em inglês (US/UK): o botão “ch” agora escreve “ch-”, sem vírgula, para você completar com o número (ch-3) ou com “sp” (ch-sp). O próximo ponto entra depois com a vírgula normal.': '英文针法栏（US/UK）：“ch”按钮现在输入“ch-”，不加逗号，你可以接着写数字（ch-3）或“sp”（ch-sp）。下一针会照常加逗号。',
 };
 
 const padroes = [
