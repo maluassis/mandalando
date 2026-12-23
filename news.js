@@ -1,5 +1,8 @@
 // Novidades de cada versão, da mais nova para a mais antiga. Ao lançar uma versão, acrescente uma entrada no topo.
 export const NEWS = [
+  { v: '0.40.3', d: '2026-12-23', items: [
+    'Faixas de carreiras (C6-10) no modo seguir ganham uma bolinha por carreira: elas vão sendo marcadas com o contador, e tocar numa bolinha marca até ela (ou desmarca, se já estiver marcada).',
+  ] },
   { v: '0.40.2', d: '2026-12-23', items: [
     'Faixas de carreiras: além de “C6-8:”, o app agora entende “C6,8:”, “C6-C8:”, “C6 a 8:”, “C6 até 8:”, “C6 ao C10:” e “C6—8:”. O modo seguir percorre cada carreira da faixa, e a próxima linha numerada continua do fim dela.',
   ] },

@@ -185,6 +185,12 @@ export function rstate(cur, d) {
   if (r >= d.rel) return { s: 'cur', c, prog: d.n > 1 ? `${r - d.rel + 1}/${d.n}` : '' };
   return { s: '', c };
 }
+// bolinhas de uma faixa de carreiras (C6-10): uma por carreira, na volta atual da parte
+export function rowDots(cur, d) {
+  const st = rstate(cur, d), L = d.L || d.n;
+  const done = st.s === 'done' ? d.n : st.s === 'cur' ? (cur - d.ps) % L - d.rel : 0, at = st.s === 'cur' ? done : -1;
+  return Array.from({ length: d.n }, (_, k) => `<button type="button" class="${k < done ? 'on' : k === at ? 'at' : ''}" data-act="wrdot" data-k="${k}" aria-label="${d.a + k}">${k < done ? '✓' : d.a + k}</button>`).join('');
+}
 // passo de montagem: fica "na vez" quando a carreira de antes acabou (em cada volta de uma parte repetida)
 export function astate(cur, d) {
   if (cur == null) return '';
@@ -321,9 +327,9 @@ export function render(r, o) {
     const prog = ` <span class="fprog">${rs.prog || ''}</span>`;
     used.add(photoKey(it.part, it.a));
     const ph = (o.photos?.[photoKey(it.part, it.a)] || []).map(u => `<img class="wph" src="${u}" alt="" loading="lazy">`).join('');
-    out.push(`<div class="rd${cur != null ? ' frow' : ''}${state}"${cur != null ? ` data-act="wgo" data-i="${it.i0}" data-n="${it.n}" data-ps="${it.ps}" data-l="${it.L}" data-m="${it.m}" data-rel="${it.rel}"` : ''}${it.color?.hex ? ` style="--y:${esc(it.color.hex)}"` : ''} data-r="${it.a}" data-range="${range}">
-      <div class="rh"><span class="rnum">${state === ' done' ? '✓' : range}</span><span class="rlab">${esc(lab(it.word, range))}${prog}</span></div>
-      <div class="rb">${ph ? `<div class="wphs">${ph}</div>` : ''}${it.lines.map(x => `<p class="ln">${inline(x)}</p>`).join('')}</div>
+    out.push(`<div class="rd${cur != null ? ' frow' : ''}${state}"${cur != null ? ` data-act="wgo" data-i="${it.i0}" data-a="${it.a}" data-n="${it.n}" data-ps="${it.ps}" data-l="${it.L}" data-m="${it.m}" data-rel="${it.rel}"` : ''}${it.color?.hex ? ` style="--y:${esc(it.color.hex)}"` : ''} data-r="${it.a}" data-range="${range}">
+      <div class="rh"><span class="rnum${range.length > 3 ? ' rng' : ''}">${state === ' done' ? '✓' : range}</span><span class="rlab">${esc(lab(it.word, range))}${prog}</span></div>
+      <div class="rb">${ph ? `<div class="wphs">${ph}</div>` : ''}${it.lines.map(x => `<p class="ln">${inline(x)}</p>`).join('')}${cur != null && it.n > 1 && it.n <= 40 ? `<div class="fdots rdots">${rowDots(cur, it)}</div>` : ''}</div>
       <div class="rc">${count ? `<span class="cnt${it.count ? '' : ' auto'}"${it.count ? '' : ` title="${esc(tr('Contagem automática, confira'))}"`}>${it.count ? '' : '≈ '}${count}</span>` : ''}</div>
     </div>`);
   }
@@ -418,6 +424,9 @@ export const CSS = `
 .wr .fdots button{font:inherit;font-style:normal;display:grid;place-items:center;width:34px;height:34px;padding:0;border-radius:50%;border:2px solid var(--wh);color:var(--wh);font-size:.8em;font-weight:800;background:transparent;cursor:pointer}
 .wr .fdots button.on{background:var(--wh);color:#fff}
 .wr .fdots button.at{box-shadow:0 0 0 3px var(--wf)}
+.wr .rdots{margin-top:8px}
+.wr .rnum.rng{font-size:.6em;letter-spacing:-.03em}
+.wr .rdots button{width:32px;height:32px;font-size:.72em}
 .wr .wasm{display:flex;gap:8px;align-items:flex-start;margin:4px 0 10px;padding:8px 12px;border-radius:14px;border:2px dashed var(--wh);background:color-mix(in srgb,var(--wh) 7%,var(--wcard))}
 .wr .wasm p{margin:0;font-weight:700}
 .wr .wasmi{font-size:1.1em;line-height:1.4}

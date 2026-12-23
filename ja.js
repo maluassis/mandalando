@@ -801,6 +801,7 @@ const textos = {
   'a parte': 'このパーツ',
   'Partes repetidas: as bolinhas agora aceitam toque (tocar numa vazia marca até ela; numa marcada, desmarca); tocar no número da carreira em que você está vale como “terminei” (igual ao +), então na última carreira do quadradinho a bolinha é marcada; e pular para outra parte antes de acabar as repetições pede confirmação, em vez de marcar tudo sem avisar.': '繰り返しパーツ：丸をタップできるようになりました（空の丸でそこまでチェック、チェック済みでチェックを外す）。今いる段の番号をタップすると「この段おわり」（+ と同じ）になり、モチーフの最後の段で丸にチェックが入ります。繰り返しが終わる前に別のパーツへ移ると、黙って全部チェックせず確認します。',
   'Faixas de carreiras: além de “C6-8:”, o app agora entende “C6,8:”, “C6-C8:”, “C6 a 8:”, “C6 até 8:”, “C6 ao C10:” e “C6—8:”. O modo seguir percorre cada carreira da faixa, e a próxima linha numerada continua do fim dela.': '段の範囲：「C6-8:」に加えて「C6,8:」「C6-C8:」「R6 to 8:」「C6—8:」（ポルトガル語の「a」「até」「ao」も）を認識します。追従モードは範囲の各段を順に進み、次の番号は範囲の終わりから続きます。',
+  'Faixas de carreiras (C6-10) no modo seguir ganham uma bolinha por carreira: elas vão sendo marcadas com o contador, e tocar numa bolinha marca até ela (ou desmarca, se já estiver marcada).': '追従モードの段の範囲（C6-10）に、1 段ごとの丸がつきました。カウンターに合わせてチェックされ、丸をタップするとそこまでチェック（済みなら外す）します。',
 };
 
 const padroes = [

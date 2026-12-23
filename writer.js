@@ -978,6 +978,7 @@ ${o.forPdf ? '' : `<button class="pdf" onclick="print()">${esc(T('Salvar como PD
       el.classList.toggle('done', st.s === 'done'); el.classList.toggle('cur', st.s === 'cur');
       el.querySelector('.rnum').textContent = st.s === 'done' ? '✓' : el.dataset.range;
       el.querySelector('.fprog').textContent = st.prog || '';
+      const rd = el.querySelector('.rdots'); if (rd) rd.innerHTML = WR.rowDots(v, { ...D(el), a: +el.dataset.a });
     }
     // parte "(x2)": mostra em qual volta está (1/2, 2/2)
     for (const h of $$('.wfollow .wpart[data-ps]')) {
@@ -1076,6 +1077,14 @@ ${o.forPdf ? '' : `<button class="pdf" onclick="print()">${esc(T('Salvar como PD
           }
         }
         setPos(to);
+      },
+      // bolinha de uma faixa (C6-10): vazia marca até ela; marcada desmarca dela em diante (na volta atual da parte)
+      wrdot: el => {
+        const row = el.closest('.frow'); if (!row) return;
+        const d = { ps: +row.dataset.ps, L: +row.dataset.l, m: +row.dataset.m || 1, rel: +row.dataset.rel || 0, n: +row.dataset.n || 1 }, cur = curPos(), k = +el.dataset.k;
+        const st = WR.rstate(cur, d), c = st.c || 0, base = d.ps + c * d.L + d.rel;
+        const done = st.s === 'done' ? d.n : st.s === 'cur' ? cur - base : 0;
+        setPos(k < done ? base + k : base + k + 1);
       },
       // bolinha da parte repetida: tocar numa vazia marca até ela; tocar numa marcada desmarca dela em diante
       wdot: el => {
