@@ -1,5 +1,8 @@
 // Novidades de cada versão, da mais nova para a mais antiga. Ao lançar uma versão, acrescente uma entrada no topo.
 export const NEWS = [
+  { v: '0.39.2', d: '2026-12-23', items: [
+    'Converter a notação agora acerta a ordem das correntes: “ch 3” vira “3 corr” e “ch-2 sp” vira “esp de 2 corr” (e o contrário, do português para o inglês). Receitas que já ficaram com “corr 3” podem ser arrumadas: troque a notação para US e de volta para Português, e o app oferece “Arrumar”.',
+  ] },
   { v: '0.39.1', d: '2026-12-23', items: [
     'Correção do modo seguir: a tela piscava ao rolar e o botão + da barra de baixo caía para outra linha (efeito da barra presa no topo da versão anterior).',
   ] },

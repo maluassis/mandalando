@@ -794,6 +794,9 @@ const textos = {
   'Usar a cópia': 'Usar la copia',
   'Receitas escritas: botão 🌐 no editor monta um pedido para uma IA traduzir a receita inteira (inglês US, inglês UK ou português), mantendo o formato do app; a tradução vira uma cópia (e o projeto em andamento pode passar a usá-la) ou troca o texto. E o pedido da transcrição, com notação US/UK, agora pede a receita toda em inglês, não só os pontos.': 'Recetas escritas: el botón 🌐 en el editor arma un pedido para que una IA traduzca toda la receta (inglés US, inglés UK o portugués), manteniendo el formato de la app; la traducción se vuelve una copia (y el proyecto en curso puede usarla) o reemplaza el texto. Y el pedido de la transcripción, con notación US/UK, ahora pide toda la receta en inglés, no solo los puntos.',
   'Correção do modo seguir: a tela piscava ao rolar e o botão + da barra de baixo caía para outra linha (efeito da barra presa no topo da versão anterior).': 'Corrección del modo seguir: la pantalla parpadeaba al desplazar y el botón + de la barra inferior bajaba a otra línea (efecto de la barra fija arriba de la versión anterior).',
+  'Arrumar': 'Arreglar',
+  'Correntes arrumadas': 'Cadenas arregladas',
+  'Converter a notação agora acerta a ordem das correntes: “ch 3” vira “3 corr” e “ch-2 sp” vira “esp de 2 corr” (e o contrário, do português para o inglês). Receitas que já ficaram com “corr 3” podem ser arrumadas: troque a notação para US e de volta para Português, e o app oferece “Arrumar”.': 'Convertir la notación ahora corrige el orden de las cadenas: “ch 3” pasa a “3 corr” y “ch-2 sp” a “esp de 2 corr” (y al revés, del portugués al inglés). Las recetas que ya quedaron con “corr 3” se pueden arreglar: cambia la notación a US y de vuelta a portugués, y la app ofrece “Arreglar”.',
 };
 
 const padroes = [

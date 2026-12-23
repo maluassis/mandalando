@@ -793,6 +793,9 @@ const textos = {
   'Usar a cópia': '使用副本',
   'Receitas escritas: botão 🌐 no editor monta um pedido para uma IA traduzir a receita inteira (inglês US, inglês UK ou português), mantendo o formato do app; a tradução vira uma cópia (e o projeto em andamento pode passar a usá-la) ou troca o texto. E o pedido da transcrição, com notação US/UK, agora pede a receita toda em inglês, não só os pontos.': '文字图解：编辑器里的 🌐 按钮会生成请求，让 AI 翻译整份图解（美式英语、英式英语或葡萄牙语）并保留应用的格式；译文可另存为副本（进行中的作品可以改用它）或替换原文。用 US/UK 记号时，文字稿请求现在会要求整份图解都用英文，而不只是针法。',
   'Correção do modo seguir: a tela piscava ao rolar e o botão + da barra de baixo caía para outra linha (efeito da barra presa no topo da versão anterior).': '修复跟随模式：滚动时屏幕闪烁，底部栏的 + 按钮掉到下一行（上一版固定顶部栏的副作用）。',
+  'Arrumar': '整理',
+  'Correntes arrumadas': '锁针已整理',
+  'Converter a notação agora acerta a ordem das correntes: “ch 3” vira “3 corr” e “ch-2 sp” vira “esp de 2 corr” (e o contrário, do português para o inglês). Receitas que já ficaram com “corr 3” podem ser arrumadas: troque a notação para US e de volta para Português, e o app oferece “Arrumar”.': '转换记号时现在会调整锁针的顺序：“ch 3”变成“3 corr”，“ch-2 sp”变成“esp de 2 corr”（从葡萄牙语转英语时反过来）。已经变成“corr 3”的图解可以修正：把记号切到 US 再切回葡萄牙语，应用会提示“整理”。',
 };
 
 const padroes = [

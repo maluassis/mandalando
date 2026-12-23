@@ -802,6 +802,9 @@ const textos = {
   'Usar a cópia': 'Использовать копию',
   'Receitas escritas: botão 🌐 no editor monta um pedido para uma IA traduzir a receita inteira (inglês US, inglês UK ou português), mantendo o formato do app; a tradução vira uma cópia (e o projeto em andamento pode passar a usá-la) ou troca o texto. E o pedido da transcrição, com notação US/UK, agora pede a receita toda em inglês, não só os pontos.': 'Записанные схемы: кнопка 🌐 в редакторе собирает запрос, чтобы ИИ перевёл всю схему (английский US, английский UK или португальский) с сохранением формата приложения; перевод становится копией (проект в работе может перейти на неё) или заменяет текст. А запрос по тексту видео при обозначениях US/UK теперь просит всю схему на английском, а не только петли.',
   'Correção do modo seguir: a tela piscava ao rolar e o botão + da barra de baixo caía para outra linha (efeito da barra presa no topo da versão anterior).': 'Исправление режима «следовать»: экран мигал при прокрутке, а кнопка + нижней панели переносилась на другую строку (побочный эффект закреплённой верхней панели из прошлой версии).',
+  'Arrumar': 'Исправить',
+  'Correntes arrumadas': 'Цепочки исправлены',
+  'Converter a notação agora acerta a ordem das correntes: “ch 3” vira “3 corr” e “ch-2 sp” vira “esp de 2 corr” (e o contrário, do português para o inglês). Receitas que já ficaram com “corr 3” podem ser arrumadas: troque a notação para US e de volta para Português, e o app oferece “Arrumar”.': 'Преобразование обозначений теперь ставит число цепочки на место: «ch 3» становится «3 corr», а «ch-2 sp» — «esp de 2 corr» (и наоборот, с португальского на английский). Схемы, где уже получилось «corr 3», можно исправить: переключите обозначения на US и обратно на португальские — приложение предложит «Исправить».',
 };
 
 const padroes = [

@@ -76,8 +76,8 @@ export function createWriter(api) {
     ['inc', 'inc', 'aum'], ['dec', 'dec', 'dim'], ['sts', 'sts', 'pts'], ['st', 'st', 'pt'], ['sk', 'miss', 'pular'], ['sp', 'sp', 'esp'],
     ['FLO', 'FLO', 'alça da frente'], ['BLO', 'BLO', 'alça de trás'], ['popcorn', 'popcorn', 'pipoca'], ['bobble', 'bobble', 'ponto bolha'], ['picot', 'picot', 'picô'],
     ['in the same st', 'in the same st', 'no mesmo ponto'], ['in same st', 'in same st', 'no mesmo ponto'], ['in next st', 'in next st', 'no próximo ponto'], ['in each st', 'in each st', 'em cada ponto'],
-    ['in next', 'in next', 'no próximo'], ['in each', 'in each', 'em cada'], ['in ring', 'in ring', 'no anel'], ['around', 'around', 'ao redor'],
-    ['counts as', 'counts as', 'conta como'], ['times', 'times', 'vezes'], ['repeat', 'repeat', 'repetir'], ['rep', 'rep', 'repetir'], ['join with', 'join with', 'fechar com'], ['join', 'join', 'fechar'],
+    ['in same sp', 'in same sp', 'no mesmo esp'], ['in the same sp', 'in the same sp', 'no mesmo esp'],     ['in next', 'in next', 'no próximo'], ['in each', 'in each', 'em cada'], ['in ring', 'in ring', 'no anel'], ['around', 'around', 'ao redor'],
+    ['counts as', 'counts as', 'conta como'], ['times', 'times', 'vezes'], ['repeat', 'repeat', 'repetir'], ['rep', 'rep', 'repetir'], ['join with', 'join with', 'fechar com'], ['join', 'join', 'fechar'], ['in', 'in', 'em'], ['into', 'into', 'em'],
   ];
   const IDX = { us: 0, uk: 1, pt: 2 };
   function convertNota(text, from, to) {
@@ -93,6 +93,13 @@ export function createWriter(api) {
       let l = line.replace(/^(\s*(?:\[[^\]]*\]\s*)?)(?:(Rnd|Round|Row|R|Carreira|Volta|C)\s*(\d+))/i, (m, pre, w, n) => pre + (to === 'pt' ? 'C' : 'R') + n);
       if (to === 'pt') l = l.replace(/\b(?:in|into) (?:the )?next (\d+)/gi, 'nos próximos $1');
       else if (from === 'pt') l = l.replace(/\bnos pr[óo]ximos (\d+)/gi, 'in next $1');
+      // correntes: em inglês o número vem depois (ch 3, ch-3, ch-2 sp); em português, antes (3 corr, esp de 2 corr)
+      if (to === 'pt' && from !== 'pt') l = l
+        .replace(/\bch[-\s]?(\d+)[-\s]?(?:sp|space|loop|lp)s?\b/gi, 'esp de $1 corr').replace(/\bch[-\s]?(?:sp|space)s?\b/gi, 'esp de corr')
+        .replace(/\bch[-\s]?(\d+)\b/gi, '$1 corr');
+      else if (from === 'pt' && to !== 'pt') l = l
+        .replace(/\besp(?:a[çc]o)?s?\s+de\s+(\d+)\s+corr(?:entes?)?\b/gi, 'ch-$1 sp').replace(/\besp(?:a[çc]o)?s?\s+de\s+corr(?:entes?)?\b/gi, 'ch-sp')
+        .replace(/\b(\d+)\s+corr(?:entes?)?\b/gi, 'ch $1').replace(/\bcorr(?:entes?)?\s+(\d+)\b/gi, 'ch $1');
       return l.replace(re, (m, pre, w) => { const v = pairs.get(w.toLowerCase().replace(/\s+/g, ' ')); return v == null ? m : pre + v; });
     });
     return out.join('\n');
@@ -441,6 +448,12 @@ export function createWriter(api) {
       await setPref('notation', to); box.innerHTML = bar();
       const ta = $('#wtext'); if (!ta?.value.trim() || from === to) return;
       const guess = guessNota(ta.value) || from;
+      // receita já em português mas com "corr 3" (sobra de uma conversão antiga): oferece pôr o número antes
+      if (guess === to && to === 'pt' && /\bcorr(?:entes?)?\s+\d/i.test(ta.value)) {
+        if (!await ask('Arrumar as correntes desta receita para o jeito do português (“corr 3” vira “3 corr”)?', 'Arrumar', 'Agora não')) return;
+        const before = ta.value; ta.value = before.replace(/\bcorr(?:entes?)?\s+(\d+)\b/gi, '$1 corr'); ta.dispatchEvent(new Event('input', { bubbles: true }));
+        return api.toastUndo('Correntes arrumadas', () => { ta.value = before; ta.dispatchEvent(new Event('input', { bubbles: true })); });
+      }
       if (guess === to) return;
       if (!await ask(`Converter o texto da receita de ${NOTATIONS[guess].name} para ${NOTATIONS[to].name}? Você pode desfazer logo depois.`, 'Converter', 'Só a barra')) return;
       const before = ta.value, after = convertNota(before, guess, to);

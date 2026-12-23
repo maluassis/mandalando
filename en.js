@@ -795,6 +795,9 @@ const textos = {
   'Usar a cópia': 'Use the copy',
   'Receitas escritas: botão 🌐 no editor monta um pedido para uma IA traduzir a receita inteira (inglês US, inglês UK ou português), mantendo o formato do app; a tradução vira uma cópia (e o projeto em andamento pode passar a usá-la) ou troca o texto. E o pedido da transcrição, com notação US/UK, agora pede a receita toda em inglês, não só os pontos.': 'Written recipes: the 🌐 button in the editor builds a request for an AI to translate the whole recipe (US English, UK English or Portuguese), keeping the app’s format; the translation becomes a copy (and the project in progress can switch to it) or replaces the text. And the transcript request, with US/UK notation, now asks for the whole recipe in English, not just the stitches.',
   'Correção do modo seguir: a tela piscava ao rolar e o botão + da barra de baixo caía para outra linha (efeito da barra presa no topo da versão anterior).': 'Follow mode fix: the screen flickered while scrolling and the + button in the bottom bar dropped to another line (a side effect of the pinned top bar from the previous version).',
+  'Arrumar': 'Fix',
+  'Correntes arrumadas': 'Chains fixed',
+  'Converter a notação agora acerta a ordem das correntes: “ch 3” vira “3 corr” e “ch-2 sp” vira “esp de 2 corr” (e o contrário, do português para o inglês). Receitas que já ficaram com “corr 3” podem ser arrumadas: troque a notação para US e de volta para Português, e o app oferece “Arrumar”.': 'Converting the notation now fixes the order of chains: “ch 3” becomes “3 corr” and “ch-2 sp” becomes “esp de 2 corr” (and the other way round, from Portuguese to English). Recipes that already ended up with “corr 3” can be fixed: switch the notation to US and back to Portuguese, and the app offers “Fix”.',
 };
 
 const padroes = [

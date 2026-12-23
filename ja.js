@@ -793,6 +793,9 @@ const textos = {
   'Usar a cópia': 'コピーを使う',
   'Receitas escritas: botão 🌐 no editor monta um pedido para uma IA traduzir a receita inteira (inglês US, inglês UK ou português), mantendo o formato do app; a tradução vira uma cópia (e o projeto em andamento pode passar a usá-la) ou troca o texto. E o pedido da transcrição, com notação US/UK, agora pede a receita toda em inglês, não só os pontos.': '書いたレシピ：編集画面の 🌐 ボタンで、AI にレシピ全体を翻訳してもらう依頼を作ります（米英語・英英語・ポルトガル語、アプリの形式のまま）。翻訳はコピーとして保存（進行中の作品をそちらに切り替え可）するか、文章を置き換えます。また US/UK 記号のときの文字起こし依頼は、目の名前だけでなくレシピ全体を英語で求めるようになりました。',
   'Correção do modo seguir: a tela piscava ao rolar e o botão + da barra de baixo caía para outra linha (efeito da barra presa no topo da versão anterior).': '追従モードの修正：スクロール中に画面がちらつき、下のバーの + ボタンが次の行に落ちていました（前のバージョンで上のバーを固定した影響）。',
+  'Arrumar': '直す',
+  'Correntes arrumadas': 'くさりを直しました',
+  'Converter a notação agora acerta a ordem das correntes: “ch 3” vira “3 corr” e “ch-2 sp” vira “esp de 2 corr” (e o contrário, do português para o inglês). Receitas que já ficaram com “corr 3” podem ser arrumadas: troque a notação para US e de volta para Português, e o app oferece “Arrumar”.': '記号の変換で、くさりの数の順番も直すようになりました。「ch 3」は「3 corr」、「ch-2 sp」は「esp de 2 corr」に（ポルトガル語から英語へは逆に）。すでに「corr 3」になったレシピは、記号を US に切り替えてからポルトガル語に戻すと「直す」が出ます。',
 };
 
 const padroes = [
