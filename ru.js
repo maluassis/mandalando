@@ -809,6 +809,7 @@ const textos = {
   'Ir mesmo': 'Всё равно перейти',
   'a parte': 'часть',
   'Partes repetidas: as bolinhas agora aceitam toque (tocar numa vazia marca até ela; numa marcada, desmarca); tocar no número da carreira em que você está vale como “terminei” (igual ao +), então na última carreira do quadradinho a bolinha é marcada; e pular para outra parte antes de acabar as repetições pede confirmação, em vez de marcar tudo sem avisar.': 'Повторяемые части: кружки теперь нажимаются (пустой отмечает до него включительно, отмеченный снимает отметку); нажатие на номер текущего ряда считается «готово» (как +), так что на последнем ряду квадрата кружок отмечается; переход к другой части до конца повторов теперь спрашивает подтверждение, а не отмечает всё молча.',
+  'Faixas de carreiras: além de “C6-8:”, o app agora entende “C6,8:”, “C6-C8:”, “C6 a 8:”, “C6 até 8:”, “C6 ao C10:” e “C6—8:”. O modo seguir percorre cada carreira da faixa, e a próxima linha numerada continua do fim dela.': 'Диапазоны рядов: кроме «R6-8:», приложение теперь понимает «R6,8:», «R6-R8:», «R6 to 8:» и «R6—8:» (и португальские «a», «até», «ao»). Режим «следовать» проходит каждый ряд диапазона, а следующая пронумерованная строка продолжает с его конца.',
 };
 
 const padroes = [

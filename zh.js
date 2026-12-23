@@ -800,6 +800,7 @@ const textos = {
   'Ir mesmo': '仍然前往',
   'a parte': '这个部分',
   'Partes repetidas: as bolinhas agora aceitam toque (tocar numa vazia marca até ela; numa marcada, desmarca); tocar no número da carreira em que você está vale como “terminei” (igual ao +), então na última carreira do quadradinho a bolinha é marcada; e pular para outra parte antes de acabar as repetições pede confirmação, em vez de marcar tudo sem avisar.': '重复部分：圆点现在可以点（点空的会标到它为止；点已标的会取消）；点当前所在圈的编号等于“完成这圈”（和 + 一样），所以在方块最后一圈时圆点会被打勾；在重复没做完时跳到别的部分会先确认，不再悄悄全部打勾。',
+  'Faixas de carreiras: além de “C6-8:”, o app agora entende “C6,8:”, “C6-C8:”, “C6 a 8:”, “C6 até 8:”, “C6 ao C10:” e “C6—8:”. O modo seguir percorre cada carreira da faixa, e a próxima linha numerada continua do fim dela.': '圈数范围：除了“C6-8:”，现在也认得“C6,8:”“C6-C8:”“R6 to 8:”和“C6—8:”（以及葡语的“a”“até”“ao”）。跟随模式会逐圈走完范围，下一行编号从范围末尾接着算。',
 };
 
 const padroes = [

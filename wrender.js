@@ -5,7 +5,9 @@
 import { tr } from './i18n.js';
 
 // "Rnd 3:", "Row 12.", "R5:", "C4:", "Carreira 2 -", "Volta 7:", e faixas "Rnd 7-12:"
-export const LABEL = /^(\s*)(rnds?|rounds?|rows?|r|c|carreira|volta|v)\s*(\d+)(?:\s*[-–]\s*(\d+)(?=\s*[-–:.)]))?(\s*[-–:.)]\s*)/i;
+// faixas aceitas: C6-8, C6–8, C6-C8, C6,8, C6 a 8, C6 até 8, C6 ao C10, R5 to 8
+const LW = 'rnds?|rounds?|rows?|r|c|carreira|volta|v';
+export const LABEL = new RegExp(`^(\\s*)(${LW})\\s*(\\d+)(?:\\s*(?:[-–—~]|,|\\ba\\b|at[ée](?=\\s)|\\bto\\b|\\bao\\b)\\s*(?:(?:${LW})\\s*)?(\\d+)(?=\\s*[-–—:.)]))?(\\s*[-–—:.)]\\s*)`, 'i');
 const COLOR_LINE = /^\s*🎨\s*(.*?)\s*(?:\((#[0-9a-f]{3,8})\))?\s*$/i;
 const PART = /^\s*#{1,3}\s*(.+)$/;
 export const lab = (w, n) => w.length === 1 ? `${w}${n}` : `${w} ${n}`;

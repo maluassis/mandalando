@@ -801,6 +801,7 @@ const textos = {
   'Ir mesmo': 'Ir igual',
   'a parte': 'la parte',
   'Partes repetidas: as bolinhas agora aceitam toque (tocar numa vazia marca até ela; numa marcada, desmarca); tocar no número da carreira em que você está vale como “terminei” (igual ao +), então na última carreira do quadradinho a bolinha é marcada; e pular para outra parte antes de acabar as repetições pede confirmação, em vez de marcar tudo sem avisar.': 'Partes repetidas: los círculos ahora se pueden tocar (tocar uno vacío marca hasta él; uno marcado lo desmarca); tocar el número de la vuelta en la que estás cuenta como “terminé” (igual que +), así que en la última vuelta del cuadrado se marca el círculo; y saltar a otra parte antes de terminar las repeticiones pide confirmación, en vez de marcar todo sin avisar.',
+  'Faixas de carreiras: além de “C6-8:”, o app agora entende “C6,8:”, “C6-C8:”, “C6 a 8:”, “C6 até 8:”, “C6 ao C10:” e “C6—8:”. O modo seguir percorre cada carreira da faixa, e a próxima linha numerada continua do fim dela.': 'Rangos de vueltas: además de “C6-8:”, la app ahora entiende “C6,8:”, “C6-C8:”, “C6 a 8:”, “C6 até 8:”, “C6 ao C10:” y “C6—8:”. El modo seguir recorre cada vuelta del rango, y la siguiente línea numerada sigue desde el final.',
 };
 
 const padroes = [
