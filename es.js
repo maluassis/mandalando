@@ -849,6 +849,9 @@ const textos = {
   'Nova aba “Trabalhar” nos projetos que seguem uma receita escrita: a receita inteira dentro do projeto, para rolar e navegar, com a carreira atual em destaque e a barra com cronômetro, foto, − e +. É a primeira aba ao abrir o projeto; Contador, Diário, Fotos e Receita continuam ao lado.': 'Nueva pestaña “Trabajar” en los proyectos que siguen una receta escrita: la receta entera dentro del proyecto, para desplazarte y navegar, con la vuelta actual destacada y la barra con cronómetro, foto, − y +. Es la primera pestaña al abrir el proyecto; Contador, Diario, Fotos y Receta siguen al lado.',
   'Abrir projeto': 'Abrir proyecto',
   'Cartão “Continuar” da tela inicial: agora abre a página do projeto (na aba Trabalhar, quando ele segue uma receita escrita), e não o contador.': 'Tarjeta “Continuar” de la pantalla de inicio: ahora abre la página del proyecto (en la pestaña Trabajar si sigue una receta escrita), no el contador.',
+  '📍 Onde parei': '📍 Donde me quedé',
+  'Partes da receita': 'Partes de la receta',
+  'Aba Trabalhar: abre no começo da receita inteira, para rolar à vontade. Uma fileira de atalhos leva até cada parte, e “📍 Onde parei” volta para a carreira atual (também no modo seguir).': 'Pestaña Trabajar: se abre al principio de la receta entera, para desplazarte a gusto. Una fila de atajos lleva a cada parte, y “📍 Donde me quedé” vuelve a la vuelta actual (también en el modo seguir).',
 };
 
 const padroes = [

@@ -891,6 +891,9 @@ const textos = {
   'Nova aba “Trabalhar” nos projetos que seguem uma receita escrita: a receita inteira dentro do projeto, para rolar e navegar, com a carreira atual em destaque e a barra com cronômetro, foto, − e +. É a primeira aba ao abrir o projeto; Contador, Diário, Fotos e Receita continuam ao lado.': 'New “Work” tab in projects that follow a written pattern: the whole pattern inside the project, to scroll and navigate, with the current round highlighted and the bar with timer, photo, − and +. It is the first tab when you open the project; Counter, Diary, Photos and Pattern stay next to it.',
   'Abrir projeto': 'Open project',
   'Cartão “Continuar” da tela inicial: agora abre a página do projeto (na aba Trabalhar, quando ele segue uma receita escrita), e não o contador.': '“Continue” card on the home screen: it now opens the project page (on the Work tab when it follows a written pattern), not the counter.',
+  '📍 Onde parei': '📍 Where I stopped',
+  'Partes da receita': 'Pattern parts',
+  'Aba Trabalhar: abre no começo da receita inteira, para rolar à vontade. Uma fileira de atalhos leva até cada parte, e “📍 Onde parei” volta para a carreira atual (também no modo seguir).': 'Work tab: it opens at the start of the whole pattern, so you can scroll freely. A row of shortcuts takes you to each part, and “📍 Where I stopped” brings you back to the current round (also in follow mode).',
 };
 
 const padroes = [

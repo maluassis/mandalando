@@ -857,6 +857,9 @@ const textos = {
   'Nova aba “Trabalhar” nos projetos que seguem uma receita escrita: a receita inteira dentro do projeto, para rolar e navegar, com a carreira atual em destaque e a barra com cronômetro, foto, − e +. É a primeira aba ao abrir o projeto; Contador, Diário, Fotos e Receita continuam ao lado.': 'Новая вкладка «Работа» в проектах по написанному рецепту: весь рецепт прямо в проекте, его можно листать, текущий ряд выделен, внизу панель с таймером, фото, − и +. Это первая вкладка при открытии проекта; Счётчик, Дневник, Фото и Рецепт остаются рядом.',
   'Abrir projeto': 'Открыть проект',
   'Cartão “Continuar” da tela inicial: agora abre a página do projeto (na aba Trabalhar, quando ele segue uma receita escrita), e não o contador.': 'Карточка «Продолжить» на главном экране теперь открывает страницу проекта (вкладку «Работа», если он идёт по написанному рецепту), а не счётчик.',
+  '📍 Onde parei': '📍 Где я остановилась',
+  'Partes da receita': 'Части рецепта',
+  'Aba Trabalhar: abre no começo da receita inteira, para rolar à vontade. Uma fileira de atalhos leva até cada parte, e “📍 Onde parei” volta para a carreira atual (também no modo seguir).': 'Вкладка «Работа»: открывается с начала всего рецепта, листайте свободно. Ряд ярлыков ведёт к каждой части, а «📍 Где я остановилась» возвращает к текущему ряду (и в режиме «следовать»).',
 };
 
 const padroes = [

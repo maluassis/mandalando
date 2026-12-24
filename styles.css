@@ -965,3 +965,11 @@ input[type=radio],input[type=checkbox]{width:20px;height:20px;min-height:0;margi
 .wfollow.wemb{padding-top:0}
 .wfollow.wemb .wftop{margin-top:0;padding-top:8px}
 .wfollow.wemb .wftop>div{flex:1;min-width:0}
+
+/* atalhos das partes no modo seguir / aba Trabalhar */
+.wfollow .wftop:has(.wfnav){flex-wrap:wrap}
+.wfnav{order:9;flex-basis:100%;display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding-top:6px}
+.wfnav::-webkit-scrollbar{display:none}
+.wfnav .chip{flex:none;white-space:nowrap}
+.wfnav .chip.on{background:color-mix(in srgb,var(--acc) 30%,var(--card));border-color:var(--acc);color:var(--ink)}
+.wfollow .wpart{scroll-margin-top:calc(var(--wfbar-h,56px) + 12px)}

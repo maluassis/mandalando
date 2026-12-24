@@ -1038,7 +1038,12 @@ ${o.forPdf ? '' : `<button class="pdf" onclick="print()">${esc(T('Salvar como PD
         <a class="chip small icon" href="#escrever-${rid}" aria-label="Editar o texto" title="Editar o texto">✎</a>
         <button type="button" class="chip small icon" data-act="wlook" aria-label="Aparência" title="Aparência">Aa</button>
         <button type="button" class="chip small icon" data-act="wruler" aria-pressed="${!!prefs().wfRuler}" aria-label="Régua de leitura" title="Régua de leitura">📏</button>
-        <button type="button" class="chip small icon" data-act="wfs" data-d="-1" aria-label="Letra menor">A−</button><button type="button" class="chip small icon" data-act="wfs" data-d="1" aria-label="Letra maior">A+</button></div>
+        <button type="button" class="chip small icon" data-act="wfs" data-d="-1" aria-label="Letra menor">A−</button><button type="button" class="chip small icon" data-act="wfs" data-d="1" aria-label="Letra maior">A+</button>
+        ${(() => { // atalhos: onde parei + cada parte, para navegar pela receita inteira
+          const G = groupsOf(r).filter(g => g.title); if (!n) return '';
+          const done = g => p.pp ? (p.pp[g.key] || 0) >= g.ge - g.gs : cur >= g.ge;
+          return `<nav class="wfnav" aria-label="Partes da receita"><button type="button" class="chip small" data-act="wjump" data-g="cur">📍 Onde parei</button>${G.map(g => `<button type="button" class="chip small${PV.A?.key === g.key ? ' on' : ''}" data-act="wjump" data-g="${g.gs}" translate="no">${done(g) ? '✓ ' : ''}${esc(g.title)}</button>`).join('')}</nav>`;
+        })()}</div>
       <div id="ytbox" hidden></div>
       ${n ? '' : '<p class="hint">Esta receita ainda não tem carreiras numeradas. Use “+ Rnd” no editor para que o app acompanhe onde você está.</p>'}
       <p class="hint">${PV.A ? 'Toque numa carreira para dizer que você está nela. Cada parte guarda o seu progresso: dá para ir de uma parte para outra.' : 'Toque numa carreira para dizer que você está nela.'}</p>
@@ -1077,7 +1082,8 @@ ${o.forPdf ? '' : `<button class="pdf" onclick="print()">${esc(T('Salvar como PD
     // altura da barra presa no topo, para o vídeo ficar logo abaixo dela
     const bar = $('.wftop'); if (bar && window.ResizeObserver) new ResizeObserver(() => $('.wfollow')?.style.setProperty('--wfbar-h', bar.offsetHeight + 'px')).observe(bar);
     if (!follow.wakeBefore) wake.set(true);
-    setTimeout(() => $('.frow.cur')?.scrollIntoView({ block: 'center' }), 60);
+    // na aba Trabalhar do projeto, abre no começo da receita (o 📍 leva até onde parou)
+    if (!$('.wfollow.wemb')) setTimeout(() => $('.frow.cur')?.scrollIntoView({ block: 'center' }), 60);
     const ph = $('#wfphoto');
     if (ph) ph.onchange = async e => { const f = e.target.files[0]; e.target.value = ''; if (f) await stepPhoto(f); };
   }
@@ -1110,6 +1116,7 @@ ${o.forPdf ? '' : `<button class="pdf" onclick="print()">${esc(T('Salvar como PD
       if (f) f.textContent = gc >= ps && gc < ps + L * m ? `${Math.floor((gc - ps) / L) + 1}/${m}` : '';
       const dots = h.querySelector('.fdots'); if (dots) dots.innerHTML = WR.partDots(gc, ps, L, m, g.act);
     }
+    if (PV.G) for (const b of $$('.wfnav [data-g]:not([data-g="cur"])')) { const g = PV.G.find(x => x.gs === +b.dataset.g); if (!g) continue; b.classList.toggle('on', PV.A?.key === g.key); const dn = (p.pp?.[g.key] || 0) >= g.ge - g.gs; b.textContent = (dn ? '✓ ' : '') + g.title; }
     const now = $('#wfnow'); if (now) now.innerHTML = n ? v >= n ? esc(tr('✓ Tudo feito')) : PV.A ? nowHtml(rows[v], v - PV.A.gs, PV.A.ge - PV.A.gs) : nowHtml(rows[v], v, n) : '';
     $('.frow.cur')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
     // montagem: ao avançar até um passo de montagem, lembra
@@ -1184,6 +1191,10 @@ ${o.forPdf ? '' : `<button class="pdf" onclick="print()">${esc(T('Salvar como PD
       wvsel: el => pickVideo(+el.dataset.v),
       waiask: el => aiAsk(el.dataset.id),
       waitr: el => aiTranslate(el.dataset.id),
+      wjump: el => {
+        const t = el.dataset.g === 'cur' ? $('.frow.cur') || $('.frow:not(.done)') : $(`.wfollow .wpart[data-g="${el.dataset.g}"]`);
+        t?.scrollIntoView({ behavior: 'smooth', block: el.dataset.g === 'cur' ? 'center' : 'start' });
+      },
       wstep: el => { if (prefs().vibrate) navigator.vibrate?.(12); navigator.vibrate?.(+el.dataset.d > 0 ? 18 : [8, 40, 8]); setPos(curPos() + +el.dataset.d); },
       wgo: async (el, e) => {
         const a = e?.target?.closest?.('a'); if (a) { window.open(a.href, '_blank', 'noopener'); return; }

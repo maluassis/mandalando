@@ -848,6 +848,9 @@ const textos = {
   'Nova aba “Trabalhar” nos projetos que seguem uma receita escrita: a receita inteira dentro do projeto, para rolar e navegar, com a carreira atual em destaque e a barra com cronômetro, foto, − e +. É a primeira aba ao abrir o projeto; Contador, Diário, Fotos e Receita continuam ao lado.': '跟随书面食谱的项目新增“编织”标签：整份食谱就在项目里，可以滚动浏览，当前一圈高亮显示，底部栏有计时器、照片、− 和 +。打开项目时默认显示这个标签；计数器、日记、照片和食谱仍在旁边。',
   'Abrir projeto': '打开项目',
   'Cartão “Continuar” da tela inicial: agora abre a página do projeto (na aba Trabalhar, quando ele segue uma receita escrita), e não o contador.': '主页的“继续”卡片：现在打开项目页面（跟随书面食谱时打开“编织”标签），而不是计数器。',
+  '📍 Onde parei': '📍 上次停在',
+  'Partes da receita': '食谱各部分',
+  'Aba Trabalhar: abre no começo da receita inteira, para rolar à vontade. Uma fileira de atalhos leva até cada parte, e “📍 Onde parei” volta para a carreira atual (também no modo seguir).': '“编织”标签：从整份食谱的开头打开，可以随意滚动。一排快捷按钮可跳到各个部分，“📍 上次停在”回到当前一圈（跟随模式也有）。',
 };
 
 const padroes = [

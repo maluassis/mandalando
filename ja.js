@@ -848,6 +848,9 @@ const textos = {
   'Nova aba “Trabalhar” nos projetos que seguem uma receita escrita: a receita inteira dentro do projeto, para rolar e navegar, com a carreira atual em destaque e a barra com cronômetro, foto, − e +. É a primeira aba ao abrir o projeto; Contador, Diário, Fotos e Receita continuam ao lado.': '書いたレシピに沿って編むプロジェクトに新しいタブ「作業」：レシピ全体をプロジェクトの中でスクロールして見られ、今の段が強調され、下のバーにタイマー・写真・−・+ があります。プロジェクトを開くと最初にこのタブが出ます。カウンター・日記・写真・レシピのタブはそのままです。',
   'Abrir projeto': 'プロジェクトを開く',
   'Cartão “Continuar” da tela inicial: agora abre a página do projeto (na aba Trabalhar, quando ele segue uma receita escrita), e não o contador.': 'ホーム画面の「続ける」カード：カウンターではなく、プロジェクトのページ（書いたレシピに沿う場合は「作業」タブ）を開くようになりました。',
+  '📍 Onde parei': '📍 続きから',
+  'Partes da receita': 'レシピのパーツ',
+  'Aba Trabalhar: abre no começo da receita inteira, para rolar à vontade. Uma fileira de atalhos leva até cada parte, e “📍 Onde parei” volta para a carreira atual (também no modo seguir).': '「作業」タブ：レシピ全体の最初から開くので、自由にスクロールできます。ショートカットの列で各パーツへ移動でき、「📍 続きから」で今の段に戻ります（追従モードでも）。',
 };
 
 const padroes = [
