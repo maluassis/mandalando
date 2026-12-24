@@ -846,6 +846,8 @@ const textos = {
   'Receita feita a partir de uma ideia: “Salvar e terminar” agora leva para a página da receita, e não de volta para a ideia.': '从灵感创建的食谱：“保存并完成”现在会打开食谱页面，而不是回到灵感。',
   'Trabalhar': '编织',
   'Nova aba “Trabalhar” nos projetos que seguem uma receita escrita: a receita inteira dentro do projeto, para rolar e navegar, com a carreira atual em destaque e a barra com cronômetro, foto, − e +. É a primeira aba ao abrir o projeto; Contador, Diário, Fotos e Receita continuam ao lado.': '跟随书面食谱的项目新增“编织”标签：整份食谱就在项目里，可以滚动浏览，当前一圈高亮显示，底部栏有计时器、照片、− 和 +。打开项目时默认显示这个标签；计数器、日记、照片和食谱仍在旁边。',
+  'Abrir projeto': '打开项目',
+  'Cartão “Continuar” da tela inicial: agora abre a página do projeto (na aba Trabalhar, quando ele segue uma receita escrita), e não o contador.': '主页的“继续”卡片：现在打开项目页面（跟随书面食谱时打开“编织”标签），而不是计数器。',
 };
 
 const padroes = [

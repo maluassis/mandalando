@@ -847,6 +847,8 @@ const textos = {
   'Receita feita a partir de uma ideia: “Salvar e terminar” agora leva para a página da receita, e não de volta para a ideia.': 'Receta hecha a partir de una idea: “Guardar y terminar” ahora lleva a la página de la receta, no de vuelta a la idea.',
   'Trabalhar': 'Trabajar',
   'Nova aba “Trabalhar” nos projetos que seguem uma receita escrita: a receita inteira dentro do projeto, para rolar e navegar, com a carreira atual em destaque e a barra com cronômetro, foto, − e +. É a primeira aba ao abrir o projeto; Contador, Diário, Fotos e Receita continuam ao lado.': 'Nueva pestaña “Trabajar” en los proyectos que siguen una receta escrita: la receta entera dentro del proyecto, para desplazarte y navegar, con la vuelta actual destacada y la barra con cronómetro, foto, − y +. Es la primera pestaña al abrir el proyecto; Contador, Diario, Fotos y Receta siguen al lado.',
+  'Abrir projeto': 'Abrir proyecto',
+  'Cartão “Continuar” da tela inicial: agora abre a página do projeto (na aba Trabalhar, quando ele segue uma receita escrita), e não o contador.': 'Tarjeta “Continuar” de la pantalla de inicio: ahora abre la página del proyecto (en la pestaña Trabajar si sigue una receta escrita), no el contador.',
 };
 
 const padroes = [

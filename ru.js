@@ -855,6 +855,8 @@ const textos = {
   'Receita feita a partir de uma ideia: “Salvar e terminar” agora leva para a página da receita, e não de volta para a ideia.': 'Рецепт, созданный из идеи: «Сохранить и закончить» теперь открывает страницу рецепта, а не возвращает к идее.',
   'Trabalhar': 'Работа',
   'Nova aba “Trabalhar” nos projetos que seguem uma receita escrita: a receita inteira dentro do projeto, para rolar e navegar, com a carreira atual em destaque e a barra com cronômetro, foto, − e +. É a primeira aba ao abrir o projeto; Contador, Diário, Fotos e Receita continuam ao lado.': 'Новая вкладка «Работа» в проектах по написанному рецепту: весь рецепт прямо в проекте, его можно листать, текущий ряд выделен, внизу панель с таймером, фото, − и +. Это первая вкладка при открытии проекта; Счётчик, Дневник, Фото и Рецепт остаются рядом.',
+  'Abrir projeto': 'Открыть проект',
+  'Cartão “Continuar” da tela inicial: agora abre a página do projeto (na aba Trabalhar, quando ele segue uma receita escrita), e não o contador.': 'Карточка «Продолжить» на главном экране теперь открывает страницу проекта (вкладку «Работа», если он идёт по написанному рецепту), а не счётчик.',
 };
 
 const padroes = [

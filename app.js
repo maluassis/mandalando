@@ -8,7 +8,7 @@ import { LANG, LANGS, LOCALE, setLang, langChosen, suggestLang, startTranslating
 import { createStock, ICON_SCAN } from './stock.js';
 import { createCatalog } from './catalog.js';
 import { createWriter } from './writer.js';
-const APP_VERSION = '0.44.0';
+const APP_VERSION = '0.44.1';
 
 /* ---------- utilidades ---------- */
 const $ = (s, r = document) => r.querySelector(s);
@@ -545,11 +545,11 @@ function vToday() {
   let curHtml;
   if (cur) {
     const c = counters(cur), pct = c.rowGoal ? Math.min(100, c.rows / c.rowGoal * 100) : 0;
-    curHtml = `<a class="cont" href="#p-${cur.id}-contador">${coverHtml(cur, 'ccover')}
+    curHtml = `<a class="cont" href="#p-${cur.id}">${coverHtml(cur, 'ccover')}
       <div class="cbody"><span class="lbl">Continuar</span><h2>${esc(cur.name)}</h2>
       <p class="cmeta">Carreira <b>${c.rows}</b>${c.rowGoal ? ` de ${c.rowGoal}` : ''}${minutesOf(cur.id) ? ` · ${fmtMin(minutesOf(cur.id))} no total` : ''}</p>
       ${c.rowGoal ? `<div class="pbar"><i style="width:${pct}%"></i></div>` : ''}
-      <span class="btn primary">Abrir contador</span></div></a>`;
+      <span class="btn primary">Abrir projeto</span></div></a>`;
   } else {
     curHtml = prefs().homeEmptyOff ? '' : `<div class="cont empty-cont"><button type="button" class="icon-btn hx" data-act="hideempty" aria-label="Tirar este cartão do início" title="Tirar este cartão do início">×</button><div class="cbody"><h2>${S.projects.length ? 'Nenhum projeto em andamento' : 'Vamos começar?'}</h2><p class="cmeta">${S.projects.length ? 'Escolha um projeto ou comece um novo.' : 'Cadastre a peça que está nas suas agulhas agora.'}</p><a class="btn primary" href="#novo">Novo projeto</a></div></div>`;
   }
