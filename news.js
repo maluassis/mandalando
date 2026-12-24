@@ -1,5 +1,8 @@
 // Novidades de cada versão, da mais nova para a mais antiga. Ao lançar uma versão, acrescente uma entrada no topo.
 export const NEWS = [
+  { v: '0.43.0', d: '2026-12-24', items: [
+    'Partes independentes nas receitas escritas: cada parte (###) guarda o próprio progresso. Tocar numa carreira de outra parte só muda para ela, sem marcar o resto como feito; ao terminar uma parte, o + leva para a próxima que ainda falta. Vale também para o + do Contador.',
+  ] },
   { v: '0.42.2', d: '2026-12-24', items: [
     'Inglês: traduzidos os textos que faltavam (telas vazias, instalação, capa, confirmações com números, avisos de arquivos, importação do Instagram com os nomes dos menus em inglês e os nomes automáticos dos projetos importados, título do backup).',
   ] },

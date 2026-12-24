@@ -48,8 +48,8 @@ const WS = /(\d+)\s*(?:x|×|times|vezes|veces)\b|(?:x|×)\s*(\d+)/i;
 // quantas vezes fazer a parte, no fim do título: (x6), (6x), (6 vezes), (fazer 6), (faça 6), (make 6), (hacer 6)
 const MULT = /\s*\(\s*(?:(?:×|x)\s*(\d+)|(\d+)\s*(?:×|x|vezes|veces|times)|(?:fazer|faça|faca|fa[çc]a|make|hacer|haz|tejer)\s+(\d+)(?:\s+[\p{L}]+)?)\s*\)\s*$/iu;
 // bolinhas da parte repetida: feitas, a atual e as que faltam
-export function partDots(v, ps, L, m) {
-  const done = v >= ps + L * m ? m : v >= ps ? Math.floor((v - ps) / L) : 0, at = v >= ps && v < ps + L * m ? done : -1;
+export function partDots(v, ps, L, m, act = true) {
+  const done = v >= ps + L * m ? m : v >= ps ? Math.floor((v - ps) / L) : 0, at = act && v >= ps && v < ps + L * m ? done : -1;
   return Array.from({ length: m }, (_, k) => `<button type="button" class="${k < done ? 'on' : k === at ? 'at' : ''}" data-act="wdot" data-k="${k}" aria-label="${k + 1}">${k < done ? '✓' : k + 1}</button>`).join('');
 }
 
@@ -172,7 +172,22 @@ export function parse(text) {
   }
   close();
   for (const it of items) if (it.P) { it.L = it.P.L; it.i0 = it.ps + it.rel; delete it.P; } else if (it.t === 'round' || it.t === 'asm') it.i0 = it.ps;
+  // grupos independentes do modo seguir: cada parte (###) guarda o próprio progresso; carreiras antes da 1ª parte formam um grupo
+  let G = null; const seen = {}; let runs = 0;
+  const key = t => { const k = norm(t || '') || '·'; seen[k] = (seen[k] || 0) + 1; return seen[k] > 1 ? `${k} ${seen[k]}` : k; };
+  for (const it of items) {
+    if (it.t === 'part') { G = { gs: it.ps, ge: it.ps + (it.L || 0) * it.m, key: key(it.title), title: it.title }; it.gs = G.gs; it.G = G; continue; }
+    if (it.t !== 'round' && it.t !== 'asm') continue;
+    if (!G) { G = { gs: it.ps, ge: it.ps, key: `#${++runs}`, title: '', run: true }; }
+    if (G.run && it.t === 'round') G.ge = Math.max(G.ge, it.ps + it.n);
+    it.gs = G.gs; it.G = G;
+  }
   return items;
+}
+// grupos com carreiras, na ordem da receita: [{ key, gs, ge, title }]
+export function groups(text) {
+  const out = []; for (const it of parse(text)) if (it.G && !out.includes(it.G)) out.push(it.G);
+  return out.filter(g => g.ge > g.gs).map(({ key, gs, ge, title }) => ({ key, gs, ge, title }));
 }
 // onde a carreira está em relação à posição atual: feita, atual ou por fazer (na volta atual da parte)
 export function rstate(cur, d) {
@@ -186,9 +201,9 @@ export function rstate(cur, d) {
   return { s: '', c };
 }
 // bolinhas de uma faixa de carreiras (C6-10): uma por carreira, na volta atual da parte
-export function rowDots(cur, d) {
+export function rowDots(cur, d, act = true) {
   const st = rstate(cur, d), L = d.L || d.n;
-  const done = st.s === 'done' ? d.n : st.s === 'cur' ? (cur - d.ps) % L - d.rel : 0, at = st.s === 'cur' ? done : -1;
+  const done = st.s === 'done' ? d.n : st.s === 'cur' ? (cur - d.ps) % L - d.rel : 0, at = act && st.s === 'cur' ? done : -1;
   return Array.from({ length: d.n }, (_, k) => `<button type="button" class="${k < done ? 'on' : k === at ? 'at' : ''}" data-act="wrdot" data-k="${k}" aria-label="${d.a + k}">${k < done ? '✓' : d.a + k}</button>`).join('');
 }
 // passo de montagem: fica "na vez" quando a carreira de antes acabou (em cada volta de uma parte repetida)
@@ -299,6 +314,8 @@ export function render(r, o) {
   const out = [], used = new Set();
   const closeMat = () => { if (!matOpen) return ''; matOpen = false; return '</ul></div>'; };
   const cur = o.cur;
+  // posição de cada grupo (partes independentes); sem isso, uma posição só para a receita toda
+  const gv = it => cur == null ? { v: null, act: false } : o.gcur ? o.gcur(it.gs) : { v: cur, act: true };
   for (const it of items) {
     if (it.t === 'gap') { if (!inMat) out.push('<div class="wgap"></div>'); continue; }
     if (it.t !== 'text' && it.t !== 'gap' && inMat) { out.push(closeMat()); inMat = false; }
@@ -306,13 +323,14 @@ export function render(r, o) {
     if (it.t === 'part') {
       prev = 0; inMat = MAT.test(norm(it.title));
       if (inMat) { out.push(`<div class="wmat"><h3 class="wpart">${inline(it.title)}</h3><ul>`); matOpen = true; continue; }
-      const st = cur != null && it.m > 1 ? rstate(cur, { ps: it.ps, L: it.L, m: it.m, rel: 0, n: it.L }) : null;
-      const copy = st && cur >= it.ps && cur < it.ps + it.L * it.m ? st.c + 1 : 0;
-      out.push(`${closeMat()}<h3 class="wpart"${cur != null && it.m > 1 ? ` data-ps="${it.ps}" data-l="${it.L}" data-m="${it.m}"` : ''}>${inline(it.title)}${it.mult > 1 ? ` <span class="wmult">${esc(tr('fazer'))} ${it.mult}</span>` : ''}${cur != null && it.m > 1 ? `<span class="fcopy">${copy ? `${copy}/${it.m}` : ''}</span>${it.m <= 20 ? `<span class="fdots">${partDots(cur, it.ps, it.L, it.m)}</span>` : ''}` : ''}</h3>`); continue;
+      const g = gv(it), gc = g.v;
+      const st = cur != null && it.m > 1 ? rstate(gc, { ps: it.ps, L: it.L, m: it.m, rel: 0, n: it.L }) : null;
+      const copy = st && gc >= it.ps && gc < it.ps + it.L * it.m ? st.c + 1 : 0;
+      out.push(`${closeMat()}<h3 class="wpart${cur != null && o.gcur && it.L ? (g.act ? ' gact' : ' gidle') : ''}"${cur != null && it.m > 1 ? ` data-ps="${it.ps}" data-l="${it.L}" data-m="${it.m}"` : ''}${cur != null ? ` data-g="${it.gs}"` : ''}>${inline(it.title)}${it.mult > 1 ? ` <span class="wmult">${esc(tr('fazer'))} ${it.mult}</span>` : ''}${cur != null && it.m > 1 ? `<span class="fcopy">${copy ? `${copy}/${it.m}` : ''}</span>${it.m <= 20 ? `<span class="fdots">${partDots(gc, it.ps, it.L, it.m, g.act)}</span>` : ''}` : ''}</h3>`); continue;
     }
     if (it.t === 'asm') {
-      const st = astate(cur, it);
-      out.push(`${closeMat()}<div class="wasm${st ? ' ' + st : ''}"${cur != null ? ` data-ps="${it.ps}" data-l="${it.L}" data-m="${it.m}" data-rel="${it.rel}"` : ''}><span class="wasmi">🪡</span><p>${inline(it.text)}</p></div>`); continue;
+      const g = gv(it); let st = astate(g.v, it); if (!g.act && st === 'due') st = '';
+      out.push(`${closeMat()}<div class="wasm${st ? ' ' + st : ''}"${cur != null ? ` data-ps="${it.ps}" data-l="${it.L}" data-m="${it.m}" data-rel="${it.rel}" data-g="${it.gs}"` : ''}><span class="wasmi">🪡</span><p>${inline(it.text)}</p></div>`); continue;
     }
     if (it.t === 'text') {
       const li = it.line.match(/^\s*[-•*]\s+(.*)$/);
@@ -323,13 +341,14 @@ export function render(r, o) {
     const count = it.count ? esc(it.count) : auto ? String(auto) : '';
     prev = it.countN ?? auto ?? 0;
     const range = it.n > 1 ? `${it.a}–${it.b}` : String(it.a);
-    const rs = rstate(cur, it), state = rs.s ? ' ' + rs.s : '';
+    const g = gv(it), rs = rstate(g.v, it); if (!g.act && rs.s === 'cur') { rs.s = ''; rs.prog = ''; }
+    const state = rs.s ? ' ' + rs.s : '';
     const prog = ` <span class="fprog">${rs.prog || ''}</span>`;
     used.add(photoKey(it.part, it.a));
     const ph = (o.photos?.[photoKey(it.part, it.a)] || []).map(u => `<img class="wph" src="${u}" alt="" loading="lazy">`).join('');
-    out.push(`<div class="rd${cur != null ? ' frow' : ''}${state}"${cur != null ? ` data-act="wgo" data-i="${it.i0}" data-a="${it.a}" data-n="${it.n}" data-ps="${it.ps}" data-l="${it.L}" data-m="${it.m}" data-rel="${it.rel}"` : ''}${it.color?.hex ? ` style="--y:${esc(it.color.hex)}"` : ''} data-r="${it.a}" data-range="${range}">
+    out.push(`<div class="rd${cur != null ? ' frow' : ''}${state}"${cur != null ? ` data-act="wgo" data-g="${it.gs}" data-i="${it.i0}" data-a="${it.a}" data-n="${it.n}" data-ps="${it.ps}" data-l="${it.L}" data-m="${it.m}" data-rel="${it.rel}"` : ''}${it.color?.hex ? ` style="--y:${esc(it.color.hex)}"` : ''} data-r="${it.a}" data-range="${range}">
       <div class="rh"><span class="rnum${range.length > 3 ? ' rng' : ''}">${state === ' done' ? '✓' : range}</span><span class="rlab">${esc(lab(it.word, range))}${prog}</span></div>
-      <div class="rb">${ph ? `<div class="wphs">${ph}</div>` : ''}${it.lines.map(x => `<p class="ln">${inline(x)}</p>`).join('')}${cur != null && it.n > 1 && it.n <= 40 ? `<div class="fdots rdots">${rowDots(cur, it)}</div>` : ''}</div>
+      <div class="rb">${ph ? `<div class="wphs">${ph}</div>` : ''}${it.lines.map(x => `<p class="ln">${inline(x)}</p>`).join('')}${cur != null && it.n > 1 && it.n <= 40 ? `<div class="fdots rdots">${rowDots(g.v, it, g.act)}</div>` : ''}</div>
       <div class="rc">${count ? `<span class="cnt${it.count ? '' : ' auto'}"${it.count ? '' : ` title="${esc(tr('Contagem automática, confira'))}"`}>${it.count ? '' : '≈ '}${count}</span>` : ''}</div>
     </div>`);
   }
@@ -430,6 +449,7 @@ export const CSS = `
 .wr .fdots button.on{background:var(--wh);color:#fff}
 .wr .fdots button.at{box-shadow:0 0 0 3px var(--wf)}
 .wr .rdots{margin-top:8px}
+.wr .wpart.gidle .fcopy:not(:empty){opacity:.75}
 .wr .rnum.rng{font-size:.6em;letter-spacing:-.03em}
 .wr .rdots button{width:32px;height:32px;font-size:.72em}
 .wr .wasm{display:flex;gap:8px;align-items:flex-start;margin:4px 0 10px;padding:8px 12px;border-radius:14px;border:2px dashed var(--wh);background:color-mix(in srgb,var(--wh) 7%,var(--wcard))}

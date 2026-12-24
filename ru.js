@@ -849,6 +849,8 @@ const textos = {
   '. Copie o texto e cole aqui.': '. Скопируйте текст и вставьте сюда.',
   '▶ Vídeos': '▶ Видео',
   'O pedido para a IA (transcrição do vídeo, só com o link, e tradução da receita) agora sai em inglês quando o app está em outro idioma que não o português.': 'Запрос к ИИ (по тексту видео, только по ссылке и перевод рецепта) теперь формируется на английском, если приложение не на португальском.',
+  'Toque numa carreira para dizer que você está nela. Cada parte guarda o seu progresso: dá para ir de uma parte para outra.': 'Нажмите на ряд, чтобы отметить, что вы на нём. Каждая часть хранит свой прогресс: можно переходить между частями.',
+  'Partes independentes nas receitas escritas: cada parte (###) guarda o próprio progresso. Tocar numa carreira de outra parte só muda para ela, sem marcar o resto como feito; ao terminar uma parte, o + leva para a próxima que ainda falta. Vale também para o + do Contador.': 'Независимые части в написанных рецептах: каждая часть (###) хранит свой прогресс. Нажатие на ряд в другой части просто переключает на неё, ничего не отмечая как готовое; когда часть закончена, + ведёт к следующей незаконченной. Так же работает + на Счётчике.',
 };
 
 const padroes = [

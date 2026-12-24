@@ -988,11 +988,42 @@ ${o.forPdf ? '' : `<button class="pdf" onclick="print()">${esc(T('Salvar como PD
   const stepsOf = r => WR.steps(r.text);
   const rowsOf = r => stepsOf(r).map(x => x.label);
   const posOf = (r, p) => p ? counters(p).rows : (S.meta.wfollow?.[r.id] || 0);
+  /* partes independentes: cada parte guarda até onde você chegou (p.pp[chave] = carreiras feitas nela);
+     o contador do projeto (rows) é a posição na parte atual (p.curPart). Terminar uma parte leva à próxima que falta. */
+  const groupsOf = r => WR.groups(r?.text || '');
+  function syncParts(p, r = recipe(p?.recipeId), key) {
+    if (!p || !r?.written) return;
+    const G = groupsOf(r); if (G.length < 2) return;
+    const c = counters(p), n = G[G.length - 1].ge, len = g => g.ge - g.gs;
+    const byKey = k => G.find(g => g.key === k), inG = x => G.find(g => x >= g.gs && x < g.ge);
+    let v = Math.max(0, Math.min(n, c.rows || 0));
+    const pp = { ...(p.pp || {}) };
+    // projeto de antes desta versão: o que estava para trás da posição conta como feito
+    if (!p.pp) for (const g of G) pp[g.key] = v >= g.ge ? len(g) : v > g.gs ? v - g.gs : 0;
+    let A = (key && byKey(key)) || byKey(p.curPart) || inG(Math.min(v, n - 1)) || G[0];
+    if (v >= A.gs && v < A.ge) pp[A.key] = v - A.gs;
+    else if (v === A.ge || v >= n) {
+      // terminou esta parte: vai para a próxima que falta (depois volta para as de cima)
+      pp[A.key] = len(A);
+      const i = G.indexOf(A), nx = [...G.slice(i + 1), ...G.slice(0, i)].find(g => (pp[g.key] || 0) < len(g));
+      if (nx) { A = nx; v = nx.gs + (pp[nx.key] || 0); } else v = n;
+    } else if (v < A.gs) v = A.gs; // "−" no começo da parte: fica nela
+    else { A = inG(v) || A; pp[A.key] = v - A.gs; }
+    p.pp = pp; p.curPart = A.key; c.rows = v;
+  }
+  // posição de cada parte para desenhar: a atual usa o contador; as outras, o que foi guardado
+  function partView(r, p) {
+    const G = groupsOf(r);
+    if (!p || G.length < 2 || !p.pp) return { gcur: null, A: null };
+    const v = counters(p).rows, A = G.find(g => g.key === p.curPart) || null;
+    return { A, G, gcur: gs => { const g = G.find(x => x.gs === gs); if (!g || g === A) return { v, act: true }; return { v: g.gs + Math.min(p.pp[g.key] || 0, g.ge - g.gs), act: false }; } };
+  }
   function followView(rid, pid) {
     const r = recipe(rid);
     if (!r) return `<section class="band empty"><h2>Receita não encontrada</h2><a class="btn" href="#receitas">Voltar</a></section>`;
     lastId = rid;
-    const p = readerProject(rid, pid), rows = rowsOf(r), n = rows.length, cur = Math.min(posOf(r, p), n);
+    const p0 = readerProject(rid, pid); syncParts(p0, r);
+    const p = p0, rows = rowsOf(r), n = rows.length, cur = Math.min(posOf(r, p), n), PV = partView(r, p);
     // seguir é coisa de projeto: sem projeto, convida a começar um
     if (!p) return `<section class="band empty"><h2>Seguir a receita</h2><p>O modo seguir acompanha um projeto: as carreiras vão junto com o contador, o tempo e as fotos dele.</p>
       <div class="actions"><button class="btn primary" data-act="rproj" data-id="${rid}">Começar projeto com esta receita</button><a class="btn" href="#rec-${rid}">Voltar para a receita</a></div></section>`;
@@ -1007,10 +1038,10 @@ ${o.forPdf ? '' : `<button class="pdf" onclick="print()">${esc(T('Salvar como PD
         <button type="button" class="chip small icon" data-act="wfs" data-d="-1" aria-label="Letra menor">A−</button><button type="button" class="chip small icon" data-act="wfs" data-d="1" aria-label="Letra maior">A+</button></div>
       <div id="ytbox" hidden></div>
       ${n ? '' : '<p class="hint">Esta receita ainda não tem carreiras numeradas. Use “+ Rnd” no editor para que o app acompanhe onde você está.</p>'}
-      <p class="hint">Toque numa carreira para dizer que você está nela.</p>
-      ${textHtml(r, cur)}
+      <p class="hint">${PV.A ? 'Toque numa carreira para dizer que você está nela. Cada parte guarda o seu progresso: dá para ir de uma parte para outra.' : 'Toque numa carreira para dizer que você está nela.'}</p>
+      ${textHtml(r, cur, PV.gcur ? { gcur: PV.gcur } : {})}
       <div class="wfbar" id="wfbar">
-        <div class="rcn">${who}<span id="wfnow">${n ? cur >= n ? '✓ Tudo feito' : nowHtml(rows[cur], cur, n) : ''}</span></div>
+        <div class="rcn">${who}<span id="wfnow">${n ? cur >= n ? '✓ Tudo feito' : PV.A ? nowHtml(rows[cur], cur - PV.A.gs, PV.A.ge - PV.A.gs) : nowHtml(rows[cur], cur, n) : ''}</span></div>
         ${p ? timerBtn(p) : `<button class="btn small" data-act="rproj" data-id="${rid}">Começar projeto</button>`}
         <span class="sp"></span>
         <label class="rcbtn cam" aria-label="Foto desta etapa" title="Foto desta etapa">📷<input type="file" accept="image/*" capture="environment" id="wfphoto" hidden></label>
@@ -1052,33 +1083,36 @@ ${o.forPdf ? '' : `<button class="pdf" onclick="print()">${esc(T('Salvar como PD
     if (follow && !follow.wakeBefore) wake.set(false);
     follow = null; closeVideo();
   }
-  async function setPos(v) {
+  async function setPos(v, key) {
     const r = recipe(follow?.rid); if (!r) return;
     const p = readerProject(r.id, follow.pid), rows = rowsOf(r), n = rows.length, old = curPos();
     v = Math.max(0, Math.min(n, v));
+    if (p) { const c = counters(p), before = c.rows; c.rows = v; syncParts(p, r, key || p.curPart); v = c.rows; c.rows = before; }
     if (p) await setRows(p, v);
     else { const m = { ...(S.meta.wfollow || {}), [r.id]: v }; delete m.id; await setMeta('wfollow', m); }
+    const PV = partView(r, p), gv = gs => PV.gcur ? PV.gcur(gs) : { v, act: true };
     // atualiza só a lista e a barra: o vídeo aberto continua tocando
     const D = el => ({ ps: +el.dataset.ps, L: +el.dataset.l, m: +el.dataset.m || 1, rel: +el.dataset.rel || 0, n: +el.dataset.n || 1 });
     for (const el of $$('.frow')) {
-      const st = WR.rstate(v, D(el));
+      const g = gv(+el.dataset.g), st = WR.rstate(g.v, D(el)); if (!g.act && st.s === 'cur') { st.s = ''; st.prog = ''; }
       el.classList.toggle('done', st.s === 'done'); el.classList.toggle('cur', st.s === 'cur');
       el.querySelector('.rnum').textContent = st.s === 'done' ? '✓' : el.dataset.range;
       el.querySelector('.fprog').textContent = st.prog || '';
-      const rd = el.querySelector('.rdots'); if (rd) rd.innerHTML = WR.rowDots(v, { ...D(el), a: +el.dataset.a });
+      const rd = el.querySelector('.rdots'); if (rd) rd.innerHTML = WR.rowDots(g.v, { ...D(el), a: +el.dataset.a }, g.act);
     }
     // parte "(x2)": mostra em qual volta está (1/2, 2/2)
+    for (const h of $$('.wfollow .wpart[data-g]')) { const g = gv(+h.dataset.g); h.classList.toggle('gact', !!PV.gcur && g.act); h.classList.toggle('gidle', !!PV.gcur && !g.act); }
     for (const h of $$('.wfollow .wpart[data-ps]')) {
-      const ps = +h.dataset.ps, L = +h.dataset.l, m = +h.dataset.m, f = h.querySelector('.fcopy');
-      if (f) f.textContent = v >= ps && v < ps + L * m ? `${Math.floor((v - ps) / L) + 1}/${m}` : '';
-      const dots = h.querySelector('.fdots'); if (dots) dots.innerHTML = WR.partDots(v, ps, L, m);
+      const g = gv(+h.dataset.g), gc = g.v, ps = +h.dataset.ps, L = +h.dataset.l, m = +h.dataset.m, f = h.querySelector('.fcopy');
+      if (f) f.textContent = gc >= ps && gc < ps + L * m ? `${Math.floor((gc - ps) / L) + 1}/${m}` : '';
+      const dots = h.querySelector('.fdots'); if (dots) dots.innerHTML = WR.partDots(gc, ps, L, m, g.act);
     }
-    const now = $('#wfnow'); if (now) now.innerHTML = n ? v >= n ? esc(tr('✓ Tudo feito')) : nowHtml(rows[v], v, n) : '';
+    const now = $('#wfnow'); if (now) now.innerHTML = n ? v >= n ? esc(tr('✓ Tudo feito')) : PV.A ? nowHtml(rows[v], v - PV.A.gs, PV.A.ge - PV.A.gs) : nowHtml(rows[v], v, n) : '';
     $('.frow.cur')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
     // montagem: ao avançar até um passo de montagem, lembra
     const A = el => ({ ps: +el.dataset.ps, L: +el.dataset.l || 0, m: +el.dataset.m || 1, rel: +el.dataset.rel || 0 });
     const due = [];
-    for (const el of $$('.wfollow .wasm[data-ps]')) { const st = WR.astate(v, A(el)); el.classList.toggle('due', st === 'due'); el.classList.toggle('done', st === 'done'); if (v > old && WR.asmAt(A(el), v)) due.push(el); }
+    for (const el of $$('.wfollow .wasm[data-ps]')) { const g = gv(+el.dataset.g); let st = WR.astate(g.v, A(el)); if (!g.act && st === 'due') st = ''; if (!g.act) { el.classList.toggle('due', false); el.classList.toggle('done', st === 'done'); continue; } el.classList.toggle('due', st === 'due'); el.classList.toggle('done', st === 'done'); if (v > old && WR.asmAt(A(el), v)) due.push(el); }
     if (due.length) return asmReminder(due);
     if (v >= n && n) toast('Última carreira feita!');
   }
@@ -1133,7 +1167,7 @@ ${o.forPdf ? '' : `<button class="pdf" onclick="print()">${esc(T('Salvar como PD
 
   return {
     pdfReady,
-    followView, followMount, leave, testsCard, photosCard, rowsOf, ytId, vidsOf,
+    followView, followMount, leave, testsCard, photosCard, rowsOf, ytId, vidsOf, syncParts,
     create, view, mount, flush, textHtml, formFields, readForm, situName,
     hasText: r => !!(r?.text || '').trim(),
     acts: {
@@ -1150,36 +1184,31 @@ ${o.forPdf ? '' : `<button class="pdf" onclick="print()">${esc(T('Salvar como PD
       wstep: el => { if (prefs().vibrate) navigator.vibrate?.(12); navigator.vibrate?.(+el.dataset.d > 0 ? 18 : [8, 40, 8]); setPos(curPos() + +el.dataset.d); },
       wgo: async (el, e) => {
         const a = e?.target?.closest?.('a'); if (a) { window.open(a.href, '_blank', 'noopener'); return; }
-        const ps = +el.dataset.ps, L = +el.dataset.l, m = +el.dataset.m || 1, cur = curPos();
+        const r = recipe(follow?.rid), p = r && readerProject(r.id, follow.pid), PV = partView(r, p);
+        const gs = +el.dataset.g, G = PV.G?.find(g => g.gs === gs), gc = PV.gcur ? PV.gcur(gs).v : curPos();
+        const ps = +el.dataset.ps, L = +el.dataset.l, m = +el.dataset.m || 1;
         // número da carreira em que você está = "terminei esta carreira" (igual ao +)
-        if (e?.target?.closest?.('.rnum') && el.classList.contains('cur')) return setPos(cur + 1);
-        const c = m > 1 && cur >= ps && cur < ps + L * m ? Math.floor((cur - ps) / L) : 0, to = +el.dataset.i + c * L;
-        // pular para depois de uma parte repetida que ainda não acabou: avisa antes de marcar as voltas que faltam
-        if (to > cur) {
-          const open = $$('.wfollow .wpart[data-ps]').map(h => ({ h, ps: +h.dataset.ps, end: +h.dataset.ps + +h.dataset.l * +h.dataset.m, m: +h.dataset.m, L: +h.dataset.l }))
-            .find(P => P.end <= to && cur < P.end && P.m > 1);
-          if (open) {
-            const done = cur >= open.ps ? Math.floor((cur - open.ps) / open.L) : 0, left = open.m - done;
-            const name = open.h.firstChild?.textContent?.trim() || tr('a parte');
-            if (!await ask(`Ir para esta carreira? ${name}: ${left === 1 ? 'a repetição que falta fica marcada como feita' : `as ${left} repetições que faltam ficam marcadas como feitas`} (dá para desmarcar tocando nas bolinhas).`, 'Ir mesmo', 'Cancelar')) return;
-          }
-        }
-        setPos(to);
+        if (e?.target?.closest?.('.rnum') && el.classList.contains('cur')) return setPos(curPos() + 1);
+        // na parte repetida, fica na volta em que você está nela
+        const c = m > 1 && gc >= ps && gc < ps + L * m ? Math.floor((gc - ps) / L) : 0;
+        setPos(+el.dataset.i + c * L, G?.key);
       },
       // bolinha de uma faixa (C6-10): vazia marca até ela; marcada desmarca dela em diante (na volta atual da parte)
       wrdot: el => {
         const row = el.closest('.frow'); if (!row) return;
-        const d = { ps: +row.dataset.ps, L: +row.dataset.l, m: +row.dataset.m || 1, rel: +row.dataset.rel || 0, n: +row.dataset.n || 1 }, cur = curPos(), k = +el.dataset.k;
+        const r = recipe(follow?.rid), p = r && readerProject(r.id, follow.pid), PV = partView(r, p), gs = +row.dataset.g, key = PV.G?.find(g => g.gs === gs)?.key;
+        const d = { ps: +row.dataset.ps, L: +row.dataset.l, m: +row.dataset.m || 1, rel: +row.dataset.rel || 0, n: +row.dataset.n || 1 }, cur = PV.gcur ? PV.gcur(gs).v : curPos(), k = +el.dataset.k;
         const st = WR.rstate(cur, d), c = st.c || 0, base = d.ps + c * d.L + d.rel;
         const done = st.s === 'done' ? d.n : st.s === 'cur' ? cur - base : 0;
-        setPos(k < done ? base + k : base + k + 1);
+        setPos(k < done ? base + k : base + k + 1, key);
       },
       // bolinha da parte repetida: tocar numa vazia marca até ela; tocar numa marcada desmarca dela em diante
       wdot: el => {
         const h = el.closest('.wpart[data-ps]'); if (!h) return;
-        const ps = +h.dataset.ps, L = +h.dataset.l, m = +h.dataset.m, k = +el.dataset.k, cur = curPos();
+        const r = recipe(follow?.rid), p = r && readerProject(r.id, follow.pid), PV = partView(r, p), gs = +h.dataset.g, key = PV.G?.find(g => g.gs === gs)?.key;
+        const ps = +h.dataset.ps, L = +h.dataset.l, m = +h.dataset.m, k = +el.dataset.k, cur = PV.gcur ? PV.gcur(gs).v : curPos();
         const done = cur >= ps + L * m ? m : cur >= ps ? Math.floor((cur - ps) / L) : 0;
-        setPos(k < done ? ps + k * L : ps + (k + 1) * L);
+        setPos(k < done ? ps + k * L : ps + (k + 1) * L, key);
       },
       wfs: async el => { const v = Math.max(0.8, Math.min(2, Math.round(((prefs().wfs || 1) + 0.15 * el.dataset.d) * 100) / 100)); await setPref('wfs', v); $('.wfollow')?.style.setProperty('--wfs', v); },
       wtest: el => testForm(el.dataset.id),

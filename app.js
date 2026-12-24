@@ -8,7 +8,7 @@ import { LANG, LANGS, LOCALE, setLang, langChosen, suggestLang, startTranslating
 import { createStock, ICON_SCAN } from './stock.js';
 import { createCatalog } from './catalog.js';
 import { createWriter } from './writer.js';
-const APP_VERSION = '0.42.2';
+const APP_VERSION = '0.43.0';
 
 /* ---------- utilidades ---------- */
 const $ = (s, r = document) => r.querySelector(s);
@@ -2299,6 +2299,7 @@ const ACT = {
     const c = counters(p), k = el.dataset.k, d = +el.dataset.d;
     if (k === 'rows' && RD?.inst && !(d < 0 && !c.rows)) RD.inst.rulerStep(d); // régua acompanha a carreira
     c[k] = Math.max(0, (c[k] || 0) + d);
+    if (k === 'rows') writer.syncParts(p); // receita com partes: cada parte guarda o seu progresso
     if (k === 'rows' && d > 0 && c.autoReset) c.stitches = 0;
     navigator.vibrate?.(d > 0 ? 18 : [8, 40, 8]);
     for (const key of ['rows', 'stitches']) {
