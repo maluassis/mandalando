@@ -844,6 +844,8 @@ const textos = {
   'Partes independentes nas receitas escritas: cada parte (###) guarda o próprio progresso. Tocar numa carreira de outra parte só muda para ela, sem marcar o resto como feito; ao terminar uma parte, o + leva para a próxima que ainda falta. Vale também para o + do Contador.': '書いたレシピのパーツが独立しました：パーツ（###）ごとに進み具合を保存します。別のパーツの段をタップするとそこへ切り替わるだけで、残りを完了扱いにしません。パーツを編み終えると、+ でまだのパーツへ進みます。カウンターの + も同じです。',
   'Cronômetro na barra de baixo (modo seguir e leitor): os números não saem mais do botão.': '下のバーのタイマー（追従モードとリーダー）：数字がボタンからはみ出さなくなりました。',
   'Receita feita a partir de uma ideia: “Salvar e terminar” agora leva para a página da receita, e não de volta para a ideia.': 'アイデアから作ったレシピ：「保存して終了」でアイデアではなくレシピのページへ移動するようになりました。',
+  'Trabalhar': '作業',
+  'Nova aba “Trabalhar” nos projetos que seguem uma receita escrita: a receita inteira dentro do projeto, para rolar e navegar, com a carreira atual em destaque e a barra com cronômetro, foto, − e +. É a primeira aba ao abrir o projeto; Contador, Diário, Fotos e Receita continuam ao lado.': '書いたレシピに沿って編むプロジェクトに新しいタブ「作業」：レシピ全体をプロジェクトの中でスクロールして見られ、今の段が強調され、下のバーにタイマー・写真・−・+ があります。プロジェクトを開くと最初にこのタブが出ます。カウンター・日記・写真・レシピのタブはそのままです。',
 };
 
 const padroes = [

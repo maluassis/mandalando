@@ -845,6 +845,8 @@ const textos = {
   'Partes independentes nas receitas escritas: cada parte (###) guarda o próprio progresso. Tocar numa carreira de outra parte só muda para ela, sem marcar o resto como feito; ao terminar uma parte, o + leva para a próxima que ainda falta. Vale também para o + do Contador.': 'Partes independientes en las recetas escritas: cada parte (###) guarda su propio progreso. Tocar una vuelta de otra parte solo cambia a ella, sin marcar el resto como hecho; al terminar una parte, el + lleva a la siguiente que falta. También vale para el + del Contador.',
   'Cronômetro na barra de baixo (modo seguir e leitor): os números não saem mais do botão.': 'Cronómetro en la barra inferior (modo seguir y lector): los números ya no se salen del botón.',
   'Receita feita a partir de uma ideia: “Salvar e terminar” agora leva para a página da receita, e não de volta para a ideia.': 'Receta hecha a partir de una idea: “Guardar y terminar” ahora lleva a la página de la receta, no de vuelta a la idea.',
+  'Trabalhar': 'Trabajar',
+  'Nova aba “Trabalhar” nos projetos que seguem uma receita escrita: a receita inteira dentro do projeto, para rolar e navegar, com a carreira atual em destaque e a barra com cronômetro, foto, − e +. É a primeira aba ao abrir o projeto; Contador, Diário, Fotos e Receita continuam ao lado.': 'Nueva pestaña “Trabajar” en los proyectos que siguen una receta escrita: la receta entera dentro del proyecto, para desplazarte y navegar, con la vuelta actual destacada y la barra con cronómetro, foto, − y +. Es la primera pestaña al abrir el proyecto; Contador, Diario, Fotos y Receta siguen al lado.',
 };
 
 const padroes = [

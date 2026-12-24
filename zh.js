@@ -844,6 +844,8 @@ const textos = {
   'Partes independentes nas receitas escritas: cada parte (###) guarda o próprio progresso. Tocar numa carreira de outra parte só muda para ela, sem marcar o resto como feito; ao terminar uma parte, o + leva para a próxima que ainda falta. Vale também para o + do Contador.': '书面食谱的各部分互相独立：每个部分（###）各自保存进度。点别的部分的某一圈只会切换过去，不会把其余的标为完成；做完一个部分后，+ 会跳到下一个还没做的部分。计数器的 + 也一样。',
   'Cronômetro na barra de baixo (modo seguir e leitor): os números não saem mais do botão.': '底部栏的计时器（跟随模式和阅读器）：数字不再超出按钮。',
   'Receita feita a partir de uma ideia: “Salvar e terminar” agora leva para a página da receita, e não de volta para a ideia.': '从灵感创建的食谱：“保存并完成”现在会打开食谱页面，而不是回到灵感。',
+  'Trabalhar': '编织',
+  'Nova aba “Trabalhar” nos projetos que seguem uma receita escrita: a receita inteira dentro do projeto, para rolar e navegar, com a carreira atual em destaque e a barra com cronômetro, foto, − e +. É a primeira aba ao abrir o projeto; Contador, Diário, Fotos e Receita continuam ao lado.': '跟随书面食谱的项目新增“编织”标签：整份食谱就在项目里，可以滚动浏览，当前一圈高亮显示，底部栏有计时器、照片、− 和 +。打开项目时默认显示这个标签；计数器、日记、照片和食谱仍在旁边。',
 };
 
 const padroes = [

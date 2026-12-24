@@ -960,3 +960,8 @@ input[type=radio],input[type=checkbox]{width:20px;height:20px;min-height:0;margi
 .wfbar .btn,.rcb .btn{flex:none}
 .tclock{font-variant-numeric:tabular-nums}
 .wfbar .btn.plum,.rcb .btn.plum{padding-inline:12px;gap:6px}
+
+/* aba "Trabalhar" do projeto: o modo seguir dentro da página */
+.wfollow.wemb{padding-top:0}
+.wfollow.wemb .wftop{margin-top:0;padding-top:8px}
+.wfollow.wemb .wftop>div{flex:1;min-width:0}

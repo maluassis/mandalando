@@ -887,6 +887,8 @@ const textos = {
   'Partes independentes nas receitas escritas: cada parte (###) guarda o próprio progresso. Tocar numa carreira de outra parte só muda para ela, sem marcar o resto como feito; ao terminar uma parte, o + leva para a próxima que ainda falta. Vale também para o + do Contador.': 'Independent parts in written patterns: each part (###) keeps its own progress. Tapping a round in another part just switches to it, without marking the rest as done; when you finish a part, + takes you to the next one still to do. This also applies to the Counter’s +.',
   'Cronômetro na barra de baixo (modo seguir e leitor): os números não saem mais do botão.': 'Timer in the bottom bar (follow mode and reader): the numbers no longer spill out of the button.',
   'Receita feita a partir de uma ideia: “Salvar e terminar” agora leva para a página da receita, e não de volta para a ideia.': 'Pattern made from an idea: “Save and finish” now takes you to the pattern page, not back to the idea.',
+  'Trabalhar': 'Work',
+  'Nova aba “Trabalhar” nos projetos que seguem uma receita escrita: a receita inteira dentro do projeto, para rolar e navegar, com a carreira atual em destaque e a barra com cronômetro, foto, − e +. É a primeira aba ao abrir o projeto; Contador, Diário, Fotos e Receita continuam ao lado.': 'New “Work” tab in projects that follow a written pattern: the whole pattern inside the project, to scroll and navigate, with the current round highlighted and the bar with timer, photo, − and +. It is the first tab when you open the project; Counter, Diary, Photos and Pattern stay next to it.',
 };
 
 const padroes = [

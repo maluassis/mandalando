@@ -8,7 +8,7 @@ import { LANG, LANGS, LOCALE, setLang, langChosen, suggestLang, startTranslating
 import { createStock, ICON_SCAN } from './stock.js';
 import { createCatalog } from './catalog.js';
 import { createWriter } from './writer.js';
-const APP_VERSION = '0.43.2';
+const APP_VERSION = '0.44.0';
 
 /* ---------- utilidades ---------- */
 const $ = (s, r = document) => r.querySelector(s);
@@ -475,8 +475,8 @@ function render() {
   else if ((m = h.match(/^editar-([a-z0-9]+)$/))) { sec = 'projetos'; html = vForm(m[1]); }
   else if ((m = h.match(/^p-([a-z0-9]+)(?:-([a-z]+))?$/))) {
     const p = proj(m[1]);
-    const tab = m[2] || (p?.status === 'finalizado' ? 'resumo' : 'contador');
-    sec = tab === 'contador' ? 'contador' : 'projetos';
+    const tab = m[2] || (p?.status === 'finalizado' ? 'resumo' : workRec(p) ? 'trabalhar' : 'contador');
+    sec = tab === 'contador' || tab === 'trabalhar' ? 'contador' : 'projetos';
     html = vProject(m[1], tab);
   }
   else if (h === 'contador') { sec = 'contador'; html = vFreeCounter(); }
@@ -502,6 +502,7 @@ function render() {
   if (rm) mountReader(rm[1], rm[2]);
   if (m && h.startsWith('escrever-')) writer.mount(m[1]);
   if (m && h.startsWith('seguir-')) writer.followMount(m[1], m[2]);
+  if ($('.wfollow.wemb')) { const pr = proj(h.match(/^p-([a-z0-9]+)/)?.[1]); if (pr) writer.followMount(pr.recipeId, pr.id); }
   afterRender();
 }
 addEventListener('hashchange', render);
@@ -836,14 +837,17 @@ function vHome() {
 }
 
 /* ---------- tela: projeto ---------- */
+// projeto que segue uma receita escrita: ganha a aba "Trabalhar" (a receita inteira com cronômetro e contador)
+const workRec = p => { const r = p && recipe(p.recipeId); return r && r.written && !recipeParts(r).length && writer.hasText(r) ? r : null; };
 function vProject(id, tab) {
   const p = proj(id);
   if (!p) return `<section class="band empty"><h2>Projeto não encontrado</h2><a class="btn" href="#projetos">Voltar</a></section>`;
   if (S.meta.last?.projectId !== id) setMeta('last', { projectId: id });
   const ss = sessionsOf(id), min = minutesOf(id);
   const metaLine = [p.startDate && `Início ${fmtDate(p.startDate)}`, p.endDate && `fim ${fmtDate(p.endDate)}`, min && fmtMin(min)].filter(Boolean).join(' · ');
-  const tabs = { contador: 'Contador', diario: `Diário${ss.length ? ` (${ss.length})` : ''}`, fotos: `Fotos${photosOf(id).length ? ` (${photosOf(id).length})` : ''}`, resumo: 'Receita' };
-  const body = { contador: tCounter, diario: tDiary, fotos: tPhotos, resumo: tSummary }[tab] || tSummary;
+  const wr = workRec(p); if (tab === 'trabalhar' && !wr) tab = 'contador';
+  const tabs = { ...(wr ? { trabalhar: 'Trabalhar' } : {}), contador: 'Contador', diario: `Diário${ss.length ? ` (${ss.length})` : ''}`, fotos: `Fotos${photosOf(id).length ? ` (${photosOf(id).length})` : ''}`, resumo: 'Receita' };
+  const body = { trabalhar: () => writer.followView(wr.id, p.id, true), contador: tCounter, diario: tDiary, fotos: tPhotos, resumo: tSummary }[tab] || tSummary;
   const hasCover = !!coverOf(p);
   return `<header class="phead${hasCover ? '' : ' nophoto'}">${hasCover ? coverHtml(p) : ''}
     <div class="top"><a class="icon-btn" href="#projetos" aria-label="Voltar"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></a><a class="icon-btn" href="#editar-${id}" aria-label="Editar projeto">✎</a></div>
@@ -2697,7 +2701,7 @@ let refreshPending = false;
 function refresh() {
   fixDupParts().catch(() => {});
   // não redesenha no meio de um formulário ou diálogo aberto; espera fechar
-  if (dlg.open || /^(novo|editar-|escrever-|seguir-)/.test(lastHash || '') || VS.insp.sel || VS.recipes.sel || PSEL || REORD) { refreshPending = true; return; }
+  if (dlg.open || /^(novo|editar-|escrever-|seguir-)/.test(lastHash || '') || $('.wfollow.wemb') || VS.insp.sel || VS.recipes.sel || PSEL || REORD) { refreshPending = true; return; }
   refreshPending = false; render();
 }
 dlg.addEventListener('close', () => { if (refreshPending) setTimeout(refresh, 50); });

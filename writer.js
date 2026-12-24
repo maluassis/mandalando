@@ -1021,7 +1021,7 @@ ${o.forPdf ? '' : `<button class="pdf" onclick="print()">${esc(T('Salvar como PD
     const v = counters(p).rows, A = G.find(g => g.key === p.curPart) || null;
     return { A, G, gcur: gs => { const g = G.find(x => x.gs === gs); if (!g || g === A) return { v, act: true }; return { v: g.gs + Math.min(p.pp[g.key] || 0, g.ge - g.gs), act: false }; } };
   }
-  function followView(rid, pid) {
+  function followView(rid, pid, emb) {
     const r = recipe(rid);
     if (!r) return `<section class="band empty"><h2>Receita não encontrada</h2><a class="btn" href="#receitas">Voltar</a></section>`;
     lastId = rid;
@@ -1032,8 +1032,8 @@ ${o.forPdf ? '' : `<button class="pdf" onclick="print()">${esc(T('Salvar como PD
       <div class="actions"><button class="btn primary" data-act="rproj" data-id="${rid}">Começar projeto com esta receita</button><a class="btn" href="#rec-${rid}">Voltar para a receita</a></div></section>`;
     const others = S.projects.filter(x => x.recipeId === rid && (x.status !== 'finalizado' || x.id === p?.id));
     const who = p ? others.length > 1 ? `<select class="rcsel" id="wfproj" data-rid="${rid}" aria-label="Projeto">${others.map(x => `<option value="${x.id}" ${x.id === p.id ? 'selected' : ''}>${esc(x.name)}</option>`).join('')}</select>` : `<small translate="no">${esc(p.name)}</small>` : '<small>Sem projeto</small>';
-    return `<section class="band wfollow" style="--wfs:${prefs().wfs || 1}">
-      <div class="whead wftop"><a class="chip small" href="#p-${p.id}" aria-label="Voltar para o projeto">‹</a><div><b translate="no">${esc(r.title || 'Sem título')}</b><small>${esc(r.mine ? 'Criação sua' : r.author ? `por ${r.author}` : '')}</small></div>
+    return `<section class="band wfollow${emb ? ' wemb' : ''}" style="--wfs:${prefs().wfs || 1}">
+      <div class="whead wftop">${emb ? '' : `<a class="chip small" href="#p-${p.id}-contador" aria-label="Voltar para o projeto">‹</a>`}<div><b translate="no">${esc(r.title || 'Sem título')}</b><small>${esc(r.mine ? 'Criação sua' : r.author ? `por ${r.author}` : '')}</small></div>
         ${vidsOf(r).some(ytId) ? `<button type="button" class="chip small" data-act="wvideo" aria-pressed="false">▶ ${vidsOf(r).filter(ytId).length > 1 ? 'Vídeos' : 'Vídeo'}</button>` : ''}
         <a class="chip small icon" href="#escrever-${rid}" aria-label="Editar o texto" title="Editar o texto">✎</a>
         <button type="button" class="chip small icon" data-act="wlook" aria-label="Aparência" title="Aparência">Aa</button>
