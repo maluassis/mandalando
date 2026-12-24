@@ -869,6 +869,9 @@ const textos = {
   'Que tal uma pausa para alongar as mãos?': '手をのばす休憩はいかが？',
   'Aviso de pausa durante a sessão: a cada 40 minutos (ou 30, 45, 60, 90) o app toca um “plim”, vibra e sugere uma pausa para alongar as mãos, com opções de 10 a 30 minutos. Na pausa o cronômetro para e avisa quando ela acabar. Com a tela apagada, vem por notificação. Ajuste em Ajustes → Contador e leitor.': 'セッション中の休憩のお知らせ：40分ごと（または30・45・60・90分）に「ポン」と鳴ってバイブし、手をのばす休憩（10〜30分）をすすめます。休憩中はタイマーが止まり、終わるとお知らせします。画面が消えていれば通知で届きます。設定 → カウンターとリーダー で変更できます。',
   '“Nuvem e sincronização” agora aparece sempre em Ajustes, sem precisar tocar 5 vezes na versão.': '「クラウドと同期」が設定に常に表示されるようになりました。バージョンを5回タップする必要はありません。',
+  'Vai tudo: projetos, receitas e ideias como notas; estoque, ajustes, paletas, catálogo, progresso das partes e posição nos PDFs num arquivo da pasta ': 'すべて同期します：プロジェクト・レシピ・アイデアはノートとして。在庫・設定・パレット・カタログ・パーツの進み具合・PDFの位置はフォルダ ',
+  ', que o Obsidian não mostra.': ' のファイルに（Obsidianには表示されません）。',
+  'Sincronização completa: além de projetos, receitas e ideias, agora vão para o OneDrive o estoque (com fotos), os ajustes (tema, letra, régua, aviso de pausa…), paletas, categorias, catálogo, a posição em cada PDF, o progresso das partes e as fotos das etapas das receitas escritas. Fica num arquivo da pasta .mandalando do cofre, que o Obsidian não mostra. Na primeira vez, valem as escolhas do aparelho que já era usado.': '完全同期：プロジェクト・レシピ・アイデアに加えて、在庫（写真つき）、設定（テーマ・文字サイズ・ルーラー・休憩のお知らせ…）、パレット、カテゴリ、カタログ、各PDFの位置、パーツの進み具合、書いたレシピの工程写真もOneDriveに同期します。保管庫の .mandalando フォルダのファイルに入り、Obsidianには表示されません。最初は、すでに使っていた端末の設定が優先されます。',
 };
 
 const padroes = [

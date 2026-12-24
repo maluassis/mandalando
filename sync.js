@@ -194,6 +194,8 @@ export function createSync(api) {
     // inspirações
     const iItems = await listMd(`${R}/inspirações`);
     changed = await syncKind('insp', iItems, `${R}/inspirações`) || changed;
+    // estoque, ajustes e o resto
+    changed = await syncExtras() || changed;
     await markDailyNotes();
     await saveMap();
     return changed;
@@ -278,6 +280,143 @@ export function createSync(api) {
     if (key === 'projects') M[rec.id].sess = kids('sessions', rec.id).map(s => s.id);
   }
 
+  /* ---------- todo o resto do app num arquivo só: <pasta>/.mandalando/dados.json ----------
+     As notas levam projetos, receitas e ideias. Este arquivo leva o que não cabe nelas: estoque, ajustes
+     (tema, régua, aviso de pausa…), paletas, categorias, catálogo, posição nos PDFs, progresso das partes,
+     fotos das etapas das receitas escritas… A pasta começa com ponto, então o Obsidian não mostra.
+     Cada item guarda a hora da última mudança; vence a mais nova. Na 1ª vez nos dois aparelhos, um completa o que falta no outro. */
+  const XMETA = ['prefs', 'user', 'pal', 'mypals', 'home', 'cats', 'catalog', 'catcover', 'freecnt', 'wfollow', 'stall', 'biz_cfg'];
+  const xMetaKey = id => XMETA.includes(id) || /^rd:/.test(id);
+  const XSKIP = new Set(['id', 'updatedAt', 'deleted', 'thumb', 'pdf', 'pdfName', 'size', 'pages', 'parts', 'image', 'imageUrl', 'previewTried', 'marks']);
+  const XLS = ['theme', 'fontsize'];
+  const isObj = v => v && typeof v === 'object' && !Array.isArray(v) && !(v instanceof Blob);
+  const sig = v => v instanceof Blob ? { $sig: `${v.size}:${v.type}` } : Array.isArray(v) ? v.map(sig) : isObj(v) ? Object.fromEntries(Object.entries(v).filter(([, x]) => x !== undefined).map(([k, x]) => [k, sig(x)])) : v;
+  const rsig = v => Array.isArray(v) ? v.map(rsig) : v && typeof v === 'object' ? (v.$blob ? { $sig: v.$sig } : Object.fromEntries(Object.entries(v).map(([k, x]) => [k, rsig(x)]))) : v;
+  const J = v => v === undefined ? undefined : JSON.stringify(sig(v));
+  const RJ = v => v === undefined ? undefined : JSON.stringify(rsig(v));
+  const xdir = () => `${root()}/.mandalando`;
+  // campos do registro que a nota não guarda
+  function xExtra(key, r) {
+    let md;
+    try {
+      md = key === 'projects' ? { ...projectFromMd(projectToMd(r, [], []), 'x').project, recipeId: 1, coverId: 1 }
+        : key === 'recipes' ? recipeFromMd(recipeToMd(r, [], ''), 'x').recipe
+        : inspFromMd(inspToMd(r, ''), 'x').insp;
+    } catch { return null; }
+    const out = {};
+    for (const [k, v] of Object.entries(r)) {
+      if (XSKIP.has(k) || v === undefined || v === null) continue;
+      if (!(k in md)) { out[k] = v; continue; }
+      if (isObj(v) && isObj(md[k])) for (const [s, y] of Object.entries(v)) if (!(s in md[k]) && y !== undefined) out[`${k}.${s}`] = y;
+    }
+    return out;
+  }
+  function xLocal() {
+    const out = {};
+    for (const [id, v] of Object.entries(S.meta)) if (v && xMetaKey(id)) { const { id: _, ...rest } = v; out['meta:' + id] = rest; }
+    for (const k of XLS) { let v = null; try { v = localStorage.getItem(k); } catch { /* */ } if (v) out['ls:' + k] = v; }
+    for (const s of S.stock || []) if (!s.deleted) out['stock:' + s.id] = s;
+    for (const key of ['projects', 'recipes', 'insp']) for (const r of S[key] || []) { const x = xExtra(key, r); if (x && Object.keys(x).length) out[`x:${key}:${r.id}`] = x; }
+    return out;
+  }
+  const safe = s => String(s).replace(/[^a-zA-Z0-9_-]+/g, '_').slice(0, 80);
+  async function toRemote(v, key, path = '') {
+    if (v instanceof Blob) {
+      const ext = (v.type.split('/')[1] || 'bin').replace(/[^a-z0-9]/gi, '').slice(0, 5) || 'bin';
+      const vp = `${cfg().folder}/.mandalando/arquivos/${safe(key + path)}-${v.size}.${ext}`;
+      const X = xs();
+      if (!X.up[vp]) { const r = await putNew(dpathOf(vp), v, v.type || 'application/octet-stream', 'replace'); if (!r.ok) throw await gerr(r); X.up[vp] = 1; }
+      return { $blob: vp, $sig: `${v.size}:${v.type}` };
+    }
+    if (Array.isArray(v)) { const o = []; for (let i = 0; i < v.length; i++) o.push(await toRemote(v[i], key, `${path}.${i}`)); return o; }
+    if (isObj(v)) { const o = {}; for (const [k, x] of Object.entries(v)) if (x !== undefined) o[k] = await toRemote(x, key, `${path}.${k}`); return o; }
+    return v;
+  }
+  async function fromRemote(v) {
+    if (Array.isArray(v)) { const o = []; for (const x of v) o.push(await fromRemote(x)); return o; }
+    if (v && typeof v === 'object') {
+      if (v.$blob) { try { const r = await g(drivePath(dpathOf(v.$blob)) + '/content'); if (r.ok) { xs().up[v.$blob] = 1; return await r.blob(); } } catch { /* */ } return null; }
+      const o = {}; for (const [k, x] of Object.entries(v)) o[k] = await fromRemote(x); return o;
+    }
+    return v;
+  }
+  // valores que o app grava sozinho ao abrir (não são escolha da pessoa)
+  const XDEF = { 'ls:theme': 'auto', 'ls:fontsize': '1' };
+  function freshMerge(k, lv, rv) {
+    if (!isObj(lv) || !isObj(rv)) return lv === XDEF[k] ? rv : lv;
+    // campos de um registro: vale o aparelho onde ele foi criado primeiro (createdAt mais antigo)
+    if (k.startsWith('x:')) return (rv.createdAt ?? Infinity) < (lv.createdAt ?? Infinity) ? { ...lv, ...rv } : { ...rv, ...lv };
+    // ajustes: vale o lado com mais escolhas feitas
+    return Object.keys(rv).length > Object.keys(lv).length ? { ...lv, ...rv } : { ...rv, ...lv };
+  }
+  const xs = () => { const m = S.meta.xsync; if (m?.snap) return m; return (S.meta.xsync = { id: 'xsync', snap: {}, at: {}, up: {}, cTag: '', ritems: null }); };
+  // aplica neste aparelho um item que veio do outro; devolve false se ainda não dá (registro que não chegou)
+  async function xApply(k, v, del) {
+    if (k.startsWith('meta:')) { const id = k.slice(5); if (del) await api.delMeta(id); else await api.setMeta(id, v); return true; }
+    if (k.startsWith('ls:')) { const n = k.slice(3); try { if (del) localStorage.removeItem(n); else localStorage.setItem(n, v); } catch { /* */ } return true; }
+    if (k.startsWith('stock:')) { const id = k.slice(6); if (del) await api.removeRec('stock', id, { remote: true }); else await api.save('stock', { ...v, id }, { remote: true, keepTime: true }); return true; }
+    if (k.startsWith('x:')) {
+      const [, key, id] = k.match(/^x:([a-z]+):(.+)$/) || []; const r = key && S[key]?.find(x => x.id === id); if (!r) return false;
+      if (del) return true;
+      const next = { ...r };
+      for (const [f, y] of Object.entries(v)) { const i = f.indexOf('.'); if (i > 0) { const a = f.slice(0, i); next[a] = { ...(next[a] || {}), [f.slice(i + 1)]: y }; } else next[f] = y; }
+      await api.save(key, next, { remote: true, keepTime: true }); return true;
+    }
+    return true;
+  }
+  async function syncExtras() {
+    const X = xs(), path = `${xdir()}/dados.json`;
+    let R = {}, item = null;
+    const r0 = await g(drivePath(path));
+    if (r0.ok) {
+      item = await r0.json();
+      if (item.cTag !== X.cTag || !X.ritems) { R = (await (await download(item)).json().catch(() => ({})))?.items || {}; X.ritems = R; X.cTag = item.cTag; }
+      else R = X.ritems;
+    } else if (r0.status !== 404) throw await gerr(r0);
+    const L = xLocal(), now = Date.now(), out = {}, touched = [];
+    const keys = new Set([...Object.keys(L), ...Object.keys(R), ...Object.keys(X.snap)]);
+    for (const k of keys) {
+      let lv = L[k];
+      const lj = J(lv), re = R[k], fresh = !(k in X.snap) && !(k in X.at);
+      const changed = !fresh && lj !== X.snap[k];
+      let lat = changed ? now : (X.at[k] || 0); const rat = re ? re.at || 0 : -1;
+      const rj = re && !re.del ? RJ(re.val) : undefined;
+      if (re && (rat > lat || (fresh && lv === undefined && !re.del))) {
+        // vale o que veio do outro aparelho
+        if (re.del ? lv !== undefined : rj !== lj) {
+          const v = re.del ? undefined : await fromRemote(re.val);
+          if (!await xApply(k, v, re.del)) { out[k] = re; continue; } // o registro ainda não chegou: tenta na próxima
+          touched.push(k); lv = v;
+        }
+        out[k] = re; X.at[k] = rat; X.snap[k] = re.del ? undefined : J(lv); if (re.del) delete X.snap[k];
+        continue;
+      }
+      if (re && fresh && !re.del && lv !== undefined) {
+        // 1ª vez nos dois: junta, e no que diverge vale o aparelho com mais história
+        const merged = freshMerge(k, lv, await fromRemote(re.val));
+        if (J(merged) !== lj && await xApply(k, merged)) { touched.push(k); lv = merged; }
+        if (J(lv) !== RJ(re.val)) lat = Math.max(lat, rat + 1); // o combinado volta para o outro aparelho
+      }
+      if (lv === undefined) {
+        if (X.snap[k] !== undefined || (re && !re.del)) out[k] = { at: Math.max(lat, rat + 1), del: true };
+        else if (re) out[k] = re;
+        delete X.snap[k]; X.at[k] = out[k]?.at || lat; continue;
+      }
+      const nj = J(lv);
+      out[k] = re && !re.del && rj === nj ? re : { at: lat, val: await toRemote(lv, k) };
+      X.snap[k] = nj; X.at[k] = out[k].at;
+    }
+    const body = JSON.stringify({ app: 'mandalando', v: 1, items: out });
+    if (JSON.stringify({ app: 'mandalando', v: 1, items: R }) !== body) {
+      const r = item ? await putItem(item.id, body, item.eTag) : await putNew(path, body, 'application/json', 'fail');
+      if (r.status === 412 || r.status === 409) { state.again = true; X.cTag = ''; }
+      else if (!r.ok) throw await gerr(r);
+      else { const j = await r.json(); X.cTag = j.cTag; X.ritems = out; }
+    }
+    await api.setMeta('xsync', { snap: X.snap, at: X.at, up: X.up, cTag: X.cTag, ritems: X.ritems });
+    if (touched.length) api.onExtras?.(touched);
+    return touched.length > 0;
+  }
   // nome da nota da receita, para o link [[…]] no projeto
   const recipeLink = rid => { const m = rid && map()[rid]; return m?.name ? `${cfg().folder}/receitas/${m.name.replace(/\.md$/i, '')}` : ''; };
   const pdfPaths = r => recipeParts(r).map(pt => map()[pdfKey(r.id, pt.id)]?.vpath).filter(Boolean);
@@ -598,7 +737,7 @@ export function createSync(api) {
       <details class="syncadv"><summary>Mudar pastas</summary>${folderForm(c, esc)}</details>
       <button class="btn primary" data-act="sync-connect">Conectar ao OneDrive</button></div>`;
     return `<div class="card"><h2>OneDrive e Obsidian</h2>
-      <p>${auth().who ? `Conectado como <b>${esc(auth().who)}</b>.` : 'Conectado.'} Edições no app vão para o cofre e o que você mudar nas notas volta para cá.</p>${where}
+      <p>${auth().who ? `Conectado como <b>${esc(auth().who)}</b>.` : 'Conectado.'} Edições no app vão para o cofre e o que você mudar nas notas volta para cá.</p><p class="hint">Vai tudo: projetos, receitas e ideias como notas; estoque, ajustes, paletas, catálogo, progresso das partes e posição nos PDFs num arquivo da pasta <b>.mandalando</b>, que o Obsidian não mostra.</p>${where}
       ${pick}${c.vault ? `<p class="hint" id="syncstatus">${esc(statusText())}</p>` : ''}
       <div class="actions" style="margin-top:8px">${needsLogin() ? '<button class="btn primary" data-act="sync-connect">Entrar de novo</button>' : '<button class="btn primary" data-act="sync-now">Sincronizar agora</button>'}
       <button class="btn ghost" data-act="sync-off">Desconectar</button></div>

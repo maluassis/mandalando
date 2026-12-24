@@ -869,6 +869,9 @@ const textos = {
   'Que tal uma pausa para alongar as mãos?': '休息一下，伸展双手吧？',
   'Aviso de pausa durante a sessão: a cada 40 minutos (ou 30, 45, 60, 90) o app toca um “plim”, vibra e sugere uma pausa para alongar as mãos, com opções de 10 a 30 minutos. Na pausa o cronômetro para e avisa quando ela acabar. Com a tela apagada, vem por notificação. Ajuste em Ajustes → Contador e leitor.': '编织时段中的休息提醒：每40分钟（或30、45、60、90分钟）应用会响一声、振动，并建议休息伸展双手，可选10到30分钟。休息时计时器暂停，结束时会提醒。屏幕关闭时以通知提醒。在 设置 → 计数器和阅读器 中调整。',
   '“Nuvem e sincronização” agora aparece sempre em Ajustes, sem precisar tocar 5 vezes na versão.': '“云端和同步”现在总是显示在设置里，不用再点版本号5次。',
+  'Vai tudo: projetos, receitas e ideias como notas; estoque, ajustes, paletas, catálogo, progresso das partes e posição nos PDFs num arquivo da pasta ': '全部同步：项目、食谱和灵感作为笔记；库存、设置、配色、作品集、各部分进度和PDF位置保存在文件夹 ',
+  ', que o Obsidian não mostra.': ' 的文件里，Obsidian 不会显示。',
+  'Sincronização completa: além de projetos, receitas e ideias, agora vão para o OneDrive o estoque (com fotos), os ajustes (tema, letra, régua, aviso de pausa…), paletas, categorias, catálogo, a posição em cada PDF, o progresso das partes e as fotos das etapas das receitas escritas. Fica num arquivo da pasta .mandalando do cofre, que o Obsidian não mostra. Na primeira vez, valem as escolhas do aparelho que já era usado.': '完整同步：除了项目、食谱和灵感，库存（含照片）、设置（主题、字号、阅读尺、休息提醒…）、配色、分类、作品集、每个PDF的位置、各部分进度和书面食谱的步骤照片也会同步到 OneDrive。保存在库里的 .mandalando 文件夹中，Obsidian 不会显示。第一次同步时，以原来使用的设备的选择为准。',
 };
 
 const padroes = [

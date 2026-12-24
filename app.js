@@ -8,7 +8,7 @@ import { LANG, LANGS, LOCALE, setLang, langChosen, suggestLang, startTranslating
 import { createStock, ICON_SCAN } from './stock.js';
 import { createCatalog } from './catalog.js';
 import { createWriter } from './writer.js';
-const APP_VERSION = '0.45.1';
+const APP_VERSION = '0.46.0';
 
 /* ---------- utilidades ---------- */
 const $ = (s, r = document) => r.querySelector(s);
@@ -389,7 +389,11 @@ function localChange(key, rec) {
   if (key === 'sessions' && S.sessions.includes(rec)) sync.onSession(rec.date);
   sync.schedule();
 }
-async function setMeta(id, val) { S.meta[id] = { id, ...val }; await db.put('meta', S.meta[id]).catch(() => {}); }
+async function setMeta(id, val) {
+  S.meta[id] = { id, ...val }; await db.put('meta', S.meta[id]).catch(() => {});
+  // ajustes e afins também vão para o OneDrive (sync.js, dados.json)
+  if (/^(prefs|user|pal|mypals|home|cats|catalog|catcover|freecnt|wfollow|stall|biz_cfg|rd:)/.test(id)) { try { sync.schedule(); } catch { /* ainda carregando */ } }
+}
 async function delMeta(id) { delete S.meta[id]; await db.del('meta', id).catch(() => {}); }
 
 /* ---------- imagens ---------- */
@@ -2781,7 +2785,13 @@ function refresh() {
 }
 dlg.addEventListener('close', () => { if (refreshPending) setTimeout(refresh, 50); });
 addEventListener('hashchange', () => { refreshPending = false; });
-const sync = createSync({ S, save, removeRec, setMeta, delMeta, toast, uid, today, refresh });
+const sync = createSync({ S, save, removeRec, setMeta, delMeta, toast, uid, today, refresh,
+  // ajustes que vieram do outro aparelho: aplica tema, letra e paleta na hora
+  onExtras: keys => {
+    try { if (keys.includes('ls:theme')) applyTheme(localStorage.getItem('theme') || 'auto'); if (keys.includes('ls:fontsize')) applyFontSize(localStorage.getItem('fontsize') || '1'); } catch { /* */ }
+    if (keys.includes('meta:mypals') && Array.isArray(S.meta.mypals?.list)) { try { localStorage.setItem('mypals', JSON.stringify(S.meta.mypals.list)); } catch { /* */ } }
+    if ((keys.includes('meta:pal') || keys.includes('meta:mypals')) && S.meta.pal?.v) applyPalette(S.meta.pal.v);
+  } });
 const stock = createStock({ S, save, removeRec, esc, toast, toastUndo, openDlg, ask, go, render, uid, shrink, imgUrl, $, $$, dlg,
   colorOf: i => yarnColor({ color: i.color, brand: i.brand }), mandala: mandalaSvg, statusName: s => STATUS[s] || '' });
 Object.assign(ACT, stock.acts);
