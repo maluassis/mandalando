@@ -868,6 +868,7 @@ const textos = {
   'Hora de voltar ao crochê?': 'かぎ針に戻る時間ですか？',
   'Que tal uma pausa para alongar as mãos?': '手をのばす休憩はいかが？',
   'Aviso de pausa durante a sessão: a cada 40 minutos (ou 30, 45, 60, 90) o app toca um “plim”, vibra e sugere uma pausa para alongar as mãos, com opções de 10 a 30 minutos. Na pausa o cronômetro para e avisa quando ela acabar. Com a tela apagada, vem por notificação. Ajuste em Ajustes → Contador e leitor.': 'セッション中の休憩のお知らせ：40分ごと（または30・45・60・90分）に「ポン」と鳴ってバイブし、手をのばす休憩（10〜30分）をすすめます。休憩中はタイマーが止まり、終わるとお知らせします。画面が消えていれば通知で届きます。設定 → カウンターとリーダー で変更できます。',
+  '“Nuvem e sincronização” agora aparece sempre em Ajustes, sem precisar tocar 5 vezes na versão.': '「クラウドと同期」が設定に常に表示されるようになりました。バージョンを5回タップする必要はありません。',
 };
 
 const padroes = [

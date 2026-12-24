@@ -877,6 +877,7 @@ const textos = {
   'Hora de voltar ao crochê?': 'Пора вернуться к вязанию?',
   'Que tal uma pausa para alongar as mãos?': 'Как насчёт перерыва, чтобы размять руки?',
   'Aviso de pausa durante a sessão: a cada 40 minutos (ou 30, 45, 60, 90) o app toca um “plim”, vibra e sugere uma pausa para alongar as mãos, com opções de 10 a 30 minutos. Na pausa o cronômetro para e avisa quando ela acabar. Com a tela apagada, vem por notificação. Ajuste em Ajustes → Contador e leitor.': 'Напоминание о перерыве: каждые 40 минут (или 30, 45, 60, 90) приложение звенит, вибрирует и предлагает перерыв, чтобы размять руки, на 10–30 минут. Во время перерыва таймер стоит и сообщает, когда он закончится. При выключенном экране приходит уведомление. Настройка: Настройки → Счётчик и читалка.',
+  '“Nuvem e sincronização” agora aparece sempre em Ajustes, sem precisar tocar 5 vezes na versão.': '«Облако и синхронизация» теперь всегда видно в Настройках, не нужно 5 раз нажимать на версию.',
 };
 
 const padroes = [

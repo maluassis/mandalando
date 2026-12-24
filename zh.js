@@ -868,6 +868,7 @@ const textos = {
   'Hora de voltar ao crochê?': '该回去钩织了吗？',
   'Que tal uma pausa para alongar as mãos?': '休息一下，伸展双手吧？',
   'Aviso de pausa durante a sessão: a cada 40 minutos (ou 30, 45, 60, 90) o app toca um “plim”, vibra e sugere uma pausa para alongar as mãos, com opções de 10 a 30 minutos. Na pausa o cronômetro para e avisa quando ela acabar. Com a tela apagada, vem por notificação. Ajuste em Ajustes → Contador e leitor.': '编织时段中的休息提醒：每40分钟（或30、45、60、90分钟）应用会响一声、振动，并建议休息伸展双手，可选10到30分钟。休息时计时器暂停，结束时会提醒。屏幕关闭时以通知提醒。在 设置 → 计数器和阅读器 中调整。',
+  '“Nuvem e sincronização” agora aparece sempre em Ajustes, sem precisar tocar 5 vezes na versão.': '“云端和同步”现在总是显示在设置里，不用再点版本号5次。',
 };
 
 const padroes = [

@@ -869,6 +869,7 @@ const textos = {
   'Hora de voltar ao crochê?': '¿Hora de volver al crochet?',
   'Que tal uma pausa para alongar as mãos?': '¿Qué tal una pausa para estirar las manos?',
   'Aviso de pausa durante a sessão: a cada 40 minutos (ou 30, 45, 60, 90) o app toca um “plim”, vibra e sugere uma pausa para alongar as mãos, com opções de 10 a 30 minutos. Na pausa o cronômetro para e avisa quando ela acabar. Com a tela apagada, vem por notificação. Ajuste em Ajustes → Contador e leitor.': 'Aviso de pausa durante la sesión: cada 40 minutos (o 30, 45, 60, 90) la app suena, vibra y sugiere una pausa para estirar las manos, con opciones de 10 a 30 minutos. En la pausa el cronómetro se detiene y avisa cuando termina. Con la pantalla apagada, llega como notificación. Ajústalo en Ajustes → Contador y lector.',
+  '“Nuvem e sincronização” agora aparece sempre em Ajustes, sem precisar tocar 5 vezes na versão.': '“Nube y sincronización” ahora aparece siempre en Ajustes, sin tocar 5 veces la versión.',
 };
 
 const padroes = [

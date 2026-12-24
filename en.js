@@ -911,6 +911,7 @@ const textos = {
   'Hora de voltar ao crochê?': 'Time to get back to crochet?',
   'Que tal uma pausa para alongar as mãos?': 'How about a break to stretch your hands?',
   'Aviso de pausa durante a sessão: a cada 40 minutos (ou 30, 45, 60, 90) o app toca um “plim”, vibra e sugere uma pausa para alongar as mãos, com opções de 10 a 30 minutos. Na pausa o cronômetro para e avisa quando ela acabar. Com a tela apagada, vem por notificação. Ajuste em Ajustes → Contador e leitor.': 'Break reminder during the session: every 40 minutes (or 30, 45, 60, 90) the app chimes, vibrates and suggests a break to stretch your hands, with 10 to 30 minute options. During the break the timer stops and lets you know when it ends. With the screen off, it comes as a notification. Set it in Settings → Counter and reader.',
+  '“Nuvem e sincronização” agora aparece sempre em Ajustes, sem precisar tocar 5 vezes na versão.': '“Cloud and sync” now always shows in Settings, no need to tap the version 5 times.',
 };
 
 const padroes = [

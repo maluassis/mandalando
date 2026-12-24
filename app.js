@@ -8,7 +8,7 @@ import { LANG, LANGS, LOCALE, setLang, langChosen, suggestLang, startTranslating
 import { createStock, ICON_SCAN } from './stock.js';
 import { createCatalog } from './catalog.js';
 import { createWriter } from './writer.js';
-const APP_VERSION = '0.45.0';
+const APP_VERSION = '0.45.1';
 
 /* ---------- utilidades ---------- */
 const $ = (s, r = document) => r.querySelector(s);
@@ -165,9 +165,8 @@ const SET_CATS = [
   ['dados', 'Backup e dados', () => `${S.projects.length} projetos · ${S.insp.length} ideias · ${S.recipes.length} receitas`],
   ['sobre', 'Sobre e instalação', () => `versão ${APP_VERSION}`],
 ];
-// OneDrive/Obsidian: feito sob medida para a Amanda. Só aparece em quem já usa (conectado ou com cofre configurado)
-// ou em quem liberou tocando 5 vezes na versão, no fim de Ajustes. Para as outras pessoas, fica escondido.
-const obsidianOn = () => sync.connected() || !!S.meta.synccfg || !!prefs().obsidian;
+// OneDrive/Obsidian: sempre visível em Ajustes (antes ficava escondido atrás de 5 toques na versão)
+const obsidianOn = () => true;
 const setCats = () => SET_CATS.filter(c => c[0] !== 'nuvem' || obsidianOn());
 let verTaps = 0, verTimer = 0;
 async function verTap() {
@@ -184,7 +183,7 @@ function vSettings(sub) {
   const cat = setCats().find(x => x[0] === sub);
   if (!cat) return `<header class="sethead band"><h1>Ajustes</h1>${mandalaSvg('spin')}</header>
     <section class="band set"><div class="setlist">${setCats().map(([id, n, d]) => `<a class="setrow" href="#ajustes-${id}"><span><b>${n}</b><small>${esc(d())}</small></span><span class="chev" aria-hidden="true">›</span></a>`).join('')}</div>
-    <p class="hint vertap" data-act="vertap" style="margin-top:16px">Mandalando: Crochê Track · versão ${APP_VERSION}</p></section>`;
+    <p class="hint" style="margin-top:16px">Mandalando: Crochê Track · versão ${APP_VERSION}</p></section>`;
   return `<header class="sethead band"><div><a class="chip onink" href="#ajustes">‹ Ajustes</a><h1 style="margin-top:10px">${cat[1]}</h1></div>${mandalaSvg('spin')}</header>
     <section class="band set">${SET_PAGES[sub]()}</section>`;
 }
