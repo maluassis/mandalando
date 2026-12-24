@@ -1033,7 +1033,7 @@ ${o.forPdf ? '' : `<button class="pdf" onclick="print()">${esc(T('Salvar como PD
     const others = S.projects.filter(x => x.recipeId === rid && (x.status !== 'finalizado' || x.id === p?.id));
     const who = p ? others.length > 1 ? `<select class="rcsel" id="wfproj" data-rid="${rid}" aria-label="Projeto">${others.map(x => `<option value="${x.id}" ${x.id === p.id ? 'selected' : ''}>${esc(x.name)}</option>`).join('')}</select>` : `<small translate="no">${esc(p.name)}</small>` : '<small>Sem projeto</small>';
     return `<section class="band wfollow${emb ? ' wemb' : ''}" style="--wfs:${prefs().wfs || 1}">
-      <div class="whead wftop">${emb ? '' : `<a class="chip small" href="#p-${p.id}-contador" aria-label="Voltar para o projeto">‹</a>`}<div><b translate="no">${esc(r.title || 'Sem título')}</b><small>${esc(r.mine ? 'Criação sua' : r.author ? `por ${r.author}` : '')}</small></div>
+      <div class="whead wftop">${emb ? '<a class="chip small wback" href="#projetos" aria-label="Voltar para os projetos">‹</a>' : `<a class="chip small" href="#p-${p.id}-contador" aria-label="Voltar para o projeto">‹</a>`}<div><b translate="no">${esc(r.title || 'Sem título')}</b><small>${esc(r.mine ? 'Criação sua' : r.author ? `por ${r.author}` : '')}</small></div>
         ${vidsOf(r).some(ytId) ? `<button type="button" class="chip small" data-act="wvideo" aria-pressed="false">▶ ${vidsOf(r).filter(ytId).length > 1 ? 'Vídeos' : 'Vídeo'}</button>` : ''}
         <a class="chip small icon" href="#escrever-${rid}" aria-label="Editar o texto" title="Editar o texto">✎</a>
         <button type="button" class="chip small icon" data-act="wlook" aria-label="Aparência" title="Aparência">Aa</button>

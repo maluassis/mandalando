@@ -872,6 +872,8 @@ const textos = {
   'Vai tudo: projetos, receitas e ideias como notas; estoque, ajustes, paletas, catálogo, progresso das partes e posição nos PDFs num arquivo da pasta ': 'すべて同期します：プロジェクト・レシピ・アイデアはノートとして。在庫・設定・パレット・カタログ・パーツの進み具合・PDFの位置はフォルダ ',
   ', que o Obsidian não mostra.': ' のファイルに（Obsidianには表示されません）。',
   'Sincronização completa: além de projetos, receitas e ideias, agora vão para o OneDrive o estoque (com fotos), os ajustes (tema, letra, régua, aviso de pausa…), paletas, categorias, catálogo, a posição em cada PDF, o progresso das partes e as fotos das etapas das receitas escritas. Fica num arquivo da pasta .mandalando do cofre, que o Obsidian não mostra. Na primeira vez, valem as escolhas do aparelho que já era usado.': '完全同期：プロジェクト・レシピ・アイデアに加えて、在庫（写真つき）、設定（テーマ・文字サイズ・ルーラー・休憩のお知らせ…）、パレット、カテゴリ、カタログ、各PDFの位置、パーツの進み具合、書いたレシピの工程写真もOneDriveに同期します。保管庫の .mandalando フォルダのファイルに入り、Obsidianには表示されません。最初は、すでに使っていた端末の設定が優先されます。',
+  'Voltar para os projetos': 'プロジェクトに戻る',
+  'Aba Trabalhar: o botão ‹ voltar fica fixo na barra de ferramentas, e a barra usa a largura toda quando o ☰ e a casinha se escondem ao rolar a receita.': '「作業」タブ：‹ 戻るボタンがツールバーに固定され、レシピをスクロールして ☰ とホームが隠れるとツールバーが全幅を使います。',
 };
 
 const padroes = [
