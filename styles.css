@@ -956,3 +956,7 @@ input[type=radio],input[type=checkbox]{width:20px;height:20px;min-height:0;margi
 .stlegend{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:6px 0 8px;font-size:.78em;color:var(--muted);font-weight:700}
 .stkey{display:flex;align-items:center;gap:3px}
 .stkey i{width:11px}
+/* cronômetro nas barras de baixo: o botão não encolhe e os números não pulam */
+.wfbar .btn,.rcb .btn{flex:none}
+.tclock{font-variant-numeric:tabular-nums}
+.wfbar .btn.plum,.rcb .btn.plum{padding-inline:12px;gap:6px}

@@ -842,6 +842,7 @@ const textos = {
   'O pedido para a IA (transcrição do vídeo, só com o link, e tradução da receita) agora sai em inglês quando o app está em outro idioma que não o português.': '当应用不是葡萄牙语时，给 AI 的请求（视频文字记录、仅链接、食谱翻译）现在用英语生成。',
   'Toque numa carreira para dizer que você está nela. Cada parte guarda o seu progresso: dá para ir de uma parte para outra.': '点一圈表示你正在钩这一圈。每个部分各自保存进度：可以在各部分之间切换。',
   'Partes independentes nas receitas escritas: cada parte (###) guarda o próprio progresso. Tocar numa carreira de outra parte só muda para ela, sem marcar o resto como feito; ao terminar uma parte, o + leva para a próxima que ainda falta. Vale também para o + do Contador.': '书面食谱的各部分互相独立：每个部分（###）各自保存进度。点别的部分的某一圈只会切换过去，不会把其余的标为完成；做完一个部分后，+ 会跳到下一个还没做的部分。计数器的 + 也一样。',
+  'Cronômetro na barra de baixo (modo seguir e leitor): os números não saem mais do botão.': '底部栏的计时器（跟随模式和阅读器）：数字不再超出按钮。',
 };
 
 const padroes = [

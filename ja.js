@@ -842,6 +842,7 @@ const textos = {
   'O pedido para a IA (transcrição do vídeo, só com o link, e tradução da receita) agora sai em inglês quando o app está em outro idioma que não o português.': 'アプリがポルトガル語以外のとき、AI へのリクエスト（動画の文字起こし、リンクのみ、レシピの翻訳）は英語で作られるようになりました。',
   'Toque numa carreira para dizer que você está nela. Cada parte guarda o seu progresso: dá para ir de uma parte para outra.': '今編んでいる段をタップしてください。パーツごとに進み具合を保存するので、パーツを行き来できます。',
   'Partes independentes nas receitas escritas: cada parte (###) guarda o próprio progresso. Tocar numa carreira de outra parte só muda para ela, sem marcar o resto como feito; ao terminar uma parte, o + leva para a próxima que ainda falta. Vale também para o + do Contador.': '書いたレシピのパーツが独立しました：パーツ（###）ごとに進み具合を保存します。別のパーツの段をタップするとそこへ切り替わるだけで、残りを完了扱いにしません。パーツを編み終えると、+ でまだのパーツへ進みます。カウンターの + も同じです。',
+  'Cronômetro na barra de baixo (modo seguir e leitor): os números não saem mais do botão.': '下のバーのタイマー（追従モードとリーダー）：数字がボタンからはみ出さなくなりました。',
 };
 
 const padroes = [
