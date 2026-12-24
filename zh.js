@@ -835,6 +835,11 @@ const textos = {
   'mais': '多',
   '✨ Ver a retrospectiva': '✨ 查看年度回顾',
   'Cartão novo na tela inicial: “Seu crochê em números”, com Mês, Ano ou Sempre — tempo de crochê, sessões e média, projetos finalizados, dias seguidos (e o recorde), dia favorito, projeto com mais tempo, tempo médio por projeto, tipos finalizados — e um calendário das últimas 12 semanas, mais escuro nos dias de mais crochê. Dá para tirar ou mudar de lugar em “✎ Personalizar o início”.': '首页新卡片“你的钩针数据”，可选月、年或全部：钩针时间、次数和平均、完成的项目、连续天数（和纪录）、最常钩的日子、花时间最多的项目、每个项目平均用时、完成的类型，以及最近 12 周的日历，钩得越多颜色越深。可在“✎ 自定义首页”里移除或调整位置。',
+  '1. No YouTube, abra a descrição do vídeo e toque em': '1. 在 YouTube 打开视频说明，点',
+  'Mostrar transcrição': '显示文字记录',
+  '. Copie o texto e cole aqui.': '。复制文字并粘贴到这里。',
+  '▶ Vídeos': '▶ 视频',
+  'O pedido para a IA (transcrição do vídeo, só com o link, e tradução da receita) agora sai em inglês quando o app está em outro idioma que não o português.': '当应用不是葡萄牙语时，给 AI 的请求（视频文字记录、仅链接、食谱翻译）现在用英语生成。',
 };
 
 const padroes = [

@@ -1,7 +1,7 @@
 /* Receita escrita: anotada de um vídeo ou aula, ou criação própria.
    Editor com barra de pontos (notação americana, britânica ou brasileira), carreiras numeradas sozinhas,
    marcas de tempo do vídeo que viram links e partes da peça. */
-import { tr } from './i18n.js';
+import { tr, LANG } from './i18n.js';
 import * as WR from './wrender.js';
 const NOTATIONS = {
   us: { name: 'US (sc, hdc, dc)', label: 'R', st: ['all around', 'ch', 'sl st', 'sc', 'hdc', 'dc', 'tr', 'MR', 'inc', 'dec', 'sc2tog', 'dc2tog', 'FLO', 'BLO', 'popcorn', 'puff', 'bobble', 'st', 'sts', 'sk', 'rep', 'turn'] },
@@ -122,28 +122,60 @@ export function createWriter(api) {
     us: 'Use US crochet terms (ch, sl st, sc, hdc, dc, tr, inc, dec, MR) and number the rounds as R1:, R2:, R3:…',
     uk: 'Use UK crochet terms (ch, ss, dc, htr, tr, dtr, inc, dec, MR) and number the rounds as R1:, R2:, R3:…',
   };
+  // o pedido sai em português com o app em português; em qualquer outro idioma, em inglês (as IAs entendem bem)
+  const promptEN = () => LANG !== 'pt';
+  // exemplos do formato, na notação da receita
+  const EX = {
+    pt: { lab: 'C', range: 'C5-8', rep: '"*1 pb, 2 pa no próximo ponto* ao redor"', grp: '"(2 pa, 2 corr, 2 pa) no espaço"', color: 'Rosa', part: 'Nome da parte', mat: 'Materiais' },
+    us: { lab: 'R', range: 'R5-8', rep: '"*1 sc, 2 dc in next st* around"', grp: '"(2 dc, ch 2, 2 dc) in the sp"', color: 'Pink', part: 'Part name', mat: 'Materials' },
+    uk: { lab: 'R', range: 'R5-8', rep: '"*1 dc, 2 tr in next st* around"', grp: '"(2 tr, ch 2, 2 tr) in the sp"', color: 'Pink', part: 'Part name', mat: 'Materials' },
+  };
   function aiPrompt(r, trans, nota, v = 0) {
-    const vs = vidsOf(r), many = vs.filter(Boolean).length > 1, link = vs[v] || '';
+    const vs = vidsOf(r), nv = vs.filter(Boolean).length, many = nv > 1, link = vs[v] || '';
     const sofar = v > 0 ? (($('#wtext')?.value ?? r.text) || '').split('\n').filter(x => x.trim()).slice(-12).join('\n') : '';
-    const L = [
+    const X = EX[nota] || EX.pt, en = nota === 'us' || nota === 'uk', vt = v > 0 ? `v${v + 1} ` : '';
+    const L = promptEN() ? [
+      'Turn the transcript below, from a crochet video, into a written pattern, round by round.',
+      '',
+      `Pattern: ${r.title || ''}`,
+      r.author ? `Video by: ${r.author}` : '',
+      link ? `Video: ${link}` : '',
+      ...(many ? ['', `This tutorial has ${nv} videos; this request is only for video ${v + 1}.`] : []),
+      ...(sofar ? ['The pattern written so far, from the previous videos, ends like this:', sofar, `Continue from there: don't repeat what is already written; keep the round numbering, or start a new part (### ${X.part}) if this video starts another piece.`] : []),
+      '',
+      'Format rules (the text will be pasted into an app that reads this format):',
+      `- ${{ pt: 'Use Brazilian Portuguese crochet notation (corr, pbx, pb, mpa, pa, pad, aum, dim, anel mágico) and number the rounds as C1:, C2:, C3:…', us: 'Use US crochet terms (ch, sl st, sc, hdc, dc, tr, inc, dec, MR) and number the rounds as R1:, R2:, R3:…', uk: 'Use UK crochet terms (ch, ss, dc, htr, tr, dtr, inc, dec, MR) and number the rounds as R1:, R2:, R3:…' }[nota] || ''}`,
+      en ? `- Write the WHOLE pattern in English, like a ${nota === 'us' ? 'US' : 'UK'} crochet pattern: instructions, tips, part names, ${nota === 'uk' ? 'colours' : 'colors'} and materials. Write chains as "ch 3" / "ch-3 sp".` : '- Write the WHOLE pattern in Brazilian Portuguese: instructions, tips, part names, colors and materials (the materials section is called "Materiais"). Chains go number first: "3 corr", "esp de 2 corr".',
+      `- One round per line, starting with the label. Identical consecutive rounds can go together: "${X.range}: …".`,
+      '- At the end of each round, the stitch count in parentheses, e.g. (24). If it can\'t be known, leave it out.',
+      `- Repeats with asterisks: ${X.rep}. Groups worked in the same stitch in parentheses: ${X.grp}.`,
+      `- ${nota === 'uk' ? 'Colour' : 'Color'} changes on their own line before the round, starting with 🎨, e.g. 🎨 ${X.color}.`,
+      `- Pieces with separate parts: part title on its own line "### ${X.part}".`,
+      `- Start with a "${X.mat}" section (lines starting with "- ": yarn, hook size in mm, other supplies) if the video mentions it.`,
+      `- When the transcript has the time, put it at the end of the round in square brackets${vt ? `, with "v${v + 1}" before it (it is video ${v + 1})` : ''}, e.g. ${X.lab}4: … (24) [${vt}03:25]`,
+      '- Don\'t invent stitches or counts. Where the transcript isn\'t clear (the person only shows it, "do it like this"), write the round as best you can and mark it with (?) so I can check it in the video.',
+      '- Reply with the pattern only, no comments before or after.',
+      '',
+      ...(trans === null ? ['Watch the video at the link above (use its captions or transcript) and write the pattern from it.'] : ['Transcript:', trans || '(paste the video transcript here)']),
+    ] : [
       'Transforme a transcrição abaixo, de um vídeo de crochê, numa receita escrita, carreira por carreira.',
       '',
       `Receita: ${r.title || ''}`,
       r.author ? `Criadora do vídeo: ${r.author}` : '',
       link ? `Vídeo: ${link}` : '',
-      ...(many ? ['', `Este tutorial tem ${vs.filter(Boolean).length} vídeos; este pedido é só do vídeo ${v + 1}.`] : []),
+      ...(many ? ['', `Este tutorial tem ${nv} vídeos; este pedido é só do vídeo ${v + 1}.`] : []),
       ...(sofar ? ['A receita escrita até agora, dos vídeos anteriores, termina assim:', sofar, 'Continue a partir daí: não repita o que já está escrito; siga a numeração das carreiras, ou comece uma parte nova (### Nome da parte) se este vídeo começar outra peça.'] : []),
       '',
       'Regras de formato (o texto vai ser colado num app que lê esse formato):',
       `- ${NOTE_AI[nota] || NOTE_AI.pt}`,
-      ...(nota === 'us' || nota === 'uk' ? [`- Escreva a receita INTEIRA em inglês, como uma receita ${nota === 'us' ? 'americana' : 'britânica'} de crochê: instruções, dicas, nomes das partes, das cores e dos materiais (a seção de materiais se chama "Materials"). Nada em português.`] : []),
-      '- Uma carreira por linha, começando pelo rótulo. Carreiras iguais seguidas podem ir juntas: "C5-8: …".',
+      ...(en ? [`- Escreva a receita INTEIRA em inglês, como uma receita ${nota === 'us' ? 'americana' : 'britânica'} de crochê: instruções, dicas, nomes das partes, das cores e dos materiais (a seção de materiais se chama "Materials"). Nada em português.`] : []),
+      `- Uma carreira por linha, começando pelo rótulo. Carreiras iguais seguidas podem ir juntas: "${X.range}: …".`,
       '- No fim de cada carreira, a contagem de pontos entre parênteses, ex.: (24). Se não der para saber, deixe sem.',
-      '- Repetições com asteriscos: "*1 pb, 2 pa no próximo ponto* ao redor". Grupos no mesmo ponto entre parênteses: "(2 pa, 2 corr, 2 pa) no espaço".',
-      '- Troca de cor numa linha própria antes da carreira, começando com 🎨, ex.: 🎨 Rosa.',
-      '- Peças com partes separadas: título da parte numa linha "### Nome da parte".',
-      `- Comece com uma seção "${nota === 'pt' ? 'Materiais' : 'Materials'}" (linhas com "- ": linha, agulha em mm, outros) se o vídeo falar disso.`,
-      v > 0 ? `- Quando a transcrição tiver o minuto, coloque no fim da carreira entre colchetes, com "v${v + 1}" antes (é o vídeo ${v + 1}), ex.: C4: … (24) [v${v + 1} 03:25]` : '- Quando a transcrição tiver o minuto, coloque no fim da carreira entre colchetes, ex.: C4: … (24) [03:25]',
+      `- Repetições com asteriscos: ${X.rep}. Grupos no mesmo ponto entre parênteses: ${X.grp}.`,
+      `- Troca de cor numa linha própria antes da carreira, começando com 🎨, ex.: 🎨 ${X.color}.`,
+      `- Peças com partes separadas: título da parte numa linha "### ${X.part}".`,
+      `- Comece com uma seção "${X.mat}" (linhas com "- ": linha, agulha em mm, outros) se o vídeo falar disso.`,
+      v > 0 ? `- Quando a transcrição tiver o minuto, coloque no fim da carreira entre colchetes, com "v${v + 1}" antes (é o vídeo ${v + 1}), ex.: ${X.lab}4: … (24) [v${v + 1} 03:25]` : `- Quando a transcrição tiver o minuto, coloque no fim da carreira entre colchetes, ex.: ${X.lab}4: … (24) [03:25]`,
       '- Não invente pontos ou contagens. Onde a transcrição não deixar claro (a pessoa só mostra, "faz assim"), escreva a carreira como der e marque com (?) para eu conferir no vídeo.',
       '- Responda só com a receita, sem comentários antes ou depois.',
       '',
@@ -216,8 +248,27 @@ export function createWriter(api) {
     uk: ['inglês (UK)', 'inglês, no estilo das receitas britânicas de crochê (UK terms: ch, ss, dc, htr, tr, dtr, inc, dec, MR, miss, sp, st/sts), com as carreiras como R1:, R2:…', 'UK'],
     pt: ['português', 'português do Brasil, com a notação brasileira de crochê (corr, pbx, pb, mpa, pa, pad, aum, dim, anel mágico, pular, esp, pt/pts), com as carreiras como C1:, C2:…', 'PT'],
   };
+  const TR_EN = {
+    us: 'English, in the style of US crochet patterns (US terms: ch, sl st, sc, hdc, dc, tr, inc, dec, MR, sk, sp, st/sts), with rounds as R1:, R2:…',
+    uk: 'English, in the style of UK crochet patterns (UK terms: ch, ss, dc, htr, tr, dtr, inc, dec, MR, miss, sp, st/sts), with rounds as R1:, R2:…',
+    pt: 'Brazilian Portuguese, with Brazilian crochet notation (corr, pbx, pb, mpa, pa, pad, aum, dim, anel mágico, pular, esp, pt/pts), with rounds as C1:, C2:…',
+  };
   function trPrompt(r, to) {
     const T = TR_TO[to];
+    if (promptEN()) return [
+      `Translate the crochet pattern below into ${TR_EN[to]}.`,
+      '',
+      'Rules (the text will be pasted back into an app that reads this format):',
+      '- Translate EVERYTHING: instructions, tips, part names, colours and materials. Nothing may stay in the old language.',
+      `- The materials section is called "${to === 'pt' ? 'Materiais' : 'Materials'}".`,
+      '- Keep the format: one round per line with its label; ranges like "R5-8:"; parts as "### Name"; colour lines starting with 🎨 (translate the colour name and keep whatever is in parentheses); assembly steps with 🪡; lists with "- ".',
+      '- Keep as they are: counts in parentheses, e.g. (24); video times, e.g. [03:25] or [v2 03:25]; comments in { }; warnings in ! !; round references like [R2]; repeats with * * and ×; and the (?) doubt marks.',
+      "- Don't add, remove or correct stitches or counts: only translate.",
+      '- Reply with the translated pattern only, no comments before or after.',
+      '',
+      'Pattern:',
+      (r.text || '').trim(),
+    ].join('\n');
     return [
       `Traduza a receita de crochê abaixo para ${T[1]}.`,
       '',
@@ -225,7 +276,7 @@ export function createWriter(api) {
       '- Traduza TUDO: instruções, dicas, nomes das partes, das cores e dos materiais. Nada pode ficar no idioma antigo.',
       `- A seção de materiais se chama "${to === 'pt' ? 'Materiais' : 'Materials'}".`,
       '- Mantenha o formato: uma carreira por linha com o rótulo; faixas como "R5-8:"; partes em "### Nome"; linhas de cor começando com 🎨 (traduza o nome da cor e mantenha o que estiver entre parênteses); passos de montagem com 🪡; listas com "- ".',
-      '- Mantenha como estão: contagens entre parênteses, ex.: (24); minutos do vídeo, ex.: [03:25]; comentários entre { }; avisos entre ! !; citações de carreira como [R2]; repetições com * * e ×; e as marcas (?) de dúvida.',
+      '- Mantenha como estão: contagens entre parênteses, ex.: (24); minutos do vídeo, ex.: [03:25] ou [v2 03:25]; comentários entre { }; avisos entre ! !; citações de carreira como [R2]; repetições com * * e ×; e as marcas (?) de dúvida.',
       '- Não acrescente, não tire e não corrija pontos nem contagens: só traduza.',
       '- Responda só com a receita traduzida, sem comentários antes ou depois.',
       '',

@@ -837,6 +837,11 @@ const textos = {
   'mais': 'more',
   '✨ Ver a retrospectiva': '✨ See the year in review',
   'Cartão novo na tela inicial: “Seu crochê em números”, com Mês, Ano ou Sempre — tempo de crochê, sessões e média, projetos finalizados, dias seguidos (e o recorde), dia favorito, projeto com mais tempo, tempo médio por projeto, tipos finalizados — e um calendário das últimas 12 semanas, mais escuro nos dias de mais crochê. Dá para tirar ou mudar de lugar em “✎ Personalizar o início”.': 'New home card: “Your crochet in numbers”, by Month, Year or All time — crochet time, sessions and average, finished projects, days in a row (and the record), favourite day, project with the most time, average time per project, finished types — plus a calendar of the last 12 weeks, darker on days with more crochet. Remove or move it in “✎ Customize home”.',
+  '1. No YouTube, abra a descrição do vídeo e toque em': '1. On YouTube, open the video description and tap',
+  'Mostrar transcrição': 'Show transcript',
+  '. Copie o texto e cole aqui.': '. Copy the text and paste it here.',
+  '▶ Vídeos': '▶ Videos',
+  'O pedido para a IA (transcrição do vídeo, só com o link, e tradução da receita) agora sai em inglês quando o app está em outro idioma que não o português.': 'The AI request (from the video transcript, link only, and pattern translation) is now in English when the app is in a language other than Portuguese.',
 };
 
 const padroes = [

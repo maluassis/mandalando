@@ -1,5 +1,8 @@
 // Novidades de cada versão, da mais nova para a mais antiga. Ao lançar uma versão, acrescente uma entrada no topo.
 export const NEWS = [
+  { v: '0.42.1', d: '2026-12-24', items: [
+    'O pedido para a IA (transcrição do vídeo, só com o link, e tradução da receita) agora sai em inglês quando o app está em outro idioma que não o português.',
+  ] },
   { v: '0.42.0', d: '2026-12-23', items: [
     'Cartão novo na tela inicial: “Seu crochê em números”, com Mês, Ano ou Sempre — tempo de crochê, sessões e média, projetos finalizados, dias seguidos (e o recorde), dia favorito, projeto com mais tempo, tempo médio por projeto, tipos finalizados — e um calendário das últimas 12 semanas, mais escuro nos dias de mais crochê. Dá para tirar ou mudar de lugar em “✎ Personalizar o início”.',
   ] },

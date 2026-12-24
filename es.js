@@ -836,6 +836,11 @@ const textos = {
   'mais': 'más',
   '✨ Ver a retrospectiva': '✨ Ver la retrospectiva',
   'Cartão novo na tela inicial: “Seu crochê em números”, com Mês, Ano ou Sempre — tempo de crochê, sessões e média, projetos finalizados, dias seguidos (e o recorde), dia favorito, projeto com mais tempo, tempo médio por projeto, tipos finalizados — e um calendário das últimas 12 semanas, mais escuro nos dias de mais crochê. Dá para tirar ou mudar de lugar em “✎ Personalizar o início”.': 'Nueva tarjeta en el inicio: “Tu crochet en números”, por Mes, Año o Siempre — tiempo de crochet, sesiones y promedio, proyectos terminados, días seguidos (y el récord), día favorito, proyecto con más tiempo, tiempo promedio por proyecto, tipos terminados — y un calendario de las últimas 12 semanas, más oscuro en los días con más crochet. Se puede quitar o mover en “✎ Personalizar el inicio”.',
+  '1. No YouTube, abra a descrição do vídeo e toque em': '1. En YouTube, abre la descripción del vídeo y toca',
+  'Mostrar transcrição': 'Mostrar transcripción',
+  '. Copie o texto e cole aqui.': '. Copia el texto y pégalo aquí.',
+  '▶ Vídeos': '▶ Vídeos',
+  'O pedido para a IA (transcrição do vídeo, só com o link, e tradução da receita) agora sai em inglês quando o app está em outro idioma que não o português.': 'El pedido para la IA (transcripción del vídeo, solo con el enlace y traducción de la receta) ahora sale en inglés cuando la app está en un idioma distinto del portugués.',
 };
 
 const padroes = [

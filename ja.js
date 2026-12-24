@@ -835,6 +835,11 @@ const textos = {
   'mais': '多',
   '✨ Ver a retrospectiva': '✨ ふりかえりを見る',
   'Cartão novo na tela inicial: “Seu crochê em números”, com Mês, Ano ou Sempre — tempo de crochê, sessões e média, projetos finalizados, dias seguidos (e o recorde), dia favorito, projeto com mais tempo, tempo médio por projeto, tipos finalizados — e um calendário das últimas 12 semanas, mais escuro nos dias de mais crochê. Dá para tirar ou mudar de lugar em “✎ Personalizar o início”.': 'ホームに新しいカード「あなたのかぎ針編みを数字で」：月・年・全期間で、編んだ時間、セッション数と平均、完成した作品、連続日数（と記録）、よく編む曜日、いちばん長く編んだ作品、1 作品あたりの平均日数、完成した種類、そして直近 12 週間のカレンダー（たくさん編んだ日ほど濃い色）。「✎ ホームをカスタマイズ」で外したり並べ替えたりできます。',
+  '1. No YouTube, abra a descrição do vídeo e toque em': '1. YouTube で動画の説明を開き、次をタップ：',
+  'Mostrar transcrição': '文字起こしを表示',
+  '. Copie o texto e cole aqui.': '。テキストをコピーしてここに貼り付けます。',
+  '▶ Vídeos': '▶ 動画',
+  'O pedido para a IA (transcrição do vídeo, só com o link, e tradução da receita) agora sai em inglês quando o app está em outro idioma que não o português.': 'アプリがポルトガル語以外のとき、AI へのリクエスト（動画の文字起こし、リンクのみ、レシピの翻訳）は英語で作られるようになりました。',
 };
 
 const padroes = [

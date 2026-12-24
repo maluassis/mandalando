@@ -844,6 +844,11 @@ const textos = {
   'mais': 'больше',
   '✨ Ver a retrospectiva': '✨ Посмотреть итоги',
   'Cartão novo na tela inicial: “Seu crochê em números”, com Mês, Ano ou Sempre — tempo de crochê, sessões e média, projetos finalizados, dias seguidos (e o recorde), dia favorito, projeto com mais tempo, tempo médio por projeto, tipos finalizados — e um calendário das últimas 12 semanas, mais escuro nos dias de mais crochê. Dá para tirar ou mudar de lugar em “✎ Personalizar o início”.': 'Новая карточка на главной: «Ваше вязание в цифрах» за месяц, год или всё время — время вязания, сеансы и среднее, завершённые проекты, дни подряд (и рекорд), любимый день, проект с наибольшим временем, среднее время на проект, завершённые типы — и календарь за 12 недель, темнее в дни, когда вязали больше. Убрать или переставить можно в «✎ Настроить главную».',
+  '1. No YouTube, abra a descrição do vídeo e toque em': '1. На YouTube откройте описание видео и нажмите',
+  'Mostrar transcrição': 'Показать текст видео',
+  '. Copie o texto e cole aqui.': '. Скопируйте текст и вставьте сюда.',
+  '▶ Vídeos': '▶ Видео',
+  'O pedido para a IA (transcrição do vídeo, só com o link, e tradução da receita) agora sai em inglês quando o app está em outro idioma que não o português.': 'Запрос к ИИ (по тексту видео, только по ссылке и перевод рецепта) теперь формируется на английском, если приложение не на португальском.',
 };
 
 const padroes = [
