@@ -1,5 +1,8 @@
 // Novidades de cada versão, da mais nova para a mais antiga. Ao lançar uma versão, acrescente uma entrada no topo.
 export const NEWS = [
+  { v: '0.42.2', d: '2026-12-24', items: [
+    'Inglês: traduzidos os textos que faltavam (telas vazias, instalação, capa, confirmações com números, avisos de arquivos, importação do Instagram com os nomes dos menus em inglês e os nomes automáticos dos projetos importados, título do backup).',
+  ] },
   { v: '0.42.1', d: '2026-12-24', items: [
     'O pedido para a IA (transcrição do vídeo, só com o link, e tradução da receita) agora sai em inglês quando o app está em outro idioma que não o português.',
   ] },

@@ -1,3 +1,4 @@
+import { tr, LOCALE } from './i18n.js';
 // Importar fotos de projetos a partir do arquivo de dados do Instagram ("Baixar suas informações", formato JSON).
 // Tudo acontece no aparelho: o ZIP é lido aos pedaços (pode ter centenas de MB) e só as fotos escolhidas são extraídas.
 
@@ -139,9 +140,10 @@ const nameFrom = (cap, date, monthOnly) => {
   const first = (cap.split('\n').find(l => l.replace(/[#@]\S+/g, '').trim()) || '').replace(/[#@]\S+/g, '').replace(/\s+/g, ' ').trim();
   if (first) return first.length > 48 ? first.slice(0, 46).replace(/\s+\S*$/, '') + '…' : first;
   // sem barra no nome (a nota do Obsidian não aceita "/"); só o mês quando o dia não é conhecido
-  if (!date) return 'Projeto do Instagram';
+  if (!date) return tr('Projeto do Instagram');
   const [y, m, d] = date.split('-').map(Number), dt = new Date(y, m - 1, d || 1);
-  return 'Projeto de ' + (monthOnly ? dt.toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' }) : dt.toLocaleDateString('pt-BR', { day: 'numeric', month: 'short', year: 'numeric' }));
+  // no idioma do app (ex.: "Project from Jan 6, 2023"); a vírgula é trocada porque nomes viram arquivos no Obsidian
+  return `${tr('Projeto de')} ${(monthOnly ? dt.toLocaleDateString(LOCALE || 'pt-BR', { month: 'long', year: 'numeric' }) : dt.toLocaleDateString(LOCALE || 'pt-BR', { day: 'numeric', month: 'short', year: 'numeric' })).replace(/\//g, '-')}`;
 };
 
 /* ---------- tela ---------- */
@@ -179,7 +181,7 @@ export function open(api) {
     const keysOf = x => [x.key, ...x.imgs.map(ikey)];
     const done = { has: k => { const x = posts.find(y => y.key === k); return x ? keysOf(x).some(q => doneKeys.has(q)) : doneKeys.has(k); } };
     // projetos importados antes sem nome/data (ex.: arquivo HTML lido por uma versão antiga): dá para completar
-    const generic = n => /^Projeto do Instagram|^Projeto de \d{1,2}[-/]\d{1,2}[-/]\d{4}/.test(n || '');
+    const generic = n => /^Projeto do Instagram|^Projeto de \d{1,2}[-/]\d{1,2}[-/]\d{4}|^Instagram project$/.test(n || '');
     const noPhoto = p => !S.photos.some(f => f.projectId === p.id && f.blob);
     const blank = p => !p.startDate || generic(p.name) || noPhoto(p);
     const byKey = new Map(); for (const p of S.projects) for (const k of [p.ig, ...(p.igAll || [])]) if (k) byKey.set(k, p);

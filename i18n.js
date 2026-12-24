@@ -47,7 +47,7 @@ export function tr(s) {
 }
 
 /* ---------- tela ---------- */
-const ATTRS = ['placeholder', 'aria-label', 'title'];
+const ATTRS = ['placeholder', 'aria-label', 'title', 'alt'];
 const SKIP = 'textarea,script,style,[translate=no],[contenteditable=true],.rd-page';
 function doText(n) {
   const v = n.nodeValue; if (!v || !/[A-Za-zÀ-ú]/.test(v)) return;
