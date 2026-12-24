@@ -973,3 +973,6 @@ input[type=radio],input[type=checkbox]{width:20px;height:20px;min-height:0;margi
 .wfnav .chip{flex:none;white-space:nowrap}
 .wfnav .chip.on{background:color-mix(in srgb,var(--acc) 30%,var(--card));border-color:var(--acc);color:var(--ink)}
 .wfollow .wpart{scroll-margin-top:calc(var(--wfbar-h,56px) + 12px)}
+
+/* aviso de pausa */
+.brkdlg .actions{flex-wrap:wrap}

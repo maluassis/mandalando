@@ -1,5 +1,8 @@
 // Novidades de cada versão, da mais nova para a mais antiga. Ao lançar uma versão, acrescente uma entrada no topo.
 export const NEWS = [
+  { v: '0.45.0', d: '2026-12-24', items: [
+    'Aviso de pausa durante a sessão: a cada 40 minutos (ou 30, 45, 60, 90) o app toca um “plim”, vibra e sugere uma pausa para alongar as mãos, com opções de 10 a 30 minutos. Na pausa o cronômetro para e avisa quando ela acabar. Com a tela apagada, vem por notificação. Ajuste em Ajustes → Contador e leitor.',
+  ] },
   { v: '0.44.2', d: '2026-12-24', items: [
     'Aba Trabalhar: abre no começo da receita inteira, para rolar à vontade. Uma fileira de atalhos leva até cada parte, e “📍 Onde parei” volta para a carreira atual (também no modo seguir).',
   ] },

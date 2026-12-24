@@ -851,6 +851,23 @@ const textos = {
   '📍 Onde parei': '📍 続きから',
   'Partes da receita': 'レシピのパーツ',
   'Aba Trabalhar: abre no começo da receita inteira, para rolar à vontade. Uma fileira de atalhos leva até cada parte, e “📍 Onde parei” volta para a carreira atual (também no modo seguir).': '「作業」タブ：レシピ全体の最初から開くので、自由にスクロールできます。ショートカットの列で各パーツへ移動でき、「📍 続きから」で今の段に戻ります（追従モードでも）。',
+  'Aviso de pausa': '休憩のお知らせ',
+  'Avisar durante a sessão para fazer uma pausa': 'セッション中に休憩を知らせる',
+  'Avisar a cada': 'お知らせの間隔',
+  'Pausa sugerida': 'おすすめの休憩',
+  'Como avisar': '知らせ方',
+  'Som e vibração': '音とバイブ',
+  'Só vibração': 'バイブのみ',
+  'Silencioso': 'サイレント',
+  'Com o app aberto, o aviso vem na hora. Com a tela apagada, vem por notificação, às vezes com até 1 minuto de atraso; se o Android fechar o app para poupar bateria, não toca. Durante a pausa, o tempo não conta na sessão.': 'アプリを開いていれば時間どおりに知らせます。画面が消えていると通知で知らせ、最大1分ほど遅れることがあります。Androidが省電力のためアプリを閉じると鳴りません。休憩時間はセッションに含まれません。',
+  '⏸ Em pausa': '⏸ 休憩中',
+  '⏰ A pausa acabou': '⏰ 休憩終了',
+  'Encerrar sessão': 'セッションを終える',
+  'Voltar ao crochê': 'かぎ針に戻る',
+  'A pausa acabou': '休憩終了',
+  'Hora de voltar ao crochê?': 'かぎ針に戻る時間ですか？',
+  'Que tal uma pausa para alongar as mãos?': '手をのばす休憩はいかが？',
+  'Aviso de pausa durante a sessão: a cada 40 minutos (ou 30, 45, 60, 90) o app toca um “plim”, vibra e sugere uma pausa para alongar as mãos, com opções de 10 a 30 minutos. Na pausa o cronômetro para e avisa quando ela acabar. Com a tela apagada, vem por notificação. Ajuste em Ajustes → Contador e leitor.': 'セッション中の休憩のお知らせ：40分ごと（または30・45・60・90分）に「ポン」と鳴ってバイブし、手をのばす休憩（10〜30分）をすすめます。休憩中はタイマーが止まり、終わるとお知らせします。画面が消えていれば通知で届きます。設定 → カウンターとリーダー で変更できます。',
 };
 
 const padroes = [

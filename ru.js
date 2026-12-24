@@ -860,6 +860,23 @@ const textos = {
   '📍 Onde parei': '📍 Где я остановилась',
   'Partes da receita': 'Части рецепта',
   'Aba Trabalhar: abre no começo da receita inteira, para rolar à vontade. Uma fileira de atalhos leva até cada parte, e “📍 Onde parei” volta para a carreira atual (também no modo seguir).': 'Вкладка «Работа»: открывается с начала всего рецепта, листайте свободно. Ряд ярлыков ведёт к каждой части, а «📍 Где я остановилась» возвращает к текущему ряду (и в режиме «следовать»).',
+  'Aviso de pausa': 'Напоминание о перерыве',
+  'Avisar durante a sessão para fazer uma pausa': 'Напоминать сделать перерыв во время сеанса',
+  'Avisar a cada': 'Напоминать каждые',
+  'Pausa sugerida': 'Длина перерыва',
+  'Como avisar': 'Как напоминать',
+  'Som e vibração': 'Звук и вибрация',
+  'Só vibração': 'Только вибрация',
+  'Silencioso': 'Без звука',
+  'Com o app aberto, o aviso vem na hora. Com a tela apagada, vem por notificação, às vezes com até 1 minuto de atraso; se o Android fechar o app para poupar bateria, não toca. Durante a pausa, o tempo não conta na sessão.': 'Когда приложение открыто, напоминание приходит вовремя. При выключенном экране — уведомлением, иногда с опозданием до минуты; если Android закроет приложение ради батареи, оно не сработает. Перерыв не входит во время сеанса.',
+  '⏸ Em pausa': '⏸ Перерыв',
+  '⏰ A pausa acabou': '⏰ Перерыв окончен',
+  'Encerrar sessão': 'Завершить сеанс',
+  'Voltar ao crochê': 'Вернуться к вязанию',
+  'A pausa acabou': 'Перерыв окончен',
+  'Hora de voltar ao crochê?': 'Пора вернуться к вязанию?',
+  'Que tal uma pausa para alongar as mãos?': 'Как насчёт перерыва, чтобы размять руки?',
+  'Aviso de pausa durante a sessão: a cada 40 minutos (ou 30, 45, 60, 90) o app toca um “plim”, vibra e sugere uma pausa para alongar as mãos, com opções de 10 a 30 minutos. Na pausa o cronômetro para e avisa quando ela acabar. Com a tela apagada, vem por notificação. Ajuste em Ajustes → Contador e leitor.': 'Напоминание о перерыве: каждые 40 минут (или 30, 45, 60, 90) приложение звенит, вибрирует и предлагает перерыв, чтобы размять руки, на 10–30 минут. Во время перерыва таймер стоит и сообщает, когда он закончится. При выключенном экране приходит уведомление. Настройка: Настройки → Счётчик и читалка.',
 };
 
 const padroes = [

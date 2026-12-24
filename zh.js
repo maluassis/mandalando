@@ -851,6 +851,23 @@ const textos = {
   '📍 Onde parei': '📍 上次停在',
   'Partes da receita': '食谱各部分',
   'Aba Trabalhar: abre no começo da receita inteira, para rolar à vontade. Uma fileira de atalhos leva até cada parte, e “📍 Onde parei” volta para a carreira atual (também no modo seguir).': '“编织”标签：从整份食谱的开头打开，可以随意滚动。一排快捷按钮可跳到各个部分，“📍 上次停在”回到当前一圈（跟随模式也有）。',
+  'Aviso de pausa': '休息提醒',
+  'Avisar durante a sessão para fazer uma pausa': '在编织时段中提醒我休息',
+  'Avisar a cada': '提醒间隔',
+  'Pausa sugerida': '建议休息时长',
+  'Como avisar': '提醒方式',
+  'Som e vibração': '声音和振动',
+  'Só vibração': '仅振动',
+  'Silencioso': '静音',
+  'Com o app aberto, o aviso vem na hora. Com a tela apagada, vem por notificação, às vezes com até 1 minuto de atraso; se o Android fechar o app para poupar bateria, não toca. Durante a pausa, o tempo não conta na sessão.': '应用开着时，提醒会准时出现。屏幕关闭时会以通知提醒，有时会晚1分钟左右；如果安卓为省电关闭了应用，就不会响。休息时间不计入时段。',
+  '⏸ Em pausa': '⏸ 休息中',
+  '⏰ A pausa acabou': '⏰ 休息结束',
+  'Encerrar sessão': '结束时段',
+  'Voltar ao crochê': '回去钩织',
+  'A pausa acabou': '休息结束',
+  'Hora de voltar ao crochê?': '该回去钩织了吗？',
+  'Que tal uma pausa para alongar as mãos?': '休息一下，伸展双手吧？',
+  'Aviso de pausa durante a sessão: a cada 40 minutos (ou 30, 45, 60, 90) o app toca um “plim”, vibra e sugere uma pausa para alongar as mãos, com opções de 10 a 30 minutos. Na pausa o cronômetro para e avisa quando ela acabar. Com a tela apagada, vem por notificação. Ajuste em Ajustes → Contador e leitor.': '编织时段中的休息提醒：每40分钟（或30、45、60、90分钟）应用会响一声、振动，并建议休息伸展双手，可选10到30分钟。休息时计时器暂停，结束时会提醒。屏幕关闭时以通知提醒。在 设置 → 计数器和阅读器 中调整。',
 };
 
 const padroes = [

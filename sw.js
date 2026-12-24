@@ -1,12 +1,14 @@
 // Service worker: deixa o app abrir sem internet.
 // Arquivos do próprio app: busca a versão nova na internet primeiro e usa a cópia guardada só quando estiver offline.
-const V = 'croche-v109';
+const V = 'croche-v110';
 const ASSETS = ['./', 'index.html', 'styles.css', 'app.js', 'md.js', 'sync.js', 'reader.js', 'illus.js', 'news.js', 'i18n.js', 'en.js', 'es.js', 'zh.js', 'ru.js', 'ja.js', 'stock.js', 'catalog.js', 'writer.js', 'wrender.js', 'igimport.js', 'postimg.js', 'retro.js', 'chart.js', 'vendor/pdfmake/jspdf.umd.min.js', 'vendor/pdfmake/html2canvas-pro.min.js', 'vendor/pdfjs/pdf.min.mjs', 'vendor/pdfjs/pdf.worker.min.mjs', 'manifest.webmanifest', 'icons/favicon-64.png', 'icons/mandala.png', 'icons/icon-192.png', 'icons/icon-512.png'];
 
 self.addEventListener('install', e => { e.waitUntil(caches.open(V).then(c => c.addAll(ASSETS.map(a => new Request(a, { cache: 'reload' }))))); self.skipWaiting(); });
 self.addEventListener('activate', e => {
   e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== V).map(k => caches.delete(k)))).then(() => self.clients.claim()));
 });
+// toque na notificação do aviso de pausa: volta para o app
+self.addEventListener('notificationclick', e => { e.notification.close(); e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(cs => cs[0] ? cs[0].focus() : self.clients.openWindow('./'))); });
 // "Compartilhar" do Android (PDF do Samsung Notes, imagem, link): guarda e abre o app
 function saveInbox(rec) {
   return new Promise((ok, bad) => {

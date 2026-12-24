@@ -8,7 +8,7 @@ import { LANG, LANGS, LOCALE, setLang, langChosen, suggestLang, startTranslating
 import { createStock, ICON_SCAN } from './stock.js';
 import { createCatalog } from './catalog.js';
 import { createWriter } from './writer.js';
-const APP_VERSION = '0.44.2';
+const APP_VERSION = '0.45.0';
 
 /* ---------- utilidades ---------- */
 const $ = (s, r = document) => r.querySelector(s);
@@ -159,7 +159,7 @@ function paletteEditor(existing) {
 const SET_CATS = [
   ['voce', 'Você', () => S.meta.user?.name || 'Seu nome'],
   ['aparencia', 'Aparência', () => `${(PALETTES.find(x => x.id === palId) || myPals().find(x => x.id === palId))?.n || ''} · ${({ auto: 'tema automático', light: 'tema claro', dark: 'tema escuro' })[themeId]}${fsId !== '1' ? ' · letra ' + FS.find(x => x[0] === fsId)[1].toLowerCase() : ''}`],
-  ['contador', 'Contador e leitor', () => [prefs().vibrate ? 'vibra ao contar' : 'sem vibração', prefs().rdDark ? 'leitor no escuro' : 'leitor claro'].join(' · ')],
+  ['contador', 'Contador e leitor', () => [prefs().vibrate ? 'vibra ao contar' : 'sem vibração', brk().on ? `pausa a cada ${brk().every} min` : 'sem aviso de pausa', prefs().rdDark ? 'leitor no escuro' : 'leitor claro'].join(' · ')],
   ['nuvem', 'Nuvem e sincronização', () => sync.connected() ? 'OneDrive conectado' : 'Não conectado'],
   ['negocios', 'Negócios', () => !bizPrefs().on ? 'desligado' : BIZ ? 'ligado' : BIZ_ERR ? 'não carregou' : 'ligado · sem módulo'],
   ['dados', 'Backup e dados', () => `${S.projects.length} projetos · ${S.insp.length} ideias · ${S.recipes.length} receitas`],
@@ -247,6 +247,15 @@ const SET_PAGES = {
   contador: () => `<div class="card"><h2>Contador</h2>
       <label class="switch"><input type="checkbox" data-pref="vibrate" ${prefs().vibrate ? 'checked' : ''}> Vibrar a cada toque no contador</label>
       <p class="hint" style="margin-top:8px">“Manter tela ligada” e “zerar pontos ao passar de carreira” ficam no próprio contador, em cada projeto.</p></div>
+    <div class="card"><h2>Aviso de pausa</h2>
+      <label class="switch"><input type="checkbox" data-pref="brkOn" ${brk().on ? 'checked' : ''}> Avisar durante a sessão para fazer uma pausa</label>
+      <h3 style="margin:14px 0 6px">Avisar a cada</h3>
+      <div class="chips wrap">${BRK_EVERY.map(v => `<button class="chip" data-act="rpref" data-k="brkEvery" data-v="${v}" aria-pressed="${brk().every === v}">${v} min</button>`).join('')}</div>
+      <h3 style="margin:14px 0 6px">Pausa sugerida</h3>
+      <div class="chips wrap">${BRK_LEN.map(v => `<button class="chip" data-act="rpref" data-k="brkLen" data-v="${v}" aria-pressed="${brk().len === v}">${v} min</button>`).join('')}</div>
+      <h3 style="margin:14px 0 6px">Como avisar</h3>
+      <div class="chips wrap">${BRK_SOUND.map(([v, l]) => `<button class="chip" data-act="rpref" data-k="brkSound" data-v="${v}" aria-pressed="${brk().sound === v}">${l}</button>`).join('')}</div>
+      <p class="hint" style="margin-top:8px">Com o app aberto, o aviso vem na hora. Com a tela apagada, vem por notificação, às vezes com até 1 minuto de atraso; se o Android fechar o app para poupar bateria, não toca. Durante a pausa, o tempo não conta na sessão.</p></div>
     <div class="card"><h2>Projetos parados</h2>
       <label class="switch"><input type="checkbox" data-pref="stallOn" ${prefs().stallOn ? 'checked' : ''}> Lembrar, no início, dos projetos em andamento sem crochê há um tempo</label>
       <label class="f" style="margin-top:10px">Depois de<select data-act-change="stalldays">${[14, 21, 30, 60, 90].map(d => `<option value="${d}" ${(prefs().stallDays || 30) === d ? 'selected' : ''}>${d} dias</option>`).join('')}</select></label>
@@ -773,7 +782,7 @@ function homeEdit() {
 function timerBanner() {
   const t = S.meta.timer; if (!t) return '';
   const p = proj(t.projectId); if (!p) return '';
-  return `<a class="tbanner" href="#p-${p.id}-contador"><span class="tbt"><small>Sessão em andamento</small><b>${esc(p.name)}</b></span><strong class="tclock">${clock(Date.now() - t.startedAt)}</strong></a>`;
+  return `<a class="tbanner" href="#p-${p.id}-contador"><span class="tbt"><small>Sessão em andamento</small><b>${esc(p.name)}</b></span><strong class="tclock">${tclock(t)}</strong></a>`;
 }
 // junta o projeto oid no pid: fotos, sessões, notas e datas vêm para pid; oid some
 async function mergeProj(pid, oid, name) {
@@ -886,7 +895,7 @@ function tCounter(p) {
   const c = counters(p), t = S.meta.timer;
   const rec = recipe(p.recipeId);
   let timer;
-  if (t && t.projectId === p.id) timer = `<div class="card timer on"><div><b>Sessão em andamento</b><br><strong class="tclock">${clock(Date.now() - t.startedAt)}</strong></div><button class="btn plum" data-act="tstop">Encerrar e salvar</button></div>`;
+  if (t && t.projectId === p.id) timer = `<div class="card timer on"><div><b>Sessão em andamento</b><br><strong class="tclock">${tclock(t)}</strong></div><button class="btn plum" data-act="tstop">Encerrar e salvar</button></div>`;
   else if (t) { const o = proj(t.projectId); timer = `<div class="card timer"><p>Há uma sessão aberta em <a href="#p-${t.projectId}-contador">${esc(o?.name || 'outro projeto')}</a>.</p></div>`; }
   else timer = `<div class="card timer"><p class="muted">Cronometre o tempo; as carreiras feitas entram no diário.</p><button class="btn plum" data-act="tstart">Iniciar sessão</button></div>`;
   const box = (k, label, goalK, cls) => {
@@ -2013,7 +2022,7 @@ function markDialog(rid, partId, id, pid) {
 }
 function timerBtn(p) {
   const t = S.meta.timer;
-  return t && t.projectId === p.id ? `<button class="btn small plum" data-act="tstop" aria-label="Encerrar a sessão">■ <span class="tclock">${clock(Date.now() - t.startedAt)}</span></button>`
+  return t && t.projectId === p.id ? `<button class="btn small plum" data-act="tstop" aria-label="Encerrar a sessão">■ <span class="tclock">${tclock(t)}</span></button>`
     : t ? '' : `<button class="btn small" data-act="tstart" data-pid="${p.id}">▶ Sessão</button>`;
 }
 function readerBar(r, p) {
@@ -2237,7 +2246,72 @@ async function setWake(on, quiet = false) {
 document.addEventListener('visibilitychange', () => { if (!document.hidden && wakeLock) setWake(true); });
 
 /* ---------- cronômetro ---------- */
-setInterval(() => { const t = S.meta.timer; if (t) for (const el of $$('.tclock')) el.textContent = clock(Date.now() - t.startedAt); }, 1000);
+/* tempo da sessão sem as pausas; aviso de pausa a cada N minutos (Ajustes → Contador e leitor) */
+const worked = t => Date.now() - t.startedAt - (t.pausedMs || 0) - (t.pausedAt ? Date.now() - t.pausedAt : 0);
+const tclock = t => t.pausedAt ? `⏸ ${clock(Math.max(0, (t.pauseUntil || Date.now()) - Date.now())).replace(/^00:/, '')}` : clock(worked(t));
+const BRK_EVERY = [30, 40, 45, 60, 90], BRK_LEN = [10, 15, 20, 30], BRK_SOUND = [['som', 'Som e vibração'], ['vib', 'Só vibração'], ['mudo', 'Silencioso']];
+const brk = () => { const x = prefs(); return { on: x.brkOn !== false, every: x.brkEvery || 40, len: Math.max(10, x.brkLen || 10), sound: x.brkSound || 'som' }; };
+let actx = null;
+const audioReady = () => { try { actx ||= new (window.AudioContext || window.webkitAudioContext)(); if (actx.state === 'suspended') actx.resume(); } catch { /* sem som */ } };
+function chime() {
+  const b = brk(); if (b.sound === 'mudo') return;
+  navigator.vibrate?.([200, 120, 200, 120, 400]);
+  if (b.sound !== 'som' || !actx) return;
+  // "plim" suave: duas notas
+  [[784, 0], [1047, 0.18]].forEach(([f, d]) => { const o = actx.createOscillator(), g = actx.createGain(), t0 = actx.currentTime + d; o.type = 'sine'; o.frequency.value = f; g.gain.setValueAtTime(0, t0); g.gain.linearRampToValueAtTime(0.25, t0 + 0.02); g.gain.exponentialRampToValueAtTime(0.001, t0 + 1.2); o.connect(g).connect(actx.destination); o.start(t0); o.stop(t0 + 1.3); });
+}
+// com o app escondido ou a tela apagada, avisa também por notificação
+async function brkNotify(title, body) {
+  if (!document.hidden || !('Notification' in window) || Notification.permission !== 'granted') return;
+  try { const r = await navigator.serviceWorker?.ready; await r?.showNotification(title, { body, tag: 'mandalando-pausa', renotify: true, vibrate: [200, 120, 200], icon: 'icons/icon-192.png', badge: 'icons/favicon-64.png' }); } catch { /* sem notificação */ }
+}
+async function brkPause(min) {
+  const t = S.meta.timer; if (!t) return;
+  if (t.pausedAt) t.pauseUntil = Date.now() + min * 60000; else Object.assign(t, { pausedAt: Date.now(), pauseUntil: Date.now() + min * 60000 });
+  await setMeta('timer', t); render(); toast(`Pausa de ${min} min. Eu aviso quando acabar.`);
+}
+async function brkResume() {
+  const t = S.meta.timer; if (!t?.pausedAt) return;
+  t.pausedMs = (t.pausedMs || 0) + (Date.now() - t.pausedAt); delete t.pausedAt; delete t.pauseUntil; delete t.pauseRang;
+  t.nextBrk = worked(t) + brk().every * 60000; // depois da pausa, conta de novo do zero
+  await setMeta('timer', t); render();
+}
+function brkDialog(kind) {
+  const t = S.meta.timer, p = proj(t?.projectId); if (!t) return;
+  const b = brk(), rows = p ? Math.max(0, counters(p).rows - (t.rowsAtStart || 0)) : 0, mins = Math.round(worked(t) / 60000);
+  const lens = BRK_LEN.filter(x => x >= b.len).slice(0, 2); if (!lens.includes(b.len)) lens.unshift(b.len);
+  openDlg(kind === 'end'
+    ? `<div class="dform brkdlg">${t.pauseUntil > Date.now() ? `<h2>⏸ Em pausa</h2><p>Faltam ${Math.ceil((t.pauseUntil - Date.now()) / 60000)} min. Quer voltar agora${p ? ` para <b translate="no">${esc(p.name)}</b>` : ''}?</p>` : `<h2>⏰ A pausa acabou</h2><p>Hora de voltar ao crochê${p ? ` em <b translate="no">${esc(p.name)}</b>` : ''}?</p>`}
+      <div class="actions end"><button type="button" class="btn ghost" data-brk="stop">Encerrar sessão</button><button type="button" class="btn ghost" data-brk="more" data-v="${b.len}">Mais ${b.len} min</button><button type="button" class="btn primary" data-brk="back">Voltar ao crochê</button></div></div>`
+    : `<div class="dform brkdlg"><h2>⏰ ${fmtMin(mins)} de crochê!</h2><p>${rows ? `Você fez ${rows === 1 ? '1 carreira' : `${rows} carreiras`} nesta sessão. ` : ''}Que tal alongar as mãos e os punhos e beber uma água?</p>
+      <div class="actions end"><button type="button" class="btn ghost" data-brk="stop">Encerrar sessão</button>${lens.map(m => `<button type="button" class="btn ghost" data-brk="pause" data-v="${m}">Pausar ${m} min</button>`).join('')}<button type="button" class="btn primary" data-brk="go">Continuar</button></div></div>`);
+  dlg.querySelector('.btn.primary')?.focus();
+  dlg.querySelectorAll('[data-brk]').forEach(el => el.addEventListener('click', async () => {
+    const k = el.dataset.brk; dlg.close();
+    if (k === 'pause' || k === 'more') await brkPause(+el.dataset.v);
+    else if (k === 'back') await brkResume();
+    else if (k === 'stop') { if (S.meta.timer?.pausedAt) await brkResume(); await ACT.tstop(); }
+  }));
+}
+async function brkTick() {
+  const t = S.meta.timer; if (!t) return;
+  const b = brk();
+  if (t.pausedAt) {
+    if (t.pauseUntil && Date.now() >= t.pauseUntil && !t.pauseRang) {
+      t.pauseRang = true; await setMeta('timer', t);
+      chime(); brkNotify('A pausa acabou', 'Hora de voltar ao crochê?'); brkDialog('end');
+    }
+    return;
+  }
+  if (!b.on) return;
+  const w = worked(t), next = t.nextBrk || b.every * 60000;
+  if (w < next) return;
+  t.nextBrk = next + b.every * 60000; while (t.nextBrk <= w) t.nextBrk += b.every * 60000;
+  await setMeta('timer', t);
+  chime(); brkNotify(`${fmtMin(Math.round(w / 60000))} de crochê!`, 'Que tal uma pausa para alongar as mãos?'); brkDialog('brk');
+}
+setInterval(() => { const t = S.meta.timer; if (t) { for (const el of $$('.tclock')) el.textContent = tclock(t); brkTick(); } }, 1000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) brkTick(); });
 
 function sessionForm(p, s) {
   const isNew = !s;
@@ -2292,7 +2366,7 @@ const ACT = {
   statsper: async el => { await setPref('statsPer', el.dataset.v); render(); },
   theme: el => { applyTheme(el.dataset.v); render(); },
   fontsize: el => { applyFontSize(el.dataset.v); render(); },
-  rpref: async el => { await setPref(el.dataset.k, el.dataset.v); render(); },
+  rpref: async el => { const k = el.dataset.k; await setPref(k, /^brk(Every|Len)$/.test(k) ? +el.dataset.v : el.dataset.v); if (k === 'brkSound') { audioReady(); chime(); } render(); },
   palnew: () => paletteEditor(null),
   paledit: el => paletteEditor(myPals().find(x => x.id === el.dataset.id)),
   rdark: el => { const on = !$('.reader')?.classList.contains('rddark'); $('.reader')?.classList.toggle('rddark', on); el.setAttribute('aria-pressed', on); setPref('rdDark', on); },
@@ -2355,11 +2429,13 @@ const ACT = {
   tstart: async el => {
     const p = proj(el?.dataset.pid || lastHash.match(/^p-([a-z0-9]+)/)?.[1]); if (!p) return;
     await setMeta('timer', { projectId: p.id, startedAt: Date.now(), rowsAtStart: counters(p).rows });
+    if (brk().on) { audioReady(); if ('Notification' in window && Notification.permission === 'default') Notification.requestPermission().catch(() => {}); }
     await touchProject(p); render();
   },
   tstop: async () => {
     const t = S.meta.timer, p = proj(t?.projectId); if (!t) return;
-    const minutes = Math.round((Date.now() - t.startedAt) / 60000);
+    if (t.pausedAt && !dlg.open) return brkDialog('end'); // em pausa: pergunta se volta ou encerra
+    const minutes = Math.round(worked(t) / 60000);
     await delMeta('timer');
     if (p && minutes >= 1) {
       await save('sessions', { id: uid(), projectId: p.id, date: ymd(new Date(t.startedAt)), start: new Date(t.startedAt).toTimeString().slice(0, 5), minutes, rowsFrom: t.rowsAtStart, rowsTo: counters(p).rows, note: '' });

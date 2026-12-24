@@ -852,6 +852,23 @@ const textos = {
   '📍 Onde parei': '📍 Donde me quedé',
   'Partes da receita': 'Partes de la receta',
   'Aba Trabalhar: abre no começo da receita inteira, para rolar à vontade. Uma fileira de atalhos leva até cada parte, e “📍 Onde parei” volta para a carreira atual (também no modo seguir).': 'Pestaña Trabajar: se abre al principio de la receta entera, para desplazarte a gusto. Una fila de atajos lleva a cada parte, y “📍 Donde me quedé” vuelve a la vuelta actual (también en el modo seguir).',
+  'Aviso de pausa': 'Aviso de pausa',
+  'Avisar durante a sessão para fazer uma pausa': 'Avisar durante la sesión para hacer una pausa',
+  'Avisar a cada': 'Avisar cada',
+  'Pausa sugerida': 'Pausa sugerida',
+  'Como avisar': 'Cómo avisar',
+  'Som e vibração': 'Sonido y vibración',
+  'Só vibração': 'Solo vibración',
+  'Silencioso': 'Silencioso',
+  'Com o app aberto, o aviso vem na hora. Com a tela apagada, vem por notificação, às vezes com até 1 minuto de atraso; se o Android fechar o app para poupar bateria, não toca. Durante a pausa, o tempo não conta na sessão.': 'Con la app abierta, el aviso llega a tiempo. Con la pantalla apagada, llega como notificación, a veces con hasta 1 minuto de retraso; si Android cierra la app para ahorrar batería, no suena. El tiempo de pausa no cuenta en la sesión.',
+  '⏸ Em pausa': '⏸ En pausa',
+  '⏰ A pausa acabou': '⏰ La pausa terminó',
+  'Encerrar sessão': 'Terminar sesión',
+  'Voltar ao crochê': 'Volver al crochet',
+  'A pausa acabou': 'La pausa terminó',
+  'Hora de voltar ao crochê?': '¿Hora de volver al crochet?',
+  'Que tal uma pausa para alongar as mãos?': '¿Qué tal una pausa para estirar las manos?',
+  'Aviso de pausa durante a sessão: a cada 40 minutos (ou 30, 45, 60, 90) o app toca um “plim”, vibra e sugere uma pausa para alongar as mãos, com opções de 10 a 30 minutos. Na pausa o cronômetro para e avisa quando ela acabar. Com a tela apagada, vem por notificação. Ajuste em Ajustes → Contador e leitor.': 'Aviso de pausa durante la sesión: cada 40 minutos (o 30, 45, 60, 90) la app suena, vibra y sugiere una pausa para estirar las manos, con opciones de 10 a 30 minutos. En la pausa el cronómetro se detiene y avisa cuando termina. Con la pantalla apagada, llega como notificación. Ajústalo en Ajustes → Contador y lector.',
 };
 
 const padroes = [
