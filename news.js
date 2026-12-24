@@ -1,5 +1,8 @@
 // Novidades de cada versão, da mais nova para a mais antiga. Ao lançar uma versão, acrescente uma entrada no topo.
 export const NEWS = [
+  { v: '0.43.2', d: '2026-12-24', items: [
+    'Receita feita a partir de uma ideia: “Salvar e terminar” agora leva para a página da receita, e não de volta para a ideia.',
+  ] },
   { v: '0.43.1', d: '2026-12-24', items: [
     'Cronômetro na barra de baixo (modo seguir e leitor): os números não saem mais do botão.',
   ] },

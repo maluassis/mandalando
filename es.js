@@ -844,6 +844,7 @@ const textos = {
   'Toque numa carreira para dizer que você está nela. Cada parte guarda o seu progresso: dá para ir de uma parte para outra.': 'Toca una vuelta para indicar que estás en ella. Cada parte guarda su progreso: puedes ir de una parte a otra.',
   'Partes independentes nas receitas escritas: cada parte (###) guarda o próprio progresso. Tocar numa carreira de outra parte só muda para ela, sem marcar o resto como feito; ao terminar uma parte, o + leva para a próxima que ainda falta. Vale também para o + do Contador.': 'Partes independientes en las recetas escritas: cada parte (###) guarda su propio progreso. Tocar una vuelta de otra parte solo cambia a ella, sin marcar el resto como hecho; al terminar una parte, el + lleva a la siguiente que falta. También vale para el + del Contador.',
   'Cronômetro na barra de baixo (modo seguir e leitor): os números não saem mais do botão.': 'Cronómetro en la barra inferior (modo seguir y lector): los números ya no se salen del botón.',
+  'Receita feita a partir de uma ideia: “Salvar e terminar” agora leva para a página da receita, e não de volta para a ideia.': 'Receta hecha a partir de una idea: “Guardar y terminar” ahora lleva a la página de la receta, no de vuelta a la idea.',
 };
 
 const padroes = [

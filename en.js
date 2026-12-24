@@ -886,6 +886,7 @@ const textos = {
   'Toque numa carreira para dizer que você está nela. Cada parte guarda o seu progresso: dá para ir de uma parte para outra.': 'Tap a round to say you are on it. Each part keeps its own progress: you can move from one part to another.',
   'Partes independentes nas receitas escritas: cada parte (###) guarda o próprio progresso. Tocar numa carreira de outra parte só muda para ela, sem marcar o resto como feito; ao terminar uma parte, o + leva para a próxima que ainda falta. Vale também para o + do Contador.': 'Independent parts in written patterns: each part (###) keeps its own progress. Tapping a round in another part just switches to it, without marking the rest as done; when you finish a part, + takes you to the next one still to do. This also applies to the Counter’s +.',
   'Cronômetro na barra de baixo (modo seguir e leitor): os números não saem mais do botão.': 'Timer in the bottom bar (follow mode and reader): the numbers no longer spill out of the button.',
+  'Receita feita a partir de uma ideia: “Salvar e terminar” agora leva para a página da receita, e não de volta para a ideia.': 'Pattern made from an idea: “Save and finish” now takes you to the pattern page, not back to the idea.',
 };
 
 const padroes = [

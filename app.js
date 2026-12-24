@@ -8,7 +8,7 @@ import { LANG, LANGS, LOCALE, setLang, langChosen, suggestLang, startTranslating
 import { createStock, ICON_SCAN } from './stock.js';
 import { createCatalog } from './catalog.js';
 import { createWriter } from './writer.js';
-const APP_VERSION = '0.43.1';
+const APP_VERSION = '0.43.2';
 
 /* ---------- utilidades ---------- */
 const $ = (s, r = document) => r.querySelector(s);
@@ -1580,7 +1580,7 @@ function inspView(id) {
     ${i.videos?.length ? `<div class="actions">${i.videos.map((u, k) => safeUrl(u) ? `<a class="btn small" href="${esc(u)}" target="_blank" rel="noopener">▶ ${tr('Vídeo')} ${k + 2}</a>` : '').join('')}</div>` : ''}
     ${link && !inspImg(i) ? `<button class="btn small" data-act="ifetch" data-id="${i.id}">Buscar imagem do link</button>` : ''}
     <div class="actions"><button class="btn primary" data-act="ito-proj" data-id="${i.id}">Começar projeto com esta ideia</button>
-      ${(() => { const had = S.recipes.find(r => r.fromInsp === i.id && !r.deleted), yt = writer.ytId(i.url || ''); return had ? `<a class="btn" href="#escrever-${had.id}" data-close>📝 Abrir a receita escrita</a>` : `<button class="btn" data-act="ito-rec" data-id="${i.id}">📝 ${yt ? 'Escrever receita do vídeo' : 'Escrever receita desta ideia'}</button>`; })()}
+      ${(() => { const had = S.recipes.find(r => r.fromInsp === i.id && !r.deleted), yt = writer.ytId(i.url || ''); return had ? `<a class="btn" href="#escrever-${had.id}" data-close data-fromidea>📝 Abrir a receita escrita</a>` : `<button class="btn" data-act="ito-rec" data-id="${i.id}">📝 ${yt ? 'Escrever receita do vídeo' : 'Escrever receita desta ideia'}</button>`; })()}
       <button class="btn small" data-act="iedit" data-id="${i.id}">Editar</button>
       <button class="btn small danger" data-act="idel" data-id="${i.id}">Excluir</button>
       <button class="btn small ghost" data-close>Fechar</button></div></div></div>`);
@@ -2614,7 +2614,7 @@ const ACT = {
       author: '', link, ...(i.videos?.length ? { videos: [...i.videos] } : {}), source: yt ? 'YouTube' : guessSource(link), wstatus: '', note: i.note || '', thumb: img ? await shrink(img, 600) : null, fromInsp: i.id, createdAt: Date.now() };
     await save('recipes', r);
     toast(yt ? 'Receita criada. O vídeo abre em cima do texto: use “⏱ Anotar aqui” para marcar os minutos.' : 'Receita criada');
-    go(`#escrever-${r.id}`);
+    writer.fromIdea(r.id); go(`#escrever-${r.id}`);
     if (yt) setTimeout(() => { const b = $('[data-act=wvideo]'); if (b && b.getAttribute('aria-pressed') !== 'true') b.click(); }, 700);
   },
   'ito-proj': async el => {

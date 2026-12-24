@@ -843,6 +843,7 @@ const textos = {
   'Toque numa carreira para dizer que você está nela. Cada parte guarda o seu progresso: dá para ir de uma parte para outra.': '今編んでいる段をタップしてください。パーツごとに進み具合を保存するので、パーツを行き来できます。',
   'Partes independentes nas receitas escritas: cada parte (###) guarda o próprio progresso. Tocar numa carreira de outra parte só muda para ela, sem marcar o resto como feito; ao terminar uma parte, o + leva para a próxima que ainda falta. Vale também para o + do Contador.': '書いたレシピのパーツが独立しました：パーツ（###）ごとに進み具合を保存します。別のパーツの段をタップするとそこへ切り替わるだけで、残りを完了扱いにしません。パーツを編み終えると、+ でまだのパーツへ進みます。カウンターの + も同じです。',
   'Cronômetro na barra de baixo (modo seguir e leitor): os números não saem mais do botão.': '下のバーのタイマー（追従モードとリーダー）：数字がボタンからはみ出さなくなりました。',
+  'Receita feita a partir de uma ideia: “Salvar e terminar” agora leva para a página da receita, e não de volta para a ideia.': 'アイデアから作ったレシピ：「保存して終了」でアイデアではなくレシピのページへ移動するようになりました。',
 };
 
 const padroes = [

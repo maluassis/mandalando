@@ -232,11 +232,14 @@ export function createWriter(api) {
   }
 
   // de onde o editor foi aberto (ex.: o projeto com o cronômetro): "Salvar e terminar" volta para lá
-  let cameFrom = { id: '', hash: '' };
+  let cameFrom = { id: '', hash: '' }, ideaNext = '';
+  // aberto a partir de uma ideia (receita nova de um vídeo): terminar leva para a receita, que é o que você está fazendo
+  const fromIdea = id => { ideaNext = id; };
+  document.addEventListener('click', e => { const a = e.target.closest?.('a[data-fromidea]'); if (a) ideaNext = a.getAttribute('href').slice(10); }, true);
   addEventListener('hashchange', e => {
     const to = location.hash, from = new URL(e.oldURL).hash;
     const m = to.match(/^#escrever-(.+)$/);
-    if (m && !from.startsWith('#escrever-')) cameFrom = { id: m[1], hash: from };
+    if (m && !from.startsWith('#escrever-')) { cameFrom = { id: m[1], hash: ideaNext === m[1] ? '' : from }; ideaNext = ''; }
   });
   // a tela pode ter sido desenhada antes deste aviso: acerta o link na hora do toque
   document.addEventListener('click', e => { const b = e.target.closest?.('#wdone'); const m = location.hash.match(/^#escrever-(.+)$/); if (b && m) b.href = backTo(m[1]); }, true);
@@ -1167,7 +1170,7 @@ ${o.forPdf ? '' : `<button class="pdf" onclick="print()">${esc(T('Salvar como PD
 
   return {
     pdfReady,
-    followView, followMount, leave, testsCard, photosCard, rowsOf, ytId, vidsOf, syncParts,
+    followView, followMount, leave, testsCard, photosCard, rowsOf, ytId, vidsOf, syncParts, fromIdea,
     create, view, mount, flush, textHtml, formFields, readForm, situName,
     hasText: r => !!(r?.text || '').trim(),
     acts: {
