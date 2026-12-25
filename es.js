@@ -875,6 +875,8 @@ const textos = {
   'Sincronização completa: além de projetos, receitas e ideias, agora vão para o OneDrive o estoque (com fotos), os ajustes (tema, letra, régua, aviso de pausa…), paletas, categorias, catálogo, a posição em cada PDF, o progresso das partes e as fotos das etapas das receitas escritas. Fica num arquivo da pasta .mandalando do cofre, que o Obsidian não mostra. Na primeira vez, valem as escolhas do aparelho que já era usado.': 'Sincronización completa: además de proyectos, recetas e ideas, ahora van a OneDrive el inventario (con fotos), los ajustes (tema, letra, regla, aviso de pausa…), paletas, categorías, catálogo, la posición en cada PDF, el progreso de las partes y las fotos de los pasos de las recetas escritas. Queda en un archivo de la carpeta .mandalando del almacén, que Obsidian no muestra. La primera vez, valen las elecciones del dispositivo que ya se usaba.',
   'Voltar para os projetos': 'Volver a los proyectos',
   'Aba Trabalhar: o botão ‹ voltar fica fixo na barra de ferramentas, e a barra usa a largura toda quando o ☰ e a casinha se escondem ao rolar a receita.': 'Pestaña Trabajar: el botón ‹ volver queda fijo en la barra de herramientas, y la barra usa todo el ancho cuando ☰ y la casita se esconden al desplazar la receta.',
+  'Pausados': 'En pausa',
+  'Projetos: filtros separados para Em andamento, Pausados, Planejados e Finalizados (antes pausados e em andamento vinham juntos), cada um com a quantidade de projetos.': 'Proyectos: filtros separados para En curso, En pausa, Planificados y Terminados (antes en pausa y en curso iban juntos), cada uno con la cantidad de proyectos.',
 };
 
 const padroes = [

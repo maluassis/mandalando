@@ -917,6 +917,8 @@ const textos = {
   'Sincronização completa: além de projetos, receitas e ideias, agora vão para o OneDrive o estoque (com fotos), os ajustes (tema, letra, régua, aviso de pausa…), paletas, categorias, catálogo, a posição em cada PDF, o progresso das partes e as fotos das etapas das receitas escritas. Fica num arquivo da pasta .mandalando do cofre, que o Obsidian não mostra. Na primeira vez, valem as escolhas do aparelho que já era usado.': 'Full sync: besides projects, patterns and ideas, OneDrive now gets the stash (with photos), settings (theme, text size, ruler, break reminder…), palettes, categories, catalog, the position in each PDF, part progress and the step photos of written patterns. It lives in a file in the vault’s .mandalando folder, which Obsidian doesn’t show. The first time, the choices of the device you already used win.',
   'Voltar para os projetos': 'Back to projects',
   'Aba Trabalhar: o botão ‹ voltar fica fixo na barra de ferramentas, e a barra usa a largura toda quando o ☰ e a casinha se escondem ao rolar a receita.': 'Work tab: the ‹ back button stays fixed in the toolbar, and the toolbar uses the full width when ☰ and the home button hide as you scroll the pattern.',
+  'Pausados': 'Paused',
+  'Projetos: filtros separados para Em andamento, Pausados, Planejados e Finalizados (antes pausados e em andamento vinham juntos), cada um com a quantidade de projetos.': 'Projects: separate filters for In progress, Paused, Planned and Finished (paused and in progress used to be together), each with its number of projects.',
 };
 
 const padroes = [

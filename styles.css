@@ -981,3 +981,6 @@ input[type=radio],input[type=checkbox]{width:20px;height:20px;min-height:0;margi
 .wfollow .wftop{transition:padding-right .25s ease}
 body.navhide .wfollow .wftop{padding-right:max(16px,env(safe-area-inset-right,0px))}
 .wfollow .wftop .wback{flex:none;font-size:20px;line-height:1}
+
+/* contagem nos filtros de projetos */
+.chip .fcount{font-size:.8em;opacity:.7;font-weight:700;margin-left:2px}

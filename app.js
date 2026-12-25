@@ -8,7 +8,7 @@ import { LANG, LANGS, LOCALE, setLang, langChosen, suggestLang, startTranslating
 import { createStock, ICON_SCAN } from './stock.js';
 import { createCatalog } from './catalog.js';
 import { createWriter } from './writer.js';
-const APP_VERSION = '0.46.1';
+const APP_VERSION = '0.46.2';
 
 /* ---------- utilidades ---------- */
 const $ = (s, r = document) => r.querySelector(s);
@@ -823,10 +823,10 @@ function pickRecipe(curId, onPick) {
   $('#prlist .pmit[aria-pressed=true]')?.scrollIntoView({ block: 'center' });
 }
 function vHome() {
-  const active = S.projects.filter(p => p.status === 'andamento' || p.status === 'pausado');
-  homeFilter ??= active.length ? 'ativos' : 'todos';
-  const F = { ativos: p => p.status === 'andamento' || p.status === 'pausado', planejado: p => p.status === 'planejado', finalizado: p => p.status === 'finalizado', todos: () => true };
-  const labels = { ativos: 'Em andamento', planejado: 'Planejados', finalizado: 'Finalizados', todos: 'Todos' };
+  const active = S.projects.filter(p => p.status === 'andamento');
+  const F = { andamento: p => p.status === 'andamento', pausado: p => p.status === 'pausado', planejado: p => p.status === 'planejado', finalizado: p => p.status === 'finalizado', todos: () => true };
+  if (!F[homeFilter]) homeFilter = active.length ? 'andamento' : 'todos';
+  const labels = { andamento: 'Em andamento', pausado: 'Pausados', planejado: 'Planejados', finalizado: 'Finalizados', todos: 'Todos' };
   const list = S.projects.filter(F[homeFilter]).sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
   const month = today().slice(0, 7), year = today().slice(0, 4);
   const minMonth = S.sessions.filter(s => s.date?.startsWith(month)).reduce((t, s) => t + (+s.minutes || 0), 0);
@@ -840,7 +840,7 @@ function vHome() {
     <div class="stats"><div><b>${active.length}</b><span>em andamento</span></div><div><b>${fmtMin(minMonth)}</b><span>de crochê este mês</span></div><div><b>${doneYear}</b><span>finalizados em ${year}</span></div></div></header>
   ${timerBanner()}
   <section class="band">
-    <div class="chips scroll" role="group" aria-label="Filtrar projetos">${Object.keys(F).map(k => `<button class="chip" data-act="filter" data-f="${k}" aria-pressed="${k === homeFilter}">${labels[k]}</button>`).join('')}</div>
+    <div class="chips scroll" role="group" aria-label="Filtrar projetos">${Object.keys(F).map(k => `<button class="chip" data-act="filter" data-f="${k}" aria-pressed="${k === homeFilter}">${labels[k]} <small class="fcount">${S.projects.filter(F[k]).length}</small></button>`).join('')}</div>
     ${list.length ? `<div class="chips plview" role="group" aria-label="Visualização"><span class="hint">Ver:</span>${[['cards', '▤ Cartões'], ['g3', '▦ 3'], ['g4', '▦ 4']].map(([v, n]) => `<button class="chip small" data-act="plview" data-v="${v}" aria-pressed="${(prefs().plview || 'cards') === v}">${n}</button>`).join('')}${list.length > 1 ? `<button class="chip small${PSEL ? ' on' : ''}" data-act="psel" style="margin-left:auto">${PSEL ? 'Concluir' : 'Selecionar'}</button>` : ''}</div>` : ''}
     <div class="grid${prefs().plview && prefs().plview !== 'cards' ? ' gview ' + prefs().plview : ''}" id="list">${cards}</div>
     ${list.length ? '' : `<div class="empty"><h2>${S.projects.length ? 'Nada por aqui' : 'Seu primeiro projeto'}</h2><p>${S.projects.length ? 'Nenhum projeto com esse status.' : 'Cadastre a peça que está nas suas agulhas agora.'}</p><a class="btn primary" href="#novo">Novo projeto</a></div>`}

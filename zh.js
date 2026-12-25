@@ -874,6 +874,8 @@ const textos = {
   'Sincronização completa: além de projetos, receitas e ideias, agora vão para o OneDrive o estoque (com fotos), os ajustes (tema, letra, régua, aviso de pausa…), paletas, categorias, catálogo, a posição em cada PDF, o progresso das partes e as fotos das etapas das receitas escritas. Fica num arquivo da pasta .mandalando do cofre, que o Obsidian não mostra. Na primeira vez, valem as escolhas do aparelho que já era usado.': '完整同步：除了项目、食谱和灵感，库存（含照片）、设置（主题、字号、阅读尺、休息提醒…）、配色、分类、作品集、每个PDF的位置、各部分进度和书面食谱的步骤照片也会同步到 OneDrive。保存在库里的 .mandalando 文件夹中，Obsidian 不会显示。第一次同步时，以原来使用的设备的选择为准。',
   'Voltar para os projetos': '返回项目',
   'Aba Trabalhar: o botão ‹ voltar fica fixo na barra de ferramentas, e a barra usa a largura toda quando o ☰ e a casinha se escondem ao rolar a receita.': '“编织”标签：‹ 返回按钮固定在工具栏上；滚动食谱时 ☰ 和主页按钮隐藏，工具栏会占满整个宽度。',
+  'Pausados': '已暂停',
+  'Projetos: filtros separados para Em andamento, Pausados, Planejados e Finalizados (antes pausados e em andamento vinham juntos), cada um com a quantidade de projetos.': '项目：“进行中”“已暂停”“计划中”“已完成”分开筛选（以前暂停和进行中是在一起的），每个都显示项目数量。',
 };
 
 const padroes = [
