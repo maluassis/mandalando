@@ -885,6 +885,7 @@ const textos = {
   'Aba Trabalhar: o botão ‹ voltar fica fixo na barra de ferramentas, e a barra usa a largura toda quando o ☰ e a casinha se escondem ao rolar a receita.': 'Вкладка «Работа»: кнопка ‹ назад закреплена на панели инструментов, а панель занимает всю ширину, когда ☰ и домик прячутся при прокрутке рецепта.',
   'Pausados': 'На паузе',
   'Projetos: filtros separados para Em andamento, Pausados, Planejados e Finalizados (antes pausados e em andamento vinham juntos), cada um com a quantidade de projetos.': 'Проекты: отдельные фильтры «В работе», «На паузе», «В планах» и «Готово» (раньше «на паузе» и «в работе» были вместе), у каждого — число проектов.',
+  'O app agora gira: funciona na vertical e na horizontal (no celular e no tablet).': 'Приложение теперь поворачивается: работает в вертикальном и горизонтальном положении (на телефоне и планшете).',
 };
 
 const padroes = [

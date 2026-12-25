@@ -919,6 +919,7 @@ const textos = {
   'Aba Trabalhar: o botão ‹ voltar fica fixo na barra de ferramentas, e a barra usa a largura toda quando o ☰ e a casinha se escondem ao rolar a receita.': 'Work tab: the ‹ back button stays fixed in the toolbar, and the toolbar uses the full width when ☰ and the home button hide as you scroll the pattern.',
   'Pausados': 'Paused',
   'Projetos: filtros separados para Em andamento, Pausados, Planejados e Finalizados (antes pausados e em andamento vinham juntos), cada um com a quantidade de projetos.': 'Projects: separate filters for In progress, Paused, Planned and Finished (paused and in progress used to be together), each with its number of projects.',
+  'O app agora gira: funciona na vertical e na horizontal (no celular e no tablet).': 'The app now rotates: it works in portrait and landscape (on phone and tablet).',
 };
 
 const padroes = [

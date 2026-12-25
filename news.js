@@ -1,5 +1,8 @@
 // Novidades de cada versão, da mais nova para a mais antiga. Ao lançar uma versão, acrescente uma entrada no topo.
 export const NEWS = [
+  { v: '0.46.3', d: '2026-12-25', items: [
+    'O app agora gira: funciona na vertical e na horizontal (no celular e no tablet).',
+  ] },
   { v: '0.46.2', d: '2026-12-25', items: [
     'Projetos: filtros separados para Em andamento, Pausados, Planejados e Finalizados (antes pausados e em andamento vinham juntos), cada um com a quantidade de projetos.',
   ] },

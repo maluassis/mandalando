@@ -876,6 +876,7 @@ const textos = {
   'Aba Trabalhar: o botão ‹ voltar fica fixo na barra de ferramentas, e a barra usa a largura toda quando o ☰ e a casinha se escondem ao rolar a receita.': '「作業」タブ：‹ 戻るボタンがツールバーに固定され、レシピをスクロールして ☰ とホームが隠れるとツールバーが全幅を使います。',
   'Pausados': '一時停止中',
   'Projetos: filtros separados para Em andamento, Pausados, Planejados e Finalizados (antes pausados e em andamento vinham juntos), cada um com a quantidade de projetos.': 'プロジェクト：「進行中」「一時停止中」「予定」「完成」を別々に絞り込めるようになりました（以前は一時停止と進行中が一緒でした）。それぞれ件数も表示します。',
+  'O app agora gira: funciona na vertical e na horizontal (no celular e no tablet).': 'アプリが回転するようになりました：縦向きでも横向きでも使えます（スマホとタブレット）。',
 };
 
 const padroes = [

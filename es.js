@@ -877,6 +877,7 @@ const textos = {
   'Aba Trabalhar: o botão ‹ voltar fica fixo na barra de ferramentas, e a barra usa a largura toda quando o ☰ e a casinha se escondem ao rolar a receita.': 'Pestaña Trabajar: el botón ‹ volver queda fijo en la barra de herramientas, y la barra usa todo el ancho cuando ☰ y la casita se esconden al desplazar la receta.',
   'Pausados': 'En pausa',
   'Projetos: filtros separados para Em andamento, Pausados, Planejados e Finalizados (antes pausados e em andamento vinham juntos), cada um com a quantidade de projetos.': 'Proyectos: filtros separados para En curso, En pausa, Planificados y Terminados (antes en pausa y en curso iban juntos), cada uno con la cantidad de proyectos.',
+  'O app agora gira: funciona na vertical e na horizontal (no celular e no tablet).': 'La app ahora gira: funciona en vertical y en horizontal (en el móvil y en la tableta).',
 };
 
 const padroes = [

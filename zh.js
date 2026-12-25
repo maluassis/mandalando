@@ -876,6 +876,7 @@ const textos = {
   'Aba Trabalhar: o botão ‹ voltar fica fixo na barra de ferramentas, e a barra usa a largura toda quando o ☰ e a casinha se escondem ao rolar a receita.': '“编织”标签：‹ 返回按钮固定在工具栏上；滚动食谱时 ☰ 和主页按钮隐藏，工具栏会占满整个宽度。',
   'Pausados': '已暂停',
   'Projetos: filtros separados para Em andamento, Pausados, Planejados e Finalizados (antes pausados e em andamento vinham juntos), cada um com a quantidade de projetos.': '项目：“进行中”“已暂停”“计划中”“已完成”分开筛选（以前暂停和进行中是在一起的），每个都显示项目数量。',
+  'O app agora gira: funciona na vertical e na horizontal (no celular e no tablet).': '应用现在可以旋转：竖屏和横屏都能用（手机和平板）。',
 };
 
 const padroes = [
