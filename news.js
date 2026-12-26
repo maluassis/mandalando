@@ -1,5 +1,8 @@
 // Novidades de cada versão, da mais nova para a mais antiga. Ao lançar uma versão, acrescente uma entrada no topo.
 export const NEWS = [
+  { v: '0.49.1', d: '2026-12-26', items: [
+    'Depois de um trecho “até a medida”, as carreiras seguintes continuam a contagem real (se você foi até a C30, a próxima vira C31), na receita e na barra de baixo.',
+  ] },
   { v: '0.49.0', d: '2026-12-26', items: [
     'Receitas por medida: escreva uma carreira como “C6-?:” (ou “C6-40 (?):”, com 40 de estimativa) para “repita até 40 cm”. No modo seguir, ela vira um espaço para marcar cada carreira feita com o +, anotar a medida em qualquer uma (o app mostra quanto falta para a meta escrita na carreira) e tocar em “Cheguei na medida” para seguir. No editor, o botão “+ C ?” escreve a carreira.',
   ] },

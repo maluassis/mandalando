@@ -995,6 +995,7 @@ const textos = {
   'Cheguei na medida': '到尺寸了',
   'Carreira até a medida': '钩到尺寸的行',
   'Receitas por medida: escreva uma carreira como “C6-?:” (ou “C6-40 (?):”, com 40 de estimativa) para “repita até 40 cm”. No modo seguir, ela vira um espaço para marcar cada carreira feita com o +, anotar a medida em qualquer uma (o app mostra quanto falta para a meta escrita na carreira) e tocar em “Cheguei na medida” para seguir. No editor, o botão “+ C ?” escreve a carreira.': '按尺寸的图解：把一行写成“C6-?:”（或“C6-40 (?):”，40 为估计）表示“重复到 40 厘米”。在跟随模式中它会变成一个区域：每钩一行点 +，可在任意一行记下尺寸（应用会显示离行中写的目标还差多少），点“到尺寸了”继续。在编辑器中，“+ C ?”按钮会写出这一行。',
+  'Depois de um trecho “até a medida”, as carreiras seguintes continuam a contagem real (se você foi até a C30, a próxima vira C31), na receita e na barra de baixo.': '“到尺寸为止”的一段之后，后面的行按实际行数继续编号（如果你钩到第 30 行，下一行就是第 31 行），图解和底部栏都一样。',
 };
 
 const padroes = [

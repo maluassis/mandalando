@@ -352,8 +352,8 @@ export function render(r, o) {
     const prog = ` <span class="fprog">${rs.prog || ''}</span>`;
     used.add(photoKey(it.part, it.a));
     const ph = (o.photos?.[photoKey(it.part, it.a)] || []).map(u => `<img class="wph" src="${u}" alt="" loading="lazy">`).join('');
-    out.push(`<div class="rd${cur != null ? ' frow' : ''}${state}"${cur != null ? ` data-act="wgo" data-g="${it.gs}" data-i="${it.i0}" data-a="${it.a}" data-n="${it.n}" data-ps="${it.ps}" data-l="${it.L}" data-m="${it.m}" data-rel="${it.rel}"` : ''}${cur != null && it.open ? ` data-open="${esc(photoKey(it.part, it.a))}" data-word="${esc(it.word)}" data-goal="${goalCm(it._all)}" data-est="${it.est || ''}"` : ''}${it.color?.hex ? ` style="--y:${esc(it.color.hex)}"` : ''} data-r="${it.a}" data-range="${range}">
-      <div class="rh"><span class="rnum${range.length > 3 ? ' rng' : ''}">${state === ' done' ? '✓' : range}</span><span class="rlab">${esc(lab(it.word, range))}${it.open ? ` <span class="wopentag">${esc(tr('até a medida'))}</span>` : ''}${prog}</span></div>
+    out.push(`<div class="rd${cur != null ? ' frow' : ''}${state}"${cur != null ? ` data-act="wgo" data-g="${it.gs}" data-i="${it.i0}" data-a="${it.a}" data-n="${it.n}" data-ps="${it.ps}" data-l="${it.L}" data-m="${it.m}" data-rel="${it.rel}" data-w="${esc(it.word)}"` : ''}${cur != null && it.open ? ` data-open="${esc(photoKey(it.part, it.a))}" data-word="${esc(it.word)}" data-goal="${goalCm(it._all)}" data-est="${it.est || ''}"` : ''}${it.color?.hex ? ` style="--y:${esc(it.color.hex)}"` : ''} data-r="${it.a}" data-range="${range}">
+      <div class="rh"><span class="rnum${range.length > 3 ? ' rng' : ''}">${state === ' done' ? '✓' : range}</span><span class="rlab"><span class="rlt">${esc(lab(it.word, range))}</span>${it.open ? ` <span class="wopentag">${esc(tr('até a medida'))}</span>` : ''}${prog}</span></div>
       <div class="rb">${ph ? `<div class="wphs">${ph}</div>` : ''}${it.lines.map(x => `<p class="ln">${inline(x)}</p>`).join('')}${cur != null && it.n > 1 && it.n <= 40 ? `<div class="fdots rdots">${rowDots(g.v, it, g.act)}</div>` : ''}${cur != null && it.open ? '<div class="wopen"></div>' : ''}</div>
       <div class="rc">${count ? `<span class="cnt${it.count ? '' : ' auto'}"${it.count ? '' : ` title="${esc(tr('Contagem automática, confira'))}"`}>${it.count ? '' : '≈ '}${count}</span>` : ''}</div>
     </div>`);
@@ -381,7 +381,7 @@ export function render(r, o) {
 // linhas que o modo seguir percorre (faixas "Rnd 7-12" viram 6 carreiras)
 export function steps(text) {
   const items = parse(text), out = [];
-  const add = (it, c) => { for (let k = it.a; k <= it.b; k++) out.push({ label: lab(it.word, k) + (it.m > 1 ? ` · ${it.part} ${c + 1}/${it.m}` : ''), part: it.part, a: it.a, range: it.n > 1 ? `${it.a}–${it.b}` : '', ...(it.open ? { open: photoKey(it.part, it.a) + (it.m > 1 ? `#${c}` : ''), word: it.word, suf: it.m > 1 ? ` · ${it.part} ${c + 1}/${it.m}` : '' } : {}) }); };
+  const add = (it, c) => { const suf = it.m > 1 ? ` · ${it.part} ${c + 1}/${it.m}` : ''; for (let k = it.a; k <= it.b; k++) out.push({ label: lab(it.word, k) + suf, part: it.part, a: it.a, range: it.n > 1 ? `${it.a}–${it.b}` : '', word: it.word, k, c, suf, ...(it.open ? { open: photoKey(it.part, it.a) + (it.m > 1 ? `#${c}` : '') } : {}) }); };
   for (let k = 0; k < items.length; k++) {
     const it = items[k];
     if (it.t === 'part') {

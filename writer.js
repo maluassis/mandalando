@@ -997,15 +997,17 @@ ${o.forPdf ? '' : `<button class="pdf" onclick="print()">${esc(T('Salvar como PD
   /* carreira "até a medida" (C6-?:): ocupa um lugar na receita; dentro dela você marca cada carreira feita
      (com nota, ex.: "32 cm") até chegar na medida. Registro no projeto: p.openLog[chave] = [{ n, t }] */
   const logOf = (p, key) => p?.openLog?.[key] || [];
+  const shiftAt = (st, p, v) => { let sh = 0; const s = st[v]; for (let j = 0; j < v; j++) { const o = st[j]; if (o.open && o.part === s.part && o.c === s.c && o.a < s.a) sh += Math.max(0, logOf(p, o.open).length - 1); } return sh; };
+  const labelAt = (st, p, v) => { const s = st[v]; if (!s) return ''; const sh = shiftAt(st, p, v); return WR.lab(s.word, (s.open ? s.a + logOf(p, s.open).length : s.k) + sh) + s.suf; };
   const nowFor = (r, p, v, PV) => {
-    const st = stepsOf(r), rows = st.map(x => x.label), n = rows.length;
+    const st = stepsOf(r), n = st.length;
     if (!n) return ''; if (v >= n) return esc(tr('✓ Tudo feito'));
-    const s = st[v], lb = s.open ? WR.lab(s.word, s.a + logOf(p, s.open).length) + s.suf : rows[v];
+    const lb = labelAt(st, p, v);
     return PV?.A ? nowHtml(lb, v - PV.A.gs, PV.A.ge - PV.A.gs) : nowHtml(lb, v, n);
   };
   const openKey = (el, v) => { const m = +el.dataset.m || 1; if (m < 2) return el.dataset.open; const st = WR.rstate(v, { ps: +el.dataset.ps, L: +el.dataset.l, m, rel: +el.dataset.rel || 0, n: 1 }); return `${el.dataset.open}#${st.c || 0}`; };
   function openFill(el, p, v) {
-    const key = openKey(el, v), log = logOf(p, key), a = +el.dataset.a, w = el.dataset.word, goal = +el.dataset.goal || 0, est = +el.dataset.est || 0;
+    const key = openKey(el, v), log = logOf(p, key), a = +el.dataset.a + (+el.dataset.sh || 0), w = el.dataset.word, goal = +el.dataset.goal || 0, est = +el.dataset.est || 0;
     const box = el.querySelector('.wopen'); if (!box) return;
     box.dataset.key = key;
     // última medida anotada: quanto falta para a meta
@@ -1017,8 +1019,17 @@ ${o.forPdf ? '' : `<button class="pdf" onclick="print()">${esc(T('Salvar como PD
       <div class="wobtns"><button type="button" class="btn small" data-act="woadd">+ ${esc(tr('Fiz mais uma carreira'))}</button><button type="button" class="btn small primary" data-act="wodone">✓ ${esc(tr('Cheguei na medida'))}</button></div>`;
   }
   function openFillAll(r, p) {
-    const PV = partView(r, p), v0 = curPos();
-    for (const el of $$('.frow[data-open]')) openFill(el, p, PV.gcur ? PV.gcur(+el.dataset.g).v : v0);
+    const PV = partView(r, p), v0 = curPos(), gv = el => PV.gcur ? PV.gcur(+el.dataset.g).v : v0, sh = {};
+    // numeração real: cada carreira depois de um trecho "até a medida" anda o tanto que o trecho cresceu
+    for (const el of $$('.frow')) {
+      const g = el.dataset.g, s = sh[g] || 0, a = +el.dataset.a + s, n = +el.dataset.n || 1, done = el.classList.contains('done');
+      el.dataset.sh = s;
+      const range = n > 1 ? `${a}–${a + n - 1}` : el.dataset.open ? `${a}…` : String(a);
+      const lt = el.querySelector('.rlt'); if (lt) lt.textContent = WR.lab(el.dataset.w || '', range);
+      const rn = el.querySelector('.rnum'); if (rn && !done) rn.textContent = range;
+      if (s) for (const b of el.querySelectorAll('.rdots button')) { const k = +b.dataset.k; b.setAttribute('aria-label', a + k); if (!b.classList.contains('on')) b.textContent = a + k; }
+      if (el.dataset.open) { openFill(el, p, gv(el)); sh[g] = s + Math.max(0, logOf(p, openKey(el, gv(el))).length - 1); }
+    }
   }
   async function openLog(fn) {
     const r = recipe(follow?.rid), p = r && readerProject(r.id, follow.pid); if (!p) return;
@@ -1186,7 +1197,7 @@ ${o.forPdf ? '' : `<button class="pdf" onclick="print()">${esc(T('Salvar como PD
   const curPos = () => { const r = recipe(follow?.rid); return r ? posOf(r, readerProject(r.id, follow.pid)) : 0; };
   async function stepPhoto(file) {
     const r = recipe(follow?.rid); if (!r) return;
-    const p = readerProject(r.id, follow.pid), st = stepsOf(r)[Math.min(curPos(), stepsOf(r).length - 1)], label = st?.label || '';
+    const p = readerProject(r.id, follow.pid), ST = stepsOf(r), st = ST[Math.min(curPos(), ST.length - 1)], label = st ? labelAt(ST, p, Math.min(curPos(), ST.length - 1)) : '';
     // a foto fica na própria receita (sai junto no PDF) e, com projeto, também nas fotos do projeto
     await addPhoto(r.id, st ? { label, key: WR.photoKey(st.part, st.a) } : null, file);
     if (p) await save('photos', { id: uid(), projectId: p.id, blob: await shrink(file, 1600), date: today(), caption: [r.title, label].filter(Boolean).join(' · '), final: false, createdAt: Date.now() });
