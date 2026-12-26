@@ -1067,3 +1067,14 @@ body.hedit .tgrid{padding-bottom:140px}
 .woms{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:8px 0 0}
 .wr .frow.wcycnow{outline:2px dashed var(--acc);outline-offset:2px;opacity:1!important;background:color-mix(in srgb,#ffd54f 38%,var(--wcard,var(--card)))!important;box-shadow:0 0 0 6px color-mix(in srgb,#ffd54f 30%,transparent),0 0 22px color-mix(in srgb,#ffd54f 55%,transparent)}
 .wr .frow.wcycnow .ln{color:var(--ink)}
+
+/* trecho "até a medida" mais enxuto: largura toda da carreira, sem caixa dentro de caixa */
+.wr .frow .wopen{grid-column:1/-1;margin:10px 0 0;padding:10px 0 0;border:0;border-top:1.5px dashed color-mix(in srgb,var(--acc) 55%,transparent);border-radius:0;background:none}
+.wonow{padding:8px 10px;margin:0 0 8px}
+.wopills{display:flex;flex-wrap:wrap;gap:5px}
+.wopill{display:inline-flex;gap:4px;align-items:baseline;padding:2px 9px;border-radius:99px;background:color-mix(in srgb,var(--acc) 22%,var(--card));font-weight:800;font-size:.8em;line-height:1.5}
+.wopill small{font-weight:700;color:var(--muted);font-size:.9em}
+.wogrid{gap:8px}
+.woc{min-width:3.2em;padding:3px 7px}
+.wobtns{gap:6px}
+.wobtns .btn{flex:1 1 auto;justify-content:center}

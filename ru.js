@@ -1039,6 +1039,8 @@ const textos = {
   'Meta (cm)': 'Цель (см)',
   'Medida anotada': 'Мерка записана',
   '“📏 Anotar medida” agora tem três campos opcionais: a medida da peça agora, quanto mede uma repetição (ex.: as 4 carreiras de C2 a C5) e a meta. Com isso o app estima a medida atual conforme você avança e mostra quantas repetições faltam e em qual carreira terminar (ex.: “termine na C21 (= C5)”).': '«📏 Записать мерку» теперь содержит три необязательных поля: мерка изделия сейчас, сколько занимает один повтор (напр., 4 ряда со 2-го по 5-й) и цель. По ним приложение оценивает текущий размер по ходу вязания и показывает, сколько повторов осталось и на каком ряду закончить (напр., «закончить на 21 (= 5)»).',
+  'Feche a repetição na': 'Закройте повтор на',
+  'Trecho “até a medida” mais enxuto: as repetições já feitas viram etiquetas pequenas (✓ 1ª C6–9…), só a atual fica aberta, o trecho usa a largura toda da carreira e os botões ficam lado a lado. Quando a estimativa chega na meta no meio de uma repetição, o app diz em qual carreira fechá-la.': 'Более компактный участок «до нужной мерки»: готовые повторы превращаются в маленькие метки (✓ 1-й 6–9…), раскрыт только текущий, участок занимает всю ширину ряда, кнопки стоят рядом. Если по оценке цель достигнута посреди повтора, приложение подскажет, на каком ряду его закрыть.',
 };
 
 const padroes = [

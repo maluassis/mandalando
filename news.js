@@ -1,5 +1,8 @@
 // Novidades de cada versão, da mais nova para a mais antiga. Ao lançar uma versão, acrescente uma entrada no topo.
 export const NEWS = [
+  { v: '0.52.1', d: '2026-12-26', items: [
+    'Trecho “até a medida” mais enxuto: as repetições já feitas viram etiquetas pequenas (✓ 1ª C6–9…), só a atual fica aberta, o trecho usa a largura toda da carreira e os botões ficam lado a lado. Quando a estimativa chega na meta no meio de uma repetição, o app diz em qual carreira fechá-la.',
+  ] },
   { v: '0.52.0', d: '2026-12-26', items: [
     '“📏 Anotar medida” agora tem três campos opcionais: a medida da peça agora, quanto mede uma repetição (ex.: as 4 carreiras de C2 a C5) e a meta. Com isso o app estima a medida atual conforme você avança e mostra quantas repetições faltam e em qual carreira terminar (ex.: “termine na C21 (= C5)”).',
   ] },

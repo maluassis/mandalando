@@ -1039,10 +1039,13 @@ ${o.forPdf ? '' : `<button class="pdf" onclick="print()">${esc(T('Salvar como PD
     if (cy) {
       const rep = Math.floor(len / L) + 1, pos = len % L, src = rowText(el.dataset.g, cy.f + pos);
       if (!done) now = `<div class="wonow"><p><b>${esc(tr('Agora'))}: <span translate="no">${esc(WR.lab(w, a + len))}</span></b> → ${esc(tr('como a'))} <b translate="no">${esc(like(len))}</b> <span class="muted">· ${esc(tr(`repetição ${rep}, carreira ${pos + 1} de ${L}`))}</span></p>${src ? `<div class="wosrc" translate="no">${[...src.querySelectorAll('.rb .ln')].map(x => `<p>${x.innerHTML}</p>`).join('')}</div>` : ''}</div>`;
-      const reps = Math.floor((done ? Math.max(0, len - 1) : len) / L) + 1;
-      for (let r = 0; r < reps; r++) {
-        let cells = ''; for (let i = 0; i < L; i++) { const j = r * L + i; if (done && j >= len) break; const st = j < len ? 'on' : j === len ? 'at' : ''; cells += `<span class="woc ${st}" translate="no"><b>${esc(WR.lab(w, a + j))}</b><small>= ${esc(like(j))}</small></span>`; }
-        grid += `<div class="worep"><span class="worl">${r + 1}ª</span><div>${cells}</div></div>`;
+      // repetições completas viram etiquetas pequenas; só a atual fica aberta
+      const full = Math.floor(len / L), open = done ? (len % L ? full : -1) : full;
+      const pills = []; for (let r = 0; r < full; r++) pills.push(`<span class="wopill" translate="no">✓ ${r + 1}ª <small>${esc(WR.lab(w, a + r * L))}–${a + r * L + L - 1}</small></span>`);
+      if (pills.length) grid += `<div class="wopills">${pills.join('')}</div>`;
+      if (open >= 0) {
+        let cells = ''; for (let i = 0; i < L; i++) { const j = open * L + i; if (done && j >= len) break; const st = j < len ? 'on' : j === len ? 'at' : ''; cells += `<span class="woc ${st}" translate="no"><b>${esc(WR.lab(w, a + j))}</b><small>= ${esc(like(j))}</small></span>`; }
+        grid += `<div class="worep"><span class="worl">${open + 1}ª</span><div>${cells}</div></div>`;
       }
     } else {
       if (!done) now = `<div class="wonow"><p><b>${esc(tr('Agora'))}: <span translate="no">${esc(WR.lab(w, a + len))}</span></b></p></div>`;
@@ -1051,8 +1054,8 @@ ${o.forPdf ? '' : `<button class="pdf" onclick="print()">${esc(T('Salvar como PD
     box.innerHTML = `${now}<div class="wohead"><b>${esc(tr('Carreiras feitas aqui'))}: ${len}</b>${cy ? ` <span>· ${esc(tr('ciclo de'))} ${L}</span>` : ''}${G ? ` <span>· ${esc(tr('meta'))} ${n1(G)} cm</span>` : ''}${rep ? ` <span>· ${esc(tr(L ? '1 repetição' : '1 carreira'))} = ${n1(rep)} cm</span>` : ''}${est && !plan ? ` <span>· ≈ ${esc(tr('até'))} ${esc(WR.lab(w, est))}</span>` : ''}</div>
       ${grid ? `<div class="wogrid">${grid}</div>` : `<p class="hint">${esc(tr('Toque em + a cada carreira feita.'))}</p>`}
       ${ms.length || info.meas?.length ? `<p class="woms">📏 ${ms.map(([k, n]) => `<button type="button" class="chip small" data-act="womeas" data-k="${k}" translate="no">${esc(WR.lab(w, a + k))} · ${esc(n)}</button>`).join(' ')}${(info.meas || []).map((x, j) => `<button type="button" class="chip small" data-act="womeas" data-m="${j}" translate="no">${x.i ? esc(WR.lab(w, a + x.i - 1)) : esc(tr('início'))} · ${n1(x.v)} cm</button>`).join(' ')}</p>` : ''}
-      ${left != null ? `<p class="woleft">${estNow !== lp.v ? `${esc(tr('agora'))} ≈ ${n1(estNow)} cm · ` : ''}${left > 0 ? `${esc(tr('Faltam'))} <b>${n1(left)} cm</b>${plan ? `<br>${plan}` : ''}` : `<b>${esc(tr('Chegou na medida!'))}</b>`}</p>` : ''}
-      <div class="wobtns"><button type="button" class="btn small" data-act="woadd">+ ${esc(tr('Fiz mais uma carreira'))}</button><button type="button" class="btn small ghost" data-act="womeas">📏 ${esc(tr('Anotar medida'))}</button><button type="button" class="btn small primary" data-act="wodone">✓ ${esc(tr('Cheguei na medida'))}</button></div>`;
+      ${left != null ? `<p class="woleft">${estNow !== lp.v ? `${esc(tr('agora'))} ≈ ${n1(estNow)} cm · ` : ''}${left > 0 ? `${esc(tr('Faltam'))} <b>${n1(left)} cm</b>${plan ? `<br>${plan}` : ''}` : `<b>${esc(tr('Chegou na medida!'))}</b>${L && len % L && !done ? ` ${esc(tr('Feche a repetição na'))} <b translate="no">${esc(WR.lab(w, a + Math.ceil(len / L) * L - 1))}</b> <span translate="no">(= ${esc(like(Math.ceil(len / L) * L - 1))})</span>.` : ''}`}</p>` : ''}
+      <div class="wobtns"><button type="button" class="btn small" data-act="woadd" aria-label="${esc(tr('Fiz mais uma carreira'))}">+ ${esc(tr('Carreira'))}</button><button type="button" class="btn small ghost" data-act="womeas" aria-label="${esc(tr('Anotar medida'))}">📏 ${esc(tr('Medida'))}</button><button type="button" class="btn small primary" data-act="wodone">✓ ${esc(tr('Cheguei na medida'))}</button></div>`;
   }
   function openFillAll(r, p) {
     const PV = partView(r, p), v0 = curPos(), gv = el => PV.gcur ? PV.gcur(+el.dataset.g).v : v0, sh = {};

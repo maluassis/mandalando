@@ -1030,6 +1030,8 @@ const textos = {
   'Meta (cm)': '目標（cm）',
   'Medida anotada': '寸法をメモしました',
   '“📏 Anotar medida” agora tem três campos opcionais: a medida da peça agora, quanto mede uma repetição (ex.: as 4 carreiras de C2 a C5) e a meta. Com isso o app estima a medida atual conforme você avança e mostra quantas repetições faltam e em qual carreira terminar (ex.: “termine na C21 (= C5)”).': '「📏 寸法をメモ」に任意の3項目が付きました：いまの作品の寸法、繰り返し1回の長さ（例：2〜5段の4段分）、目標。これで編み進めるたびに今の寸法を推定し、あと何回繰り返すか、どの段で終えるか（例：「終わりは21段（＝5段）」）を表示します。',
+  'Feche a repetição na': '繰り返しを閉じるのは',
+  'Trecho “até a medida” mais enxuto: as repetições já feitas viram etiquetas pequenas (✓ 1ª C6–9…), só a atual fica aberta, o trecho usa a largura toda da carreira e os botões ficam lado a lado. Quando a estimativa chega na meta no meio de uma repetição, o app diz em qual carreira fechá-la.': '「寸法まで」区間をすっきり：終わった繰り返しは小さなタグ（✓ 1回目 6〜9段…）になり、いまの回だけ開いて表示。区間は段の幅いっぱいを使い、ボタンは横並び。推定が繰り返しの途中で目標に届いたら、どの段で閉じるかを表示します。',
 };
 
 const padroes = [

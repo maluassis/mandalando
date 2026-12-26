@@ -1031,6 +1031,8 @@ const textos = {
   'Meta (cm)': 'Meta (cm)',
   'Medida anotada': 'Medida anotada',
   '“📏 Anotar medida” agora tem três campos opcionais: a medida da peça agora, quanto mede uma repetição (ex.: as 4 carreiras de C2 a C5) e a meta. Com isso o app estima a medida atual conforme você avança e mostra quantas repetições faltam e em qual carreira terminar (ex.: “termine na C21 (= C5)”).': '“📏 Anotar medida” ahora tiene tres campos opcionales: la medida de la pieza ahora, cuánto mide una repetición (ej.: las 4 vueltas de V2 a V5) y la meta. Con eso la app estima la medida actual a medida que avanzas y muestra cuántas repeticiones faltan y en qué vuelta terminar (ej.: “termina en la V21 (= V5)”).',
+  'Feche a repetição na': 'Cierra la repetición en la',
+  'Trecho “até a medida” mais enxuto: as repetições já feitas viram etiquetas pequenas (✓ 1ª C6–9…), só a atual fica aberta, o trecho usa a largura toda da carreira e os botões ficam lado a lado. Quando a estimativa chega na meta no meio de uma repetição, o app diz em qual carreira fechá-la.': 'Tramo “hasta la medida” más compacto: las repeticiones hechas se vuelven etiquetas pequeñas (✓ 1ª V6–9…), solo la actual queda abierta, el tramo usa todo el ancho de la vuelta y los botones van lado a lado. Cuando la estimación llega a la meta en medio de una repetición, la app dice en qué vuelta cerrarla.',
 };
 
 const padroes = [

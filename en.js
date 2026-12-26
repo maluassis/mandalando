@@ -1073,6 +1073,8 @@ const textos = {
   'Meta (cm)': 'Goal (cm)',
   'Medida anotada': 'Measurement noted',
   '“📏 Anotar medida” agora tem três campos opcionais: a medida da peça agora, quanto mede uma repetição (ex.: as 4 carreiras de C2 a C5) e a meta. Com isso o app estima a medida atual conforme você avança e mostra quantas repetições faltam e em qual carreira terminar (ex.: “termine na C21 (= C5)”).': '“📏 Note a measurement” now has three optional fields: the piece size now, how long one repeat is (e.g. the 4 rows from R2 to R5) and the goal. With that the app estimates the current size as you go and shows how many repeats are left and which row to finish on (e.g. “finish on R21 (= R5)”).',
+  'Feche a repetição na': 'Close the repeat on',
+  'Trecho “até a medida” mais enxuto: as repetições já feitas viram etiquetas pequenas (✓ 1ª C6–9…), só a atual fica aberta, o trecho usa a largura toda da carreira e os botões ficam lado a lado. Quando a estimativa chega na meta no meio de uma repetição, o app diz em qual carreira fechá-la.': 'Leaner “to measurement” section: finished repeats become small tags (✓ 1st R6–9…), only the current one stays open, the section uses the full width of the row and the buttons sit side by side. When the estimate reaches the goal mid-repeat, the app says which row to close it on.',
 };
 
 const padroes = [

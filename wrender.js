@@ -360,8 +360,8 @@ export function render(r, o) {
     const ph = (o.photos?.[photoKey(it.part, it.a)] || []).map(u => `<img class="wph" src="${u}" alt="" loading="lazy">`).join('');
     out.push(`<div class="rd${cur != null ? ' frow' : ''}${state}"${cur != null ? ` data-act="wgo" data-g="${it.gs}" data-i="${it.i0}" data-a="${it.a}" data-n="${it.n}" data-ps="${it.ps}" data-l="${it.L}" data-m="${it.m}" data-rel="${it.rel}" data-w="${esc(it.word)}"` : ''}${cur != null && it.open ? ` data-open="${esc(photoKey(it.part, it.a))}" data-word="${esc(it.word)}" data-goal="${goalCm(it._all)}" data-est="${it.est || ''}"${it.cyc ? ` data-cyc="${it.cyc.join('-')}"` : ''}` : ''}${it.color?.hex ? ` style="--y:${esc(it.color.hex)}"` : ''} data-r="${it.a}" data-range="${range}">
       <div class="rh"><span class="rnum${range.length > 3 ? ' rng' : ''}">${range}</span><span class="rlab"><span class="rlt">${esc(lab(it.word, range))}</span>${it.open ? ` <span class="wopentag">${esc(tr('até a medida'))}</span>` : ''}${prog}</span></div>
-      <div class="rb">${ph ? `<div class="wphs">${ph}</div>` : ''}${it.lines.map(x => `<p class="ln">${inline(x)}</p>`).join('')}${cur != null && it.n > 1 && it.n <= 40 ? `<div class="fdots rdots">${rowDots(g.v, it, g.act)}</div>` : ''}${cur != null && it.open ? '<div class="wopen"></div>' : ''}</div>
-      <div class="rc">${count ? `<span class="cnt${it.count ? '' : ' auto'}"${it.count ? '' : ` title="${esc(tr('Contagem automática, confira'))}"`}>${it.count ? '' : '≈ '}${count}</span>` : ''}</div>
+      <div class="rb">${ph ? `<div class="wphs">${ph}</div>` : ''}${it.lines.map(x => `<p class="ln">${inline(x)}</p>`).join('')}${cur != null && it.n > 1 && it.n <= 40 ? `<div class="fdots rdots">${rowDots(g.v, it, g.act)}</div>` : ''}</div>
+      <div class="rc">${count ? `<span class="cnt${it.count ? '' : ' auto'}"${it.count ? '' : ` title="${esc(tr('Contagem automática, confira'))}"`}>${it.count ? '' : '≈ '}${count}</span>` : ''}</div>${cur != null && it.open ? '<div class="wopen"></div>' : ''}
     </div>`);
   }
   out.push(closeMat());
