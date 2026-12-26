@@ -1,5 +1,8 @@
 // Novidades de cada versão, da mais nova para a mais antiga. Ao lançar uma versão, acrescente uma entrada no topo.
 export const NEWS = [
+  { v: '0.48.0', d: '2026-12-26', items: [
+    'Nova seção Medidas (no menu): anote suas medidas e as de outras pessoas, com data e dica de como medir cada uma, e crie medidas suas. No projeto, na aba Receita, o cartão Medidas traz as medidas de quem vai usar a peça, soma a folga e mostra o tamanho da peça em cm e, com a amostra, em pontos e carreiras. A calculadora de tamanho ganhou atalhos com essas medidas.',
+  ] },
   { v: '0.47.0', d: '2026-12-25', items: [
     'Início editável direto na tela, como no Android: segure qualquer bloco para entrar no modo de edição. Arraste para mudar de lugar, toque ou arraste o ⇲ para deixar o bloco com meia largura ou largura inteira, × tira do início (com Desfazer), “+ Bloco” põe de volta e ⋯ abre os atalhos. Toque em Pronto para sair.',
   ] },

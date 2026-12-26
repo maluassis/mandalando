@@ -1009,3 +1009,27 @@ body.hedit .hebar{display:flex;position:fixed;left:10px;right:10px;bottom:calc(1
 body.hedit .homeedit,body.hedit .fab{display:none}
 body.hedit .tgrid{padding-bottom:120px}
 @media (prefers-reduced-motion:reduce){body.hedit .tgrid > .hblk{animation:none}}
+
+/* ---------- medidas ---------- */
+.mscard .mshead{display:flex;gap:12px;align-items:flex-start;justify-content:space-between;flex-wrap:wrap;margin-bottom:6px}
+.mscard .mshead h2{margin:0}
+.mscard h3,.msform h3,.mpform h3{margin:16px 0 6px;font-size:calc(15px*var(--fs,1))}
+.msv{margin-bottom:4px}
+.msgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.msgrid small.hint{display:block;font-weight:600;font-size:12px;line-height:1.3;margin-top:2px}
+.mshist{padding:10px 0;border-bottom:1px solid var(--line,#0001)}
+.mshist b{display:block;margin-bottom:6px}
+.mtable{display:grid;gap:0;margin:8px 0;font-size:calc(15px*var(--fs,1))}
+.mrow{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,.9fr) minmax(0,.6fr) minmax(0,1.3fr);gap:8px;padding:9px 0;border-bottom:1px solid var(--line,#0001);align-items:baseline}
+.mrow.mh{font-size:12px;color:var(--muted);font-weight:800;text-transform:uppercase;letter-spacing:.03em;padding-top:0}
+.mrow small{display:block;color:var(--acc-deep,var(--ink));font-weight:700;font-size:13px;margin-top:2px}
+.mrow .muted{font-weight:600;font-size:12px}
+.mphead,.mpick{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr) minmax(0,.8fr);gap:8px;align-items:center}
+.mphead{font-size:12px;color:var(--muted);font-weight:800;margin-top:10px}
+.mpick{padding:4px 0}
+.mpick .mon{display:flex;gap:8px;align-items:center;font-weight:700}
+.mpick input[inputmode]{width:100%;min-width:0;padding:8px 10px;border-radius:12px;border:1.5px solid var(--line,#0002);background:var(--card);color:var(--ink);font:inherit}
+.mpick:has(:checked:not(:disabled)) input[inputmode]{border-color:color-mix(in srgb,var(--acc) 60%,transparent)}
+.mpick:not(:has([type=checkbox]:checked)) input[inputmode]{opacity:.55}
+.mnewer{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.msv{grid-template-columns:minmax(0,11em) minmax(0,1fr)}

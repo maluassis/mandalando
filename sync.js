@@ -285,7 +285,7 @@ export function createSync(api) {
      (tema, régua, aviso de pausa…), paletas, categorias, catálogo, posição nos PDFs, progresso das partes,
      fotos das etapas das receitas escritas… A pasta começa com ponto, então o Obsidian não mostra.
      Cada item guarda a hora da última mudança; vence a mais nova. Na 1ª vez nos dois aparelhos, um completa o que falta no outro. */
-  const XMETA = ['prefs', 'user', 'pal', 'mypals', 'home', 'cats', 'catalog', 'catcover', 'freecnt', 'wfollow', 'stall', 'biz_cfg'];
+  const XMETA = ['prefs', 'user', 'pal', 'mypals', 'home', 'cats', 'catalog', 'catcover', 'freecnt', 'wfollow', 'stall', 'biz_cfg', 'medidas'];
   const xMetaKey = id => XMETA.includes(id) || /^rd:/.test(id);
   const XSKIP = new Set(['id', 'updatedAt', 'deleted', 'thumb', 'pdf', 'pdfName', 'size', 'pages', 'parts', 'image', 'imageUrl', 'previewTried', 'marks']);
   const XLS = ['theme', 'fontsize'];

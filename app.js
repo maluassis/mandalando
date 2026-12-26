@@ -6,9 +6,10 @@ import { illusSvg, ILLUS_KEYS } from './illus.js';
 import { NEWS, newer } from './news.js';
 import { LANG, LANGS, LOCALE, setLang, langChosen, suggestLang, startTranslating, tr } from './i18n.js';
 import { createStock, ICON_SCAN } from './stock.js';
+import { createMeasures } from './measures.js';
 import { createCatalog } from './catalog.js';
 import { createWriter } from './writer.js';
-const APP_VERSION = '0.47.0';
+const APP_VERSION = '0.48.0';
 
 /* ---------- utilidades ---------- */
 const $ = (s, r = document) => r.querySelector(s);
@@ -392,7 +393,7 @@ function localChange(key, rec) {
 async function setMeta(id, val) {
   S.meta[id] = { id, ...val }; await db.put('meta', S.meta[id]).catch(() => {});
   // ajustes e afins também vão para o OneDrive (sync.js, dados.json)
-  if (/^(prefs|user|pal|mypals|home|cats|catalog|catcover|freecnt|wfollow|stall|biz_cfg|rd:)/.test(id)) { try { sync.schedule(); } catch { /* ainda carregando */ } }
+  if (/^(prefs|user|pal|mypals|home|cats|catalog|catcover|freecnt|wfollow|stall|biz_cfg|medidas|rd:)/.test(id)) { try { sync.schedule(); } catch { /* ainda carregando */ } }
 }
 async function delMeta(id) { delete S.meta[id]; await db.del('meta', id).catch(() => {}); }
 
@@ -494,6 +495,7 @@ function render() {
   else if (h === 'contador') { sec = 'contador'; html = vFreeCounter(); }
   else if ((m = h.match(/^negocios(?:-(.+))?$/))) { sec = 'negocios'; html = vBiz(m[1]); }
   else if ((m = h.match(/^estoque(?:-([a-z0-9]+))?$/))) { sec = 'estoque'; html = stock.view(m[1]); }
+  else if (h === 'medidas') { sec = 'medidas'; html = measures.view(); }
   else if (h === 'catalogo') { sec = 'projetos'; html = catalog.view(); }
   else if (h === 'inspiracoes') { sec = 'inspiracoes'; html = vCollection('insp'); }
   else if (h === 'receitas') { sec = 'receitas'; html = vCollection('recipes'); }
@@ -613,6 +615,7 @@ const ICONS = {
   inspiracoes: '<path d="M12 20s-7.5-4.6-7.5-10.2A4.3 4.3 0 0 1 12 7.3a4.3 4.3 0 0 1 7.5 2.5C19.5 15.4 12 20 12 20z"/>',
   receitas: '<path d="M5 4.5h9.5L19 9v10.5H5z"/><path d="M14.5 4.5V9H19M8.5 13h7M8.5 16.5h5"/>',
   estoque: '<path d="M3.5 8 12 4l8.5 4v8L12 20l-8.5-4z"/><path d="M3.5 8 12 12l8.5-4M12 12v8"/>',
+  medidas: '<rect x="2.5" y="8" width="19" height="8" rx="1.5"/><path d="M6.5 8v3M10 8v4.5M13.5 8v3M17 8v4.5"/>',
   negocios: '<path d="M3.5 12.5 12 4h8v8l-8.5 8.5z"/><circle cx="16" cy="8" r="1.6"/>',
   ajustes: '<path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2.2"/><circle cx="10" cy="17" r="2.2"/>',
   novo: '<path d="M12 5v14M5 12h14"/>',
@@ -628,7 +631,7 @@ const ICONS = {
 const icon = k => `<svg class="ico" viewBox="0 0 24 24" aria-hidden="true">${ICONS[k] || ''}</svg>`;
 const counterHref = () => { const ct = counterTarget(); return ct ? `#p-${ct.id}-contador` : '#contador'; };
 const NAV = () => [['inicio', 'Início', '#inicio'], ['projetos', 'Projetos', '#projetos'], ['contador', 'Contador', counterHref()], ['inspiracoes', 'Ideias', '#inspiracoes'],
-  ['receitas', 'Receitas', '#receitas'], ['estoque', 'Estoque', '#estoque'], ...(BIZ ? [['negocios', 'Negócios', '#negocios']] : []), ['ajustes', 'Ajustes', '#ajustes']];
+  ['receitas', 'Receitas', '#receitas'], ['estoque', 'Estoque', '#estoque'], ['medidas', 'Medidas', '#medidas'], ...(BIZ ? [['negocios', 'Negócios', '#negocios']] : []), ['ajustes', 'Ajustes', '#ajustes']];
 let navSec = 'inicio';
 function buildNav() {
   const n = $('#nav'); if (!n) return;
@@ -718,7 +721,7 @@ const HOME_BLOCKS = [['continuar', 'Continuar o projeto'], ['atalhos', 'Atalhos'
 // [id, nome, destino (#rota ou ação), mostrar só se]
 const SHORTS = [['novo', 'Novo projeto', '#novo'], ['contador', 'Contador', () => counterHref()], ['escanear', 'Escanear código', 'act:stscan'], ['estoque', 'Estoque', '#estoque'],
   ['projetos', 'Projetos', '#projetos'], ['ideia', 'Nova ideia', 'act:iadd'], ['inspiracoes', 'Ideias', '#inspiracoes'], ['receitas', 'Receitas', '#receitas'],
-  ['catalogo', 'Catálogo', '#catalogo'], ['negocios', 'Negócios', '#negocios', () => !!BIZ], ['ajustes', 'Ajustes', '#ajustes']];
+  ['catalogo', 'Catálogo', '#catalogo'], ['medidas', 'Medidas', '#medidas'], ['negocios', 'Negócios', '#negocios', () => !!BIZ], ['ajustes', 'Ajustes', '#ajustes']];
 const SHORT_ICON = { ideia: 'inspiracoes' };
 function shortcut(k, n) {
   const x = SHORTS.find(s => s[0] === k), to = typeof x[2] === 'function' ? x[2]() : x[2], ic = icon(SHORT_ICON[k] || k);
@@ -1069,6 +1072,7 @@ function tSummary(p) {
       ${p.hooks ? `<dl class="kv" style="margin-top:12px"><dt>Agulha</dt><dd>${esc(p.hooks)}</dd></dl>` : ''}
     </div>
     ${stock.projectSummary(p)}
+    ${measures.projectCard(p)}
     <div class="card"><h2>Datas</h2><dl class="kv">
       <dt>Começou</dt><dd>${fmtDate(p.startDate)}</dd>
       <dt>Terminou</dt><dd>${fmtDate(p.endDate)}</dd>
@@ -2596,6 +2600,7 @@ const ACT = {
       <p class="hint" id="cchint"></p>
       <div class="row2">${f('rows', 'Carreiras feitas', z.rows || c.rows || '')}${f('now', 'Medida agora (cm)', z.now, 'Ex.: 30')}</div>
       <div class="row2">${f('want', 'Medida desejada (cm)', z.want, 'Ex.: 80')}${f('used', 'Fio usado até agora (g)', z.used, 'Opcional')}</div>
+      ${measures.pieceSizes(p).length ? `<div class="chips" id="ccwant" role="group" aria-label="Medidas da peça"><span class="hint">Medidas da peça:</span>${measures.pieceSizes(p).map(([n, v]) => `<button type="button" class="chip small" data-v="${v}"><span>${n}</span> <b>${String(+v.toFixed(1)).replace('.', ',')}</b></button>`).join('')}</div>` : ''}
       ${f('have', 'Fio que você tem, ao todo (g)', z.have, 'Opcional: inclui o já usado')}
       <div class="card calcout" id="ccout"></div>
       <div class="actions end"><button type="button" class="btn ghost" data-close>Fechar</button><button class="btn primary" id="ccgoal">Usar como meta de carreiras</button></div></form>`,
@@ -2605,6 +2610,7 @@ const ACT = {
       });
     let shape = z.shape === 'reta' ? 'reta' : 'redonda';
     const form = $('#dlg form');
+    $('#ccwant', form)?.addEventListener('click', e => { const b = e.target.closest('[data-v]'); if (!b) return; const i = form.querySelector('[name=want]'); i.value = String(+(+b.dataset.v).toFixed(1)).replace('.', ','); i.dispatchEvent(new Event('input', { bubbles: true })); });
     const calc = fd => {
       const zz = { shape, rows: n(fd.get('rows')), now: n(fd.get('now')), want: n(fd.get('want')), used: n(fd.get('used')), have: n(fd.get('have')) };
       const k = zz.now && zz.want ? zz.want / zz.now : 0, pow = shape === 'reta' ? 1 : 2;
@@ -2901,6 +2907,8 @@ const sync = createSync({ S, save, removeRec, setMeta, delMeta, toast, uid, toda
 const stock = createStock({ S, save, removeRec, esc, toast, toastUndo, openDlg, ask, go, render, uid, shrink, imgUrl, $, $$, dlg,
   colorOf: i => yarnColor({ color: i.color, brand: i.brand }), mandala: mandalaSvg, statusName: s => STATUS[s] || '' });
 Object.assign(ACT, stock.acts);
+const measures = createMeasures({ S, setMeta, save, esc, toast, toastUndo, openDlg, ask, render, uid, $, $$, dlg, proj, today });
+Object.assign(ACT, measures.acts);
 const catalog = createCatalog({ pdfReady: f => writer.pdfReady(f), S, save, setMeta, esc, toast, openDlg, ask, render, uid, imgUrl, $, $$, dlg, fmtMin, minutesOf, photosOf, coverOf, fmtDate, shrink, blobToDataUrl, LOCALE,
   priceOf: p => bizPrefs().on ? bizCall('priceText', p) : '', mandala: mandalaSvg, statusName: s => STATUS[s] || '' });
 Object.assign(ACT, catalog.acts);
