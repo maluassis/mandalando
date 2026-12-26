@@ -997,6 +997,8 @@ const textos = {
   'Receitas por medida: escreva uma carreira como “C6-?:” (ou “C6-40 (?):”, com 40 de estimativa) para “repita até 40 cm”. No modo seguir, ela vira um espaço para marcar cada carreira feita com o +, anotar a medida em qualquer uma (o app mostra quanto falta para a meta escrita na carreira) e tocar em “Cheguei na medida” para seguir. No editor, o botão “+ C ?” escreve a carreira.': '寸法で編むパターン：「繰り返して40 cmまで」の段は「C6-?:」（または目安40で「C6-40 (?):」）と書きます。編むモードでは、+ で1段ずつ記録し、どの段にも寸法をメモでき（段に書かれた目標まであと何cmか表示）、「寸法に届いた」で次へ進む欄になります。エディターの「+ C ?」ボタンでこの段を書けます。',
   'Depois de um trecho “até a medida”, as carreiras seguintes continuam a contagem real (se você foi até a C30, a próxima vira C31), na receita e na barra de baixo.': '「寸法まで」の区間のあとは、次の段から実際の段数で番号が続きます（30段目まで編んだら次は31段目）。パターンにも下のバーにも反映されます。',
   'Modo seguir: as carreiras concluídas continuam mostrando o número (com um ✓ pequeno no canto), e a tela não pisca mais ao rolar a receita.': '編むモード：編み終えた段も番号が表示されたままになり（角に小さな ✓）、パターンをスクロールしても画面がちらつかなくなりました。',
+  'Segure e arraste para mover · toque num bloco e puxe as alças para mudar o tamanho · ': '長押ししてドラッグで移動 · ブロックをタップしてハンドルを引くとサイズ変更 · ',
+  'Início em grade, como no Android: segure um bloco para entrar no modo de edição e aparecer a grade de pontinhos. Arraste para qualquer casa (dá para deixar espaços vazios), toque num bloco para mostrar as alças e puxe para esticar ou encolher. Quem fica embaixo é empurrado. No celular a grade tem 4 colunas e no tablet 6 ou 8; cada tamanho de tela guarda a sua arrumação.': 'ホームがAndroidのようなグリッドに：ブロックを長押しすると編集モードになり、点のグリッドが出ます。好きなマスへドラッグ（空きマスもOK）、ブロックをタップするとハンドルが出て、引くと大きく・小さくできます。下のブロックは押し下げられます。スマホは4列、タブレットは6か8列で、画面サイズごとに配置を保存します。',
 };
 
 const padroes = [

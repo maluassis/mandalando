@@ -997,6 +997,8 @@ const textos = {
   'Receitas por medida: escreva uma carreira como “C6-?:” (ou “C6-40 (?):”, com 40 de estimativa) para “repita até 40 cm”. No modo seguir, ela vira um espaço para marcar cada carreira feita com o +, anotar a medida em qualquer uma (o app mostra quanto falta para a meta escrita na carreira) e tocar em “Cheguei na medida” para seguir. No editor, o botão “+ C ?” escreve a carreira.': '按尺寸的图解：把一行写成“C6-?:”（或“C6-40 (?):”，40 为估计）表示“重复到 40 厘米”。在跟随模式中它会变成一个区域：每钩一行点 +，可在任意一行记下尺寸（应用会显示离行中写的目标还差多少），点“到尺寸了”继续。在编辑器中，“+ C ?”按钮会写出这一行。',
   'Depois de um trecho “até a medida”, as carreiras seguintes continuam a contagem real (se você foi até a C30, a próxima vira C31), na receita e na barra de baixo.': '“到尺寸为止”的一段之后，后面的行按实际行数继续编号（如果你钩到第 30 行，下一行就是第 31 行），图解和底部栏都一样。',
   'Modo seguir: as carreiras concluídas continuam mostrando o número (com um ✓ pequeno no canto), e a tela não pisca mais ao rolar a receita.': '跟随模式：已完成的行继续显示行号（角上有个小 ✓），滚动图解时屏幕也不再闪烁。',
+  'Segure e arraste para mover · toque num bloco e puxe as alças para mudar o tamanho · ': '按住拖动来移动 · 点一下模块，拉动手柄改变大小 · ',
+  'Início em grade, como no Android: segure um bloco para entrar no modo de edição e aparecer a grade de pontinhos. Arraste para qualquer casa (dá para deixar espaços vazios), toque num bloco para mostrar as alças e puxe para esticar ou encolher. Quem fica embaixo é empurrado. No celular a grade tem 4 colunas e no tablet 6 ou 8; cada tamanho de tela guarda a sua arrumação.': '主页网格，像安卓一样：长按模块进入编辑模式，显示点阵网格。拖到任意格子（可以留空），点一下模块显示手柄，拉动来放大或缩小。下面的模块会被往下推。手机 4 列，平板 6 或 8 列；每种屏幕尺寸各自保存布局。',
 };
 
 const padroes = [

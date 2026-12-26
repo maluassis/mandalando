@@ -9,7 +9,7 @@ import { createStock, ICON_SCAN } from './stock.js';
 import { createMeasures } from './measures.js';
 import { createCatalog } from './catalog.js';
 import { createWriter } from './writer.js';
-const APP_VERSION = '0.49.2';
+const APP_VERSION = '0.50.0';
 
 /* ---------- utilidades ---------- */
 const $ = (s, r = document) => r.querySelector(s);
@@ -600,10 +600,10 @@ function vToday() {
   <section class="band tgrid">
     ${name ? '' : `<form class="card namecard" id="nameform">${langChips()}<label class="f">Qual é o seu nome?<input id="u-name" name="name" placeholder="Para a saudação aqui em cima" autocomplete="given-name"></label><button class="btn primary">Salvar</button></form>`}
     ${stallCard()}
-    ${cfg.order.filter(k => !cfg.off.includes(k) && B[k]).map(k => { const h = B[k](); return h ? `<div class="hblk" data-hk="${k}"${cfg.size[k] ? ` data-sz="${cfg.size[k]}"` : ''}>${h}<button type="button" class="hbx" data-hx aria-label="Tirar do início">×</button><button type="button" class="hbsz" data-hsz aria-label="Mudar o tamanho">⇲</button></div>` : ''; }).join('\n')}
+    ${hgridHtml(cfg.order.filter(k => !cfg.off.includes(k) && B[k]).map(k => [k, B[k]()]).filter(x => x[1]))}
     <button class="btn ghost small homeedit" data-act="homeedit">✎ Personalizar o início</button>
   </section>
-  <div class="hebar" role="toolbar" aria-label="Editando o início"><span class="hetx">Arraste para mover · <b>⇲</b> muda o tamanho · <b>×</b> tira</span>
+  <div class="hebar" role="toolbar" aria-label="Editando o início"><span class="hetx">Segure e arraste para mover · toque num bloco e puxe as alças para mudar o tamanho · <b>×</b> tira</span>
     <button type="button" class="btn small ghost" data-act="headd">+ Bloco</button><button type="button" class="btn small ghost" data-act="hemore" aria-label="Atalhos e mais opções">⋯</button><button type="button" class="btn small primary" data-act="hedone">Pronto</button></div>`;
 }
 
@@ -733,105 +733,177 @@ function homeCfg() {
   for (const [k] of HOME_BLOCKS) if (!order.includes(k)) order.splice(k === 'atalhos' && !c.order ? 1 : order.length, 0, k);
   return { order, off: c.off || [], short: c.short || ['novo', 'contador', 'escanear', 'estoque'], size: c.size || {} };
 }
-/* ---------- editar o início direto na tela (como no Android) ----------
-   Segurar um bloco entra no modo de edição; arrastar muda a ordem, ⇲ muda o tamanho (meia largura ou inteira), × tira. */
-let HEDIT = false;
-const hedSave = async () => {
-  const c = homeCfg(), shown = $$('.tgrid > .hblk').map(b => b.dataset.hk);
-  const rest = c.order.filter(k => !shown.includes(k));
-  const size = {}; for (const b of $$('.tgrid > .hblk')) if (b.dataset.sz) size[b.dataset.hk] = b.dataset.sz;
-  for (const k of rest) if (c.size[k]) size[k] = c.size[k];
-  await setMeta('home', { ...(S.meta.home || {}), order: [...shown, ...rest], off: c.off.filter(k => !shown.includes(k)).concat(rest.filter(k => c.off.includes(k))), short: c.short, size });
-};
-function hedStart() {
-  if (lastHash !== 'inicio') { go('#inicio'); setTimeout(hedStart, 200); return; }
-  HEDIT = true; document.body.classList.add('hedit'); navigator.vibrate?.(25);
+/* ---------- início em grade (como no Android) ----------
+   Os blocos ficam em casas de uma grade (4 colunas no celular, 6 ou 8 no tablet). Segurar um bloco entra no modo de edição
+   e já o leva junto; no modo, segurar e arrastar move, tocar seleciona e mostra as alças para esticar ou encolher.
+   Quem fica embaixo de outro é empurrado para baixo. Cada largura de tela guarda a sua arrumação: home.grid[colunas][bloco] = { x, y, w, h } */
+let HEDIT = false, HSEL = null;
+const hcols = () => { const w = Math.min(innerWidth, 1180) - 32; return w >= 960 ? 8 : w >= 560 ? 6 : 4; };
+const HMIN = { atalhos: [2, 1] };
+const HDEF_H = { continuar: 2, atalhos: 1, negocios: 2, semana: 3, numeros: 3, agulhas: 3, recentes: 3, ideias: 3, receitas: 3, estoque: 2 };
+const hmin = k => HMIN[k] || [2, 2];
+const hhit = (a, b) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
+// empurra para baixo quem ficou em cima de outro (o bloco "fixed" fica onde está)
+function hfit(L, fixed) {
+  const ks = Object.keys(L).filter(k => k !== fixed).sort((a, b) => L[a].y - L[b].y || L[a].x - L[b].x);
+  const placed = fixed && L[fixed] ? [L[fixed]] : [];
+  for (const k of ks) { const r = L[k]; let t; while ((t = placed.filter(o => hhit(o, r))).length) r.y = Math.max(...t.map(o => o.y + o.h)); placed.push(r); }
+  return L;
 }
-function hedStop() { HEDIT = false; document.body.classList.remove('hedit'); toast('Início salvo'); }
+function hfree(L, w, h, C) { for (let y = 0; y < 400; y++) for (let x = 0; x + w <= C; x++) { const r = { x, y, w, h }; if (!Object.values(L).some(o => hhit(o, r))) return r; } return { x: 0, y: 400, w, h }; }
+function hlayout(keys, C) {
+  const saved = S.meta.home?.grid?.[C] || {}, legacy = homeCfg().size, L = {};
+  for (const k of keys) if (saved[k]) { const [mw, mh] = hmin(k), r = { ...saved[k] }; r.w = Math.min(C, Math.max(mw, r.w | 0)); r.x = Math.max(0, Math.min(r.x | 0, C - r.w)); r.h = Math.max(mh, r.h | 0); r.y = Math.max(0, r.y | 0); L[k] = r; }
+  hfit(L);
+  for (const k of keys) if (!L[k]) { const w = k === 'atalhos' || legacy[k] === 'full' ? C : legacy[k] === 'half' || C > 4 ? C / 2 : C; L[k] = hfree(L, w, HDEF_H[k] || 2, C); }
+  return L;
+}
+// fora do modo de edição, linhas inteiras vazias somem (ficam só os espaços ao lado dos blocos)
+function hcompact(L) {
+  const used = new Set(); for (const r of Object.values(L)) for (let y = r.y; y < r.y + r.h; y++) used.add(y);
+  const map = {}; let n = 0; for (let y = 0; y <= Math.max(0, ...used); y++) { map[y] = n; if (used.has(y)) n++; }
+  return Object.fromEntries(Object.entries(L).map(([k, r]) => [k, { ...r, y: map[r.y] }]));
+}
+const hrows = L => Math.max(0, ...Object.values(L).map(r => r.y + r.h));
+const harea = r => `${r.y + 1} / ${r.x + 1} / span ${r.h} / span ${r.w}`;
+function hgridHtml(shown) {
+  const C = hcols(), L = hlayout(shown.map(x => x[0]), C), V = HEDIT ? L : hcompact(L), rows = hrows(V) + (HEDIT ? 3 : 0);
+  let cells = ''; if (HEDIT) for (let y = 0; y < rows; y++) for (let x = 0; x < C; x++) cells += `<i class="hcell" style="grid-area:${y + 1}/${x + 1}"></i>`;
+  return `<div class="hgrid" data-c="${C}" style="--hc:${C};--hr:${rows}">${cells}${shown.map(([k, h]) => `<div class="hblk${HSEL === k ? ' hsel' : ''}" data-hk="${k}" style="grid-area:${harea(V[k])}">${h}<button type="button" class="hbx" data-hx aria-label="Tirar do início">×</button>${['l', 'r', 't', 'b'].map(s => `<span class="hh" data-hh="${s}" aria-hidden="true"></span>`).join('')}</div>`).join('')}</div>`;
+}
+const hcurLayout = () => { const g = $('.hgrid'); if (!g) return null; const L = {}; for (const b of $$('.hgrid > .hblk', g)) { const [y, x, h, w] = b.style.gridArea.match(/\d+/g).map(Number); L[b.dataset.hk] = { x: x - 1, y: y - 1, w, h }; } return L; };
+async function hedSave(L) {
+  const C = +$('.hgrid')?.dataset.c || hcols(), home = S.meta.home || {}, c = homeCfg();
+  await setMeta('home', { ...home, order: c.order, off: c.off, short: c.short, size: c.size, grid: { ...(home.grid || {}), [C]: { ...(home.grid?.[C] || {}), ...L } } });
+}
+function hedStart(k) {
+  if (lastHash !== 'inicio') { go('#inicio'); setTimeout(() => hedStart(k), 200); return; }
+  HEDIT = true; HSEL = k || null; document.body.classList.add('hedit'); navigator.vibrate?.(25); render();
+}
+function hedStop() { HEDIT = false; HSEL = null; document.body.classList.remove('hedit'); render(); toast('Início salvo'); }
 function hedAdd() {
   const c = homeCfg(), offs = c.order.filter(k => c.off.includes(k));
   if (!offs.length) { toast('Todos os blocos já estão no início'); return; }
   openDlg(`<div class="dform"><h2>Adicionar bloco</h2><div class="hlist">${offs.map(k => `<button type="button" class="btn ghost hadd1" data-k="${k}">+ ${HOME_BLOCKS.find(b => b[0] === k)?.[1] || k}</button>`).join('')}</div>
     <div class="actions end"><button type="button" class="btn ghost" data-close>Fechar</button></div></div>`);
   for (const b of $$('.hadd1', dlg)) b.addEventListener('click', async () => {
-    const k = b.dataset.k, cur = homeCfg();
-    await setMeta('home', { ...(S.meta.home || {}), order: [...cur.order.filter(x => x !== k && !cur.off.includes(x)), k, ...cur.order.filter(x => x !== k && cur.off.includes(x))], off: cur.off.filter(x => x !== k), short: cur.short, size: cur.size });
-    dlg.close(); render(); document.body.classList.add('hedit');
+    const k = b.dataset.k, cur = homeCfg(), home = S.meta.home || {}, C = hcols(), g = { ...(home.grid?.[C] || {}) }; delete g[k]; // volta numa casa livre, embaixo
+    await setMeta('home', { ...home, order: cur.order, off: cur.off.filter(x => x !== k), short: cur.short, size: cur.size, grid: { ...(home.grid || {}), [C]: g } });
+    dlg.close(); HSEL = k; render();
     setTimeout(() => $(`.hblk[data-hk="${k}"]`)?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 80);
     if (!$(`.hblk[data-hk="${k}"]`)) toast('Esse bloco aparece quando tiver algo para mostrar');
   });
 }
 (() => {
-  let press = null, drag = null, sz = null, eatClick = false, scrollRaf = 0;
-  const grid = () => $('.tgrid');
+  let press = null, op = null, eatClick = false, raf = 0;
+  const grid = () => $('.hgrid');
   const cancelPress = () => { if (press) { clearTimeout(press.t); press = null; } };
-  // pega o bloco e o leva junto com o dedo
-  function pick(blk, x, y) {
-    const r = blk.getBoundingClientRect();
-    drag = { blk, gx: x - r.left, gy: y - r.top, x, y };
-    blk.classList.add('hdrag'); navigator.vibrate?.(20); eatClick = true;
-    follow();
-    const tick = () => { if (!drag) return; const e = 70; if (drag.y < e) scrollBy(0, -10); else if (drag.y > innerHeight - e) scrollBy(0, 10); follow(); scrollRaf = requestAnimationFrame(tick); };
-    scrollRaf = requestAnimationFrame(tick);
+  // medidas da grade na tela: começo de cada coluna e de cada linha
+  function tracks() {
+    const g = grid(), cs = getComputedStyle(g), R = g.getBoundingClientRect(), gap = parseFloat(cs.columnGap) || 0, rgap = parseFloat(cs.rowGap) || 0;
+    const cols = cs.gridTemplateColumns.split(' ').map(parseFloat), rows = cs.gridTemplateRows.split(' ').map(parseFloat);
+    const cx = [], ry = []; let a = R.left; for (const w of cols) { cx.push(a); a += w + gap; } let b = R.top; for (const h of rows) { ry.push(b); b += h + rgap; }
+    return { cx, ry, cw: cols[0] || 1, gap, rgap, rh: rows, R };
   }
-  function follow() {
-    const b = drag.blk; b.style.transform = ''; const base = b.getBoundingClientRect();
-    b.style.transform = `translate(${drag.x - drag.gx - base.left}px,${drag.y - drag.gy - base.top}px) scale(1.03)`;
+  const nearest = (arr, v) => { let best = 0; for (let i = 1; i < arr.length; i++) if (Math.abs(arr[i] - v) < Math.abs(arr[best] - v)) best = i; return best; };
+  // aplica uma arrumação na tela (sem salvar); garante linhas sobrando embaixo para soltar
+  function show(L, skip) {
+    const g = grid(); if (!g) return;
+    const need = hrows(L) + 3, C = +g.dataset.c;
+    if (+g.style.getPropertyValue('--hr') !== need) {
+      g.style.setProperty('--hr', need);
+      for (const c of $$('.hcell', g)) c.remove();
+      let cells = ''; for (let y = 0; y < need; y++) for (let x = 0; x < C; x++) cells += `<i class="hcell" style="grid-area:${y + 1}/${x + 1}"></i>`;
+      g.insertAdjacentHTML('afterbegin', cells);
+    }
+    for (const b of $$('.hgrid > .hblk', g)) if (b.dataset.hk !== skip && L[b.dataset.hk]) b.style.gridArea = harea(L[b.dataset.hk]);
+  }
+  function ghost(r) { let el = $('.hghost'); if (!el) { el = document.createElement('div'); el.className = 'hghost'; grid().append(el); } el.style.gridArea = harea(r); }
+  function select(k) { HSEL = k; for (const b of $$('.hgrid > .hblk')) b.classList.toggle('hsel', b.dataset.hk === k); }
+  function startMove(blk, x, y) {
+    const r = blk.getBoundingClientRect(), L0 = hcurLayout();
+    op = { kind: 'move', blk, k: blk.dataset.hk, gx: x - r.left, gy: y - r.top, x, y, L0, L: L0, tgt: { ...L0[blk.dataset.hk] } };
+    blk.classList.add('hdrag'); select(blk.dataset.hk); navigator.vibrate?.(20); eatClick = true; ghost(op.tgt);
+    const tick = () => { if (!op) return; const e = 80; if (op.y < e) scrollBy(0, -12); else if (op.y > innerHeight - e) scrollBy(0, 12); moveTo(op.x, op.y); raf = requestAnimationFrame(tick); };
+    raf = requestAnimationFrame(tick);
   }
   function moveTo(x, y) {
-    drag.x = x; drag.y = y;
-    const b = drag.blk; b.style.visibility = 'hidden';
-    const over = document.elementFromPoint(x, y)?.closest?.('.tgrid > .hblk'); b.style.visibility = '';
-    if (over && over !== b) {
-      const r = over.getBoundingClientRect(), half = over.dataset.sz === 'half';
-      const after = half ? x > r.left + r.width / 2 : y > r.top + r.height / 2;
-      over[after ? 'after' : 'before'](b);
-    }
-    follow();
+    op.x = x; op.y = y;
+    const b = op.blk; b.style.transform = ''; const base = b.getBoundingClientRect();
+    b.style.transform = `translate(${x - op.gx - base.left}px,${y - op.gy - base.top}px) scale(1.03)`;
+    const T = tracks(), C = T.cx.length, me = op.L0[op.k];
+    const nx = Math.max(0, Math.min(C - me.w, nearest(T.cx, x - op.gx))), ny = Math.max(0, nearest(T.ry, y - op.gy));
+    if (nx === op.tgt.x && ny === op.tgt.y) return;
+    op.tgt = { ...me, x: nx, y: ny };
+    const L = JSON.parse(JSON.stringify(op.L0)); L[op.k] = op.tgt; hfit(L, op.k); op.L = L;
+    ghost(op.tgt); show(L, op.k); navigator.vibrate?.(6);
   }
-  function drop() {
-    cancelAnimationFrame(scrollRaf);
-    const b = drag.blk; b.classList.remove('hdrag'); b.style.transform = ''; drag = null; hedSave();
+  function startResize(blk, side, x, y) {
+    const L0 = hcurLayout(); op = { kind: 'size', blk, k: blk.dataset.hk, side, L0, L: L0, r: { ...L0[blk.dataset.hk] } };
+    blk.classList.add('hsizing'); eatClick = true; ghost(op.r);
+  }
+  function resizeTo(x, y) {
+    const T = tracks(), C = T.cx.length, r0 = op.L0[op.k], [mw, mh] = hmin(op.k), r = { ...r0 };
+    const colEnd = i => T.cx[i] + T.cw, rowEnd = i => T.ry[i] + (T.rh[i] || 0);
+    if (op.side === 'r') { let e = r0.x; for (let i = r0.x; i < C; i++) if (Math.abs(colEnd(i) - x) < Math.abs(colEnd(e) - x)) e = i; r.w = Math.max(mw, e - r0.x + 1); r.w = Math.min(r.w, C - r0.x); }
+    if (op.side === 'l') { const end = r0.x + r0.w; let s = nearest(T.cx, x); s = Math.min(s, end - mw); r.x = Math.max(0, s); r.w = end - r.x; }
+    if (op.side === 'b') { let e = r0.y; for (let i = r0.y; i < T.ry.length; i++) if (Math.abs(rowEnd(i) - y) < Math.abs(rowEnd(e) - y)) e = i; r.h = Math.max(mh, e - r0.y + 1); }
+    if (op.side === 't') { const end = r0.y + r0.h; let s = nearest(T.ry, y); s = Math.min(s, end - mh); r.y = Math.max(0, s); r.h = end - r.y; }
+    if (r.x === op.r.x && r.y === op.r.y && r.w === op.r.w && r.h === op.r.h) return;
+    op.r = r; const L = JSON.parse(JSON.stringify(op.L0)); L[op.k] = r; hfit(L, op.k); op.L = L;
+    ghost(r); show(L, op.k); op.blk.style.gridArea = harea(r); navigator.vibrate?.(6);
+  }
+  async function finish() {
+    cancelAnimationFrame(raf);
+    const o = op; op = null; $('.hghost')?.remove();
+    o.blk.classList.remove('hdrag', 'hsizing'); o.blk.style.transform = '';
+    o.L[o.k] = o.kind === 'move' ? o.tgt : o.r;
+    show(o.L); await hedSave(o.L);
   }
   document.addEventListener('pointerdown', e => {
-    if (lastHash !== 'inicio' || e.button > 0) return;
-    const hz = e.target.closest('.tgrid > .hblk [data-hsz]'), hx = e.target.closest('.tgrid > .hblk [data-hx]');
-    if (HEDIT && hz) { const blk = hz.closest('.hblk'); sz = { blk, x0: e.clientX, moved: false }; e.preventDefault(); return; }
-    if (hx) return;
-    const blk = e.target.closest('.tgrid > .hblk'); if (!blk) return;
-    // fora do modo: segurar meio segundo entra no modo e já pega o bloco; no modo: um toque curto pega
-    press = { blk, x: e.clientX, y: e.clientY, t: setTimeout(() => { const p = press; press = null; if (!p) return; if (!HEDIT) hedStart(); pick(p.blk, p.x, p.y); }, HEDIT ? 160 : 500) };
+    if (lastHash !== 'inicio' || e.button > 0 || op) return;
+    const hh = e.target.closest('.hgrid > .hblk [data-hh]');
+    if (HEDIT && hh) { e.preventDefault(); startResize(hh.closest('.hblk'), hh.dataset.hh, e.clientX, e.clientY); return; }
+    if (e.target.closest('[data-hx]')) return;
+    const blk = e.target.closest('.hgrid > .hblk'); if (!blk) return;
+    // fora do modo: segurar meio segundo entra no modo e já pega o bloco; no modo: segurar um instante pega
+    press = { k: blk.dataset.hk, x: e.clientX, y: e.clientY, t: setTimeout(() => {
+      const p = press; press = null; if (!p) return;
+      if (!HEDIT) hedStart(p.k);
+      const b = $(`.hgrid > .hblk[data-hk="${p.k}"]`); if (b) startMove(b, p.x, p.y);
+    }, HEDIT ? 220 : 500) };
   }, true);
   document.addEventListener('pointermove', e => {
-    if (sz) { sz.moved ||= Math.abs(e.clientX - sz.x0) > 12; if (sz.moved) { const gr = grid().getBoundingClientRect(), r = sz.blk.getBoundingClientRect(); const full = e.clientX - r.left > gr.width * 0.72; const v = full ? 'full' : 'half'; if (sz.blk.dataset.sz !== v) { sz.blk.dataset.sz = v; navigator.vibrate?.(8); } } return; }
-    if (drag) { moveTo(e.clientX, e.clientY); return; }
+    if (op) { if (op.kind === 'move') moveTo(e.clientX, e.clientY); else resizeTo(e.clientX, e.clientY); return; }
     if (press && Math.hypot(e.clientX - press.x, e.clientY - press.y) > 10) cancelPress();
   }, true);
-  const up = () => {
-    if (sz) { if (!sz.moved) sz.blk.dataset.sz = sz.blk.dataset.sz === 'half' ? 'full' : 'half'; sz = null; hedSave(); return; }
-    cancelPress(); if (drag) drop();
+  const up = e => {
+    if (op) { finish(); return; }
+    if (press && HEDIT && e?.type === 'pointerup') { const k = press.k; cancelPress(); select(HSEL === k ? null : k); eatClick = true; return; }
+    cancelPress();
   };
   document.addEventListener('pointerup', up, true);
   document.addEventListener('pointercancel', up, true);
-  // enquanto arrasta, a página não rola com o dedo
-  document.addEventListener('touchmove', e => { if (drag || sz) e.preventDefault(); }, { passive: false });
-  // segurar não abre o menu de link/imagem do Android
-  document.addEventListener('contextmenu', e => { if (e.target.closest?.('.tgrid > .hblk')) e.preventDefault(); });
+  // enquanto arrasta ou estica, a página não rola com o dedo
+  document.addEventListener('touchmove', e => { if (op) e.preventDefault(); }, { passive: false });
+  document.addEventListener('contextmenu', e => { if (e.target.closest?.('.hgrid > .hblk')) e.preventDefault(); });
   document.addEventListener('click', e => {
-    const blk = e.target.closest?.('.tgrid > .hblk'); if (!blk) return;
-    if (eatClick) { eatClick = false; e.preventDefault(); e.stopPropagation(); return; }
-    if (!HEDIT) return;
-    if (e.target.closest('[data-hx]')) {
-      e.preventDefault(); e.stopPropagation();
-      const k = blk.dataset.hk, next = blk.nextElementSibling; blk.remove();
-      const c = homeCfg(); setMeta('home', { ...(S.meta.home || {}), order: c.order, off: [...c.off, k], short: c.short, size: c.size }).then(() => hedSave());
-      toastUndo('Bloco tirado do início', async () => { const c2 = homeCfg(); await setMeta('home', { ...(S.meta.home || {}), order: c2.order, off: c2.off.filter(x => x !== k), short: c2.short, size: c2.size }); if (next?.isConnected) next.before(blk); else grid()?.querySelector('.homeedit')?.before(blk); hedSave(); });
+    if (!HEDIT && !eatClick) return;
+    const blk = e.target.closest?.('.hgrid > .hblk');
+    if (HEDIT && !blk && !e.target.closest?.('.hebar, dialog, .toast') && e.target.closest?.('.hgrid')) { select(null); return; }
+    if (!blk) { eatClick = false; return; }
+    if (HEDIT && e.target.closest('[data-hx]')) {
+      e.preventDefault(); e.stopPropagation(); eatClick = false;
+      const k = blk.dataset.hk, c = homeCfg(), home = S.meta.home || {};
+      setMeta('home', { ...home, order: c.order, off: [...c.off, k], short: c.short, size: c.size }).then(() => { HSEL = null; render(); });
+      toastUndo('Bloco tirado do início', async () => { const c2 = homeCfg(); await setMeta('home', { ...(S.meta.home || {}), order: c2.order, off: c2.off.filter(x => x !== k), short: c2.short, size: c2.size }); render(); });
       return;
     }
-    if (e.target.closest('[data-hsz]')) { e.preventDefault(); e.stopPropagation(); return; }
-    e.preventDefault(); e.stopPropagation(); // no modo de edição, tocar não abre nada
+    e.preventDefault(); e.stopPropagation(); eatClick = false; // no modo de edição, tocar não abre nada
   }, true);
-  addEventListener('hashchange', () => { if (HEDIT && location.hash !== '#inicio') { HEDIT = false; document.body.classList.remove('hedit'); } });
+  addEventListener('hashchange', () => { if (HEDIT && location.hash !== '#inicio') { HEDIT = false; HSEL = null; document.body.classList.remove('hedit'); } });
+  // girou a tela ou mudou o tamanho: troca para a arrumação daquela largura
+  let rt = 0; addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() => { const g = grid(); if (g && lastHash === 'inicio' && !op && +g.dataset.c !== hcols()) render(); }, 200); });
 })();
 
 // Personalizar o início: arrastar pela alça para mudar a ordem, − para tirar, + para pôr de volta
@@ -851,7 +923,7 @@ function homeEdit() {
     async (fd, f) => {
       const ks = sel => $$(sel + ' .hrow', f).map(li => li.dataset.k);
       const shown = ks('.hlist[data-g=b]:not(.hoff)'), hidden = ks('.hlist.hoff[data-g=b]');
-      await setMeta('home', { order: [...shown, ...hidden], off: hidden, short: ks('.hlist[data-g=s]:not(.hoff)'), size: homeCfg().size });
+      await setMeta('home', { order: [...shown, ...hidden], off: hidden, short: ks('.hlist[data-g=s]:not(.hoff)'), size: homeCfg().size, grid: S.meta.home?.grid });
       toast('Início salvo'); go('#inicio');
     });
   const form = $('.hedit', dlg);
