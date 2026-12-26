@@ -1039,6 +1039,7 @@ const textos = {
   'Carreira até a medida': 'Row to measurement',
   'Receitas por medida: escreva uma carreira como “C6-?:” (ou “C6-40 (?):”, com 40 de estimativa) para “repita até 40 cm”. No modo seguir, ela vira um espaço para marcar cada carreira feita com o +, anotar a medida em qualquer uma (o app mostra quanto falta para a meta escrita na carreira) e tocar em “Cheguei na medida” para seguir. No editor, o botão “+ C ?” escreve a carreira.': 'Patterns by measurement: write a row as “C6-?:” (or “C6-40 (?):”, with 40 as an estimate) for “repeat until 40 cm”. In follow mode it becomes a space to mark each row with +, note the size on any of them (the app shows how much is left to the goal written in the row) and tap “I reached the size” to move on. In the editor, the “+ C ?” button writes the row.',
   'Depois de um trecho “até a medida”, as carreiras seguintes continuam a contagem real (se você foi até a C30, a próxima vira C31), na receita e na barra de baixo.': 'After a “to measurement” section, the next rows keep the real count (if you went up to R30, the next one becomes R31), in the pattern and in the bottom bar.',
+  'Modo seguir: as carreiras concluídas continuam mostrando o número (com um ✓ pequeno no canto), e a tela não pisca mais ao rolar a receita.': 'Follow mode: finished rows keep showing their number (with a small ✓ in the corner), and the screen no longer flickers when scrolling the pattern.',
 };
 
 const padroes = [

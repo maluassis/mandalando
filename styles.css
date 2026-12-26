@@ -978,8 +978,6 @@ input[type=radio],input[type=checkbox]{width:20px;height:20px;min-height:0;margi
 .brkdlg .actions{flex-wrap:wrap}
 
 /* barra presa: quando ☰ e casinha se escondem ao rolar, ela usa a largura toda */
-.wfollow .wftop{transition:padding-right .25s ease}
-body.navhide .wfollow .wftop{padding-right:max(16px,env(safe-area-inset-right,0px))}
 .wfollow .wftop .wback{flex:none;font-size:20px;line-height:1}
 
 /* contagem nos filtros de projetos */

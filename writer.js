@@ -1026,8 +1026,8 @@ ${o.forPdf ? '' : `<button class="pdf" onclick="print()">${esc(T('Salvar como PD
       el.dataset.sh = s;
       const range = n > 1 ? `${a}–${a + n - 1}` : el.dataset.open ? `${a}…` : String(a);
       const lt = el.querySelector('.rlt'); if (lt) lt.textContent = WR.lab(el.dataset.w || '', range);
-      const rn = el.querySelector('.rnum'); if (rn && !done) rn.textContent = range;
-      if (s) for (const b of el.querySelectorAll('.rdots button')) { const k = +b.dataset.k; b.setAttribute('aria-label', a + k); if (!b.classList.contains('on')) b.textContent = a + k; }
+      const rn = el.querySelector('.rnum'); if (rn) rn.textContent = range;
+      if (s) for (const b of el.querySelectorAll('.rdots button')) { const k = +b.dataset.k; b.setAttribute('aria-label', a + k); b.textContent = a + k; }
       if (el.dataset.open) { openFill(el, p, gv(el)); sh[g] = s + Math.max(0, logOf(p, openKey(el, gv(el))).length - 1); }
     }
   }
@@ -1165,7 +1165,7 @@ ${o.forPdf ? '' : `<button class="pdf" onclick="print()">${esc(T('Salvar como PD
     for (const el of $$('.frow')) {
       const g = gv(+el.dataset.g), st = WR.rstate(g.v, D(el)); if (!g.act && st.s === 'cur') { st.s = ''; st.prog = ''; }
       el.classList.toggle('done', st.s === 'done'); el.classList.toggle('cur', st.s === 'cur');
-      el.querySelector('.rnum').textContent = st.s === 'done' ? '✓' : el.dataset.range;
+      el.querySelector('.rnum').textContent = el.dataset.range;
       el.querySelector('.fprog').textContent = st.prog || '';
       const rd = el.querySelector('.rdots'); if (rd) rd.innerHTML = WR.rowDots(g.v, { ...D(el), a: +el.dataset.a }, g.act);
     }

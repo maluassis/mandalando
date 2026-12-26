@@ -53,7 +53,7 @@ const MULT = /\s*\(\s*(?:(?:×|x)\s*(\d+)|(\d+)\s*(?:×|x|vezes|veces|times)|(?:
 // bolinhas da parte repetida: feitas, a atual e as que faltam
 export function partDots(v, ps, L, m, act = true) {
   const done = v >= ps + L * m ? m : v >= ps ? Math.floor((v - ps) / L) : 0, at = act && v >= ps && v < ps + L * m ? done : -1;
-  return Array.from({ length: m }, (_, k) => `<button type="button" class="${k < done ? 'on' : k === at ? 'at' : ''}" data-act="wdot" data-k="${k}" aria-label="${k + 1}">${k < done ? '✓' : k + 1}</button>`).join('');
+  return Array.from({ length: m }, (_, k) => `<button type="button" class="${k < done ? 'on' : k === at ? 'at' : ''}" data-act="wdot" data-k="${k}" aria-label="${k + 1}">${k + 1}</button>`).join('');
 }
 
 /* ---------- contagem automática ---------- */
@@ -210,7 +210,7 @@ export function rstate(cur, d) {
 export function rowDots(cur, d, act = true) {
   const st = rstate(cur, d), L = d.L || d.n;
   const done = st.s === 'done' ? d.n : st.s === 'cur' ? (cur - d.ps) % L - d.rel : 0, at = act && st.s === 'cur' ? done : -1;
-  return Array.from({ length: d.n }, (_, k) => `<button type="button" class="${k < done ? 'on' : k === at ? 'at' : ''}" data-act="wrdot" data-k="${k}" aria-label="${d.a + k}">${k < done ? '✓' : d.a + k}</button>`).join('');
+  return Array.from({ length: d.n }, (_, k) => `<button type="button" class="${k < done ? 'on' : k === at ? 'at' : ''}" data-act="wrdot" data-k="${k}" aria-label="${d.a + k}">${d.a + k}</button>`).join('');
 }
 // passo de montagem: fica "na vez" quando a carreira de antes acabou (em cada volta de uma parte repetida)
 export function astate(cur, d) {
@@ -353,7 +353,7 @@ export function render(r, o) {
     used.add(photoKey(it.part, it.a));
     const ph = (o.photos?.[photoKey(it.part, it.a)] || []).map(u => `<img class="wph" src="${u}" alt="" loading="lazy">`).join('');
     out.push(`<div class="rd${cur != null ? ' frow' : ''}${state}"${cur != null ? ` data-act="wgo" data-g="${it.gs}" data-i="${it.i0}" data-a="${it.a}" data-n="${it.n}" data-ps="${it.ps}" data-l="${it.L}" data-m="${it.m}" data-rel="${it.rel}" data-w="${esc(it.word)}"` : ''}${cur != null && it.open ? ` data-open="${esc(photoKey(it.part, it.a))}" data-word="${esc(it.word)}" data-goal="${goalCm(it._all)}" data-est="${it.est || ''}"` : ''}${it.color?.hex ? ` style="--y:${esc(it.color.hex)}"` : ''} data-r="${it.a}" data-range="${range}">
-      <div class="rh"><span class="rnum${range.length > 3 ? ' rng' : ''}">${state === ' done' ? '✓' : range}</span><span class="rlab"><span class="rlt">${esc(lab(it.word, range))}</span>${it.open ? ` <span class="wopentag">${esc(tr('até a medida'))}</span>` : ''}${prog}</span></div>
+      <div class="rh"><span class="rnum${range.length > 3 ? ' rng' : ''}">${range}</span><span class="rlab"><span class="rlt">${esc(lab(it.word, range))}</span>${it.open ? ` <span class="wopentag">${esc(tr('até a medida'))}</span>` : ''}${prog}</span></div>
       <div class="rb">${ph ? `<div class="wphs">${ph}</div>` : ''}${it.lines.map(x => `<p class="ln">${inline(x)}</p>`).join('')}${cur != null && it.n > 1 && it.n <= 40 ? `<div class="fdots rdots">${rowDots(g.v, it, g.act)}</div>` : ''}${cur != null && it.open ? '<div class="wopen"></div>' : ''}</div>
       <div class="rc">${count ? `<span class="cnt${it.count ? '' : ' auto'}"${it.count ? '' : ` title="${esc(tr('Contagem automática, confira'))}"`}>${it.count ? '' : '≈ '}${count}</span>` : ''}</div>
     </div>`);
@@ -495,6 +495,8 @@ export const CSS = `
 /* modo seguir */
 .wr .frow{cursor:pointer;transition:opacity .2s,box-shadow .2s}
 .wr .frow.done{opacity:.45}
+.wr .frow.done .rnum{position:relative;overflow:visible}
+.wr .frow.done .rnum::after{content:'✓';position:absolute;right:-5px;bottom:-5px;width:17px;height:17px;border-radius:50%;background:var(--wh,#c2185b);color:#fff;font-size:10px;font-weight:900;display:grid;place-items:center;letter-spacing:0;box-shadow:0 0 0 2px var(--bg,#fff)}
 .wr .frow.cur{box-shadow:0 0 0 3px var(--wh) inset;opacity:1}
 .wr.s-blocos .frow.cur{background:color-mix(in srgb,var(--wh) 10%,var(--wcard))}
 .wr.s-lista .frow.cur,.wr.s-tabela .frow.cur{background:color-mix(in srgb,var(--wh) 12%,transparent)}

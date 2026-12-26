@@ -1005,6 +1005,7 @@ const textos = {
   'Carreira até a medida': 'Ряд до мерки',
   'Receitas por medida: escreva uma carreira como “C6-?:” (ou “C6-40 (?):”, com 40 de estimativa) para “repita até 40 cm”. No modo seguir, ela vira um espaço para marcar cada carreira feita com o +, anotar a medida em qualquer uma (o app mostra quanto falta para a meta escrita na carreira) e tocar em “Cheguei na medida” para seguir. No editor, o botão “+ C ?” escreve a carreira.': 'Схемы по меркам: запишите ряд как «C6-?:» (или «C6-40 (?):», где 40 — примерно) для «повторяйте до 40 см». В режиме вязания по схеме он становится местом, где каждый ряд отмечается +, к любому можно записать мерку (приложение покажет, сколько осталось до цели из ряда), а «Дошла до мерки» ведёт дальше. В редакторе кнопка «+ C ?» пишет такой ряд.',
   'Depois de um trecho “até a medida”, as carreiras seguintes continuam a contagem real (se você foi até a C30, a próxima vira C31), na receita e na barra de baixo.': 'После участка «до нужной мерки» следующие ряды продолжают реальный счёт (если вы дошли до 30-го, следующий станет 31-м) — в схеме и в нижней панели.',
+  'Modo seguir: as carreiras concluídas continuam mostrando o número (com um ✓ pequeno no canto), e a tela não pisca mais ao rolar a receita.': 'Режим вязания по схеме: готовые ряды по-прежнему показывают номер (с маленькой ✓ в углу), и экран больше не мигает при прокрутке схемы.',
 };
 
 const padroes = [
