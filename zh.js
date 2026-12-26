@@ -877,6 +877,19 @@ const textos = {
   'Pausados': '已暂停',
   'Projetos: filtros separados para Em andamento, Pausados, Planejados e Finalizados (antes pausados e em andamento vinham juntos), cada um com a quantidade de projetos.': '项目：“进行中”“已暂停”“计划中”“已完成”分开筛选（以前暂停和进行中是在一起的），每个都显示项目数量。',
   'O app agora gira: funciona na vertical e na horizontal (no celular e no tablet).': '应用现在可以旋转：竖屏和横屏都能用（手机和平板）。',
+  'Arraste para mover · ': '拖动来移动 · ',
+  ' muda o tamanho · ': ' 改变大小 · ',
+  ' tira': ' 移除',
+  '+ Bloco': '+ 模块',
+  'Tirar do início': '从主页移除',
+  'Mudar o tamanho': '改变大小',
+  'Adicionar bloco': '添加模块',
+  'Bloco tirado do início': '模块已从主页移除',
+  'Todos os blocos já estão no início': '所有模块都已在主页上',
+  'Esse bloco aparece quando tiver algo para mostrar': '这个模块有内容时才会出现',
+  'Atalhos e mais opções': '快捷方式和更多选项',
+  'Editando o início': '正在编辑主页',
+  'Início editável direto na tela, como no Android: segure qualquer bloco para entrar no modo de edição. Arraste para mudar de lugar, toque ou arraste o ⇲ para deixar o bloco com meia largura ou largura inteira, × tira do início (com Desfazer), “+ Bloco” põe de volta e ⋯ abre os atalhos. Toque em Pronto para sair.': '主页可直接在屏幕上编辑，就像安卓一样：长按任意模块进入编辑模式。拖动可移动位置，点按或拖动 ⇲ 可设为半宽或全宽，× 从主页移除（可撤销），“+ 模块”可放回，⋯ 打开快捷方式。点“完成”退出。',
 };
 
 const padroes = [

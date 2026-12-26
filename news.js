@@ -1,5 +1,8 @@
 // Novidades de cada versão, da mais nova para a mais antiga. Ao lançar uma versão, acrescente uma entrada no topo.
 export const NEWS = [
+  { v: '0.47.0', d: '2026-12-25', items: [
+    'Início editável direto na tela, como no Android: segure qualquer bloco para entrar no modo de edição. Arraste para mudar de lugar, toque ou arraste o ⇲ para deixar o bloco com meia largura ou largura inteira, × tira do início (com Desfazer), “+ Bloco” põe de volta e ⋯ abre os atalhos. Toque em Pronto para sair.',
+  ] },
   { v: '0.46.3', d: '2026-12-25', items: [
     'O app agora gira: funciona na vertical e na horizontal (no celular e no tablet).',
   ] },

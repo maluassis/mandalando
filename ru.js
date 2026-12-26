@@ -886,6 +886,19 @@ const textos = {
   'Pausados': 'На паузе',
   'Projetos: filtros separados para Em andamento, Pausados, Planejados e Finalizados (antes pausados e em andamento vinham juntos), cada um com a quantidade de projetos.': 'Проекты: отдельные фильтры «В работе», «На паузе», «В планах» и «Готово» (раньше «на паузе» и «в работе» были вместе), у каждого — число проектов.',
   'O app agora gira: funciona na vertical e na horizontal (no celular e no tablet).': 'Приложение теперь поворачивается: работает в вертикальном и горизонтальном положении (на телефоне и планшете).',
+  'Arraste para mover · ': 'Перетащите, чтобы переместить · ',
+  ' muda o tamanho · ': ' меняет размер · ',
+  ' tira': ' убирает',
+  '+ Bloco': '+ Блок',
+  'Tirar do início': 'Убрать с главной',
+  'Mudar o tamanho': 'Изменить размер',
+  'Adicionar bloco': 'Добавить блок',
+  'Bloco tirado do início': 'Блок убран с главной',
+  'Todos os blocos já estão no início': 'Все блоки уже на главной',
+  'Esse bloco aparece quando tiver algo para mostrar': 'Этот блок появится, когда будет что показать',
+  'Atalhos e mais opções': 'Ярлыки и другие настройки',
+  'Editando o início': 'Редактирование главной',
+  'Início editável direto na tela, como no Android: segure qualquer bloco para entrar no modo de edição. Arraste para mudar de lugar, toque ou arraste o ⇲ para deixar o bloco com meia largura ou largura inteira, × tira do início (com Desfazer), “+ Bloco” põe de volta e ⋯ abre os atalhos. Toque em Pronto para sair.': 'Главную можно редактировать прямо на экране, как в Android: удерживайте любой блок, чтобы войти в режим правки. Перетаскивайте, чтобы переставить; нажмите или потяните ⇲ — блок станет на половину или на всю ширину; × убирает с главной (с отменой), «+ Блок» возвращает, ⋯ открывает ярлыки. Нажмите «Готово», чтобы выйти.',
 };
 
 const padroes = [

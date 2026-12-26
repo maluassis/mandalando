@@ -920,6 +920,19 @@ const textos = {
   'Pausados': 'Paused',
   'Projetos: filtros separados para Em andamento, Pausados, Planejados e Finalizados (antes pausados e em andamento vinham juntos), cada um com a quantidade de projetos.': 'Projects: separate filters for In progress, Paused, Planned and Finished (paused and in progress used to be together), each with its number of projects.',
   'O app agora gira: funciona na vertical e na horizontal (no celular e no tablet).': 'The app now rotates: it works in portrait and landscape (on phone and tablet).',
+  'Arraste para mover · ': 'Drag to move · ',
+  ' muda o tamanho · ': ' changes the size · ',
+  ' tira': ' removes',
+  '+ Bloco': '+ Block',
+  'Tirar do início': 'Remove from home',
+  'Mudar o tamanho': 'Change size',
+  'Adicionar bloco': 'Add block',
+  'Bloco tirado do início': 'Block removed from home',
+  'Todos os blocos já estão no início': 'All blocks are already on the home screen',
+  'Esse bloco aparece quando tiver algo para mostrar': 'This block shows up when it has something to show',
+  'Atalhos e mais opções': 'Shortcuts and more options',
+  'Editando o início': 'Editing home',
+  'Início editável direto na tela, como no Android: segure qualquer bloco para entrar no modo de edição. Arraste para mudar de lugar, toque ou arraste o ⇲ para deixar o bloco com meia largura ou largura inteira, × tira do início (com Desfazer), “+ Bloco” põe de volta e ⋯ abre os atalhos. Toque em Pronto para sair.': 'Home screen editable right on screen, like Android: hold any block to enter edit mode. Drag to move it, tap or drag ⇲ to make the block half or full width, × removes it from home (with Undo), “+ Block” puts it back and ⋯ opens the shortcuts. Tap Done to finish.',
 };
 
 const padroes = [

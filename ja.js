@@ -877,6 +877,19 @@ const textos = {
   'Pausados': '一時停止中',
   'Projetos: filtros separados para Em andamento, Pausados, Planejados e Finalizados (antes pausados e em andamento vinham juntos), cada um com a quantidade de projetos.': 'プロジェクト：「進行中」「一時停止中」「予定」「完成」を別々に絞り込めるようになりました（以前は一時停止と進行中が一緒でした）。それぞれ件数も表示します。',
   'O app agora gira: funciona na vertical e na horizontal (no celular e no tablet).': 'アプリが回転するようになりました：縦向きでも横向きでも使えます（スマホとタブレット）。',
+  'Arraste para mover · ': 'ドラッグで移動 · ',
+  ' muda o tamanho · ': ' でサイズ変更 · ',
+  ' tira': ' で外す',
+  '+ Bloco': '+ ブロック',
+  'Tirar do início': 'ホームから外す',
+  'Mudar o tamanho': 'サイズを変更',
+  'Adicionar bloco': 'ブロックを追加',
+  'Bloco tirado do início': 'ブロックをホームから外しました',
+  'Todos os blocos já estão no início': 'すべてのブロックがホームにあります',
+  'Esse bloco aparece quando tiver algo para mostrar': 'このブロックは表示する内容があるときに出ます',
+  'Atalhos e mais opções': 'ショートカットとその他',
+  'Editando o início': 'ホームを編集中',
+  'Início editável direto na tela, como no Android: segure qualquer bloco para entrar no modo de edição. Arraste para mudar de lugar, toque ou arraste o ⇲ para deixar o bloco com meia largura ou largura inteira, × tira do início (com Desfazer), “+ Bloco” põe de volta e ⋯ abre os atalhos. Toque em Pronto para sair.': 'ホームを画面上で直接編集できるようになりました（Androidのように）：どのブロックでも長押しで編集モードに。ドラッグで移動、⇲ をタップかドラッグで半分の幅／全幅、× でホームから外す（元に戻せます）、「+ ブロック」で戻し、⋯ でショートカット。「完了」で終了します。',
 };
 
 const padroes = [

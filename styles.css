@@ -984,3 +984,28 @@ body.navhide .wfollow .wftop{padding-right:max(16px,env(safe-area-inset-right,0p
 
 /* contagem nos filtros de projetos */
 .chip .fcount{font-size:.8em;opacity:.7;font-weight:700;margin-left:2px}
+
+/* ---------- início editável na tela ---------- */
+.tgrid{grid-template-columns:repeat(2,minmax(0,1fr))}
+.tgrid > *{grid-column:1/-1}
+.tgrid > .hblk{position:relative;display:grid;min-width:0;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+.tgrid > .hblk > *:not(.hbx):not(.hbsz){min-width:0}
+.tgrid > .hblk img{-webkit-user-drag:none}
+.tgrid > .hblk[data-sz=half]{grid-column:span 1}
+@media(min-width:760px){.tgrid > .hblk:not([data-sz]){grid-column:span 1}.tgrid > .hblk:not([data-sz]):has(> .sec,> .quick,> .shorts){grid-column:1/-1}}
+.hbx,.hbsz{display:none}
+body.hedit .tgrid > .hblk{animation:hwig .35s ease-in-out infinite alternate;outline:2px dashed color-mix(in srgb,var(--acc) 70%,transparent);outline-offset:4px;border-radius:20px;touch-action:pan-y}
+body.hedit .tgrid > .hblk:nth-child(2n){animation-delay:-.17s}
+body.hedit .tgrid > .hblk > *:not(.hbx):not(.hbsz){pointer-events:none}
+body.hedit .hbx,body.hedit .hbsz{display:grid;place-items:center;position:absolute;z-index:3;width:34px;height:34px;border-radius:50%;border:2px solid var(--card);background:var(--ink);color:var(--card);font-size:18px;font-weight:800;line-height:1;box-shadow:0 2px 8px rgb(0 0 0/.25);padding:0;cursor:pointer}
+body.hedit .hbx{top:-10px;left:-10px}
+body.hedit .hbsz{bottom:-10px;right:-10px;background:var(--acc);color:var(--acc-ink,#2a0f1b);touch-action:none}
+.tgrid > .hblk.hdrag{animation:none;z-index:20;box-shadow:0 18px 40px rgb(0 0 0/.25);transition:none;opacity:.95}
+@keyframes hwig{from{transform:rotate(-.35deg)}to{transform:rotate(.35deg)}}
+.hebar{display:none}
+body.hedit .hebar{display:flex;position:fixed;left:10px;right:10px;bottom:calc(12px + env(safe-area-inset-bottom));z-index:30;align-items:center;gap:6px;flex-wrap:wrap;padding:10px 12px;border-radius:18px;background:var(--card);box-shadow:0 6px 24px rgb(0 0 0/.22)}
+.hebar .hetx{flex:1 1 100%;font-size:13px;color:var(--muted)}
+.hebar .btn.primary{margin-left:auto}
+body.hedit .homeedit,body.hedit .fab{display:none}
+body.hedit .tgrid{padding-bottom:120px}
+@media (prefers-reduced-motion:reduce){body.hedit .tgrid > .hblk{animation:none}}

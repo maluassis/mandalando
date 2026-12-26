@@ -878,6 +878,19 @@ const textos = {
   'Pausados': 'En pausa',
   'Projetos: filtros separados para Em andamento, Pausados, Planejados e Finalizados (antes pausados e em andamento vinham juntos), cada um com a quantidade de projetos.': 'Proyectos: filtros separados para En curso, En pausa, Planificados y Terminados (antes en pausa y en curso iban juntos), cada uno con la cantidad de proyectos.',
   'O app agora gira: funciona na vertical e na horizontal (no celular e no tablet).': 'La app ahora gira: funciona en vertical y en horizontal (en el móvil y en la tableta).',
+  'Arraste para mover · ': 'Arrastra para mover · ',
+  ' muda o tamanho · ': ' cambia el tamaño · ',
+  ' tira': ' quita',
+  '+ Bloco': '+ Bloque',
+  'Tirar do início': 'Quitar del inicio',
+  'Mudar o tamanho': 'Cambiar tamaño',
+  'Adicionar bloco': 'Añadir bloque',
+  'Bloco tirado do início': 'Bloque quitado del inicio',
+  'Todos os blocos já estão no início': 'Todos los bloques ya están en el inicio',
+  'Esse bloco aparece quando tiver algo para mostrar': 'Este bloque aparece cuando tenga algo que mostrar',
+  'Atalhos e mais opções': 'Atajos y más opciones',
+  'Editando o início': 'Editando el inicio',
+  'Início editável direto na tela, como no Android: segure qualquer bloco para entrar no modo de edição. Arraste para mudar de lugar, toque ou arraste o ⇲ para deixar o bloco com meia largura ou largura inteira, × tira do início (com Desfazer), “+ Bloco” põe de volta e ⋯ abre os atalhos. Toque em Pronto para sair.': 'Inicio editable directamente en la pantalla, como en Android: mantén pulsado cualquier bloque para entrar en el modo de edición. Arrastra para moverlo, toca o arrastra ⇲ para dejarlo a media anchura o anchura completa, × lo quita del inicio (con Deshacer), “+ Bloque” lo vuelve a poner y ⋯ abre los atajos. Toca Listo para salir.',
 };
 
 const padroes = [
