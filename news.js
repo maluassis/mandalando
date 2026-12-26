@@ -1,5 +1,8 @@
 // Novidades de cada versão, da mais nova para a mais antiga. Ao lançar uma versão, acrescente uma entrada no topo.
 export const NEWS = [
+  { v: '0.51.0', d: '2026-12-26', items: [
+    'Trecho “até a medida” com ciclo: em “repita C2 a C5”, cada carreira mostra qual ela repete (C10 = C2, C11 = C3…), agrupadas por repetição, com “Agora: C12 → como a C4 · repetição 2, carreira 3 de 4” e o texto dessa carreira logo ali; a carreira original fica destacada na receita e a barra mostra “C12 · como C4”. A medida virou opcional (“📏 Anotar medida”), e terminar no meio de uma repetição pede confirmação.',
+  ] },
   { v: '0.50.0', d: '2026-12-26', items: [
     'Início em grade, como no Android: segure um bloco para entrar no modo de edição e aparecer a grade de pontinhos. Arraste para qualquer casa (dá para deixar espaços vazios), toque num bloco para mostrar as alças e puxe para esticar ou encolher. Quem fica embaixo é empurrado. No celular a grade tem 4 colunas e no tablet 6 ou 8; cada tamanho de tela guarda a sua arrumação.',
   ] },

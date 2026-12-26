@@ -1042,9 +1042,22 @@ const textos = {
   'Modo seguir: as carreiras concluídas continuam mostrando o número (com um ✓ pequeno no canto), e a tela não pisca mais ao rolar a receita.': 'Follow mode: finished rows keep showing their number (with a small ✓ in the corner), and the screen no longer flickers when scrolling the pattern.',
   'Segure e arraste para mover · toque num bloco e puxe as alças para mudar o tamanho · ': 'Hold and drag to move · tap a block and pull the handles to resize · ',
   'Início em grade, como no Android: segure um bloco para entrar no modo de edição e aparecer a grade de pontinhos. Arraste para qualquer casa (dá para deixar espaços vazios), toque num bloco para mostrar as alças e puxe para esticar ou encolher. Quem fica embaixo é empurrado. No celular a grade tem 4 colunas e no tablet 6 ou 8; cada tamanho de tela guarda a sua arrumação.': 'Home screen grid, like Android: hold a block to enter edit mode and show the dot grid. Drag to any cell (empty spaces are fine), tap a block to show the handles and pull to make it bigger or smaller. Blocks underneath get pushed down. Phones have 4 columns and tablets 6 or 8; each screen size keeps its own layout.',
+  'Agora': 'Now',
+  'como a': 'like',
+  'ciclo de': 'cycle of',
+  'Toque em + a cada carreira feita.': 'Tap + for each row you finish.',
+  'Anotar medida': 'Note a measurement',
+  'Medida ou nota': 'Measurement or note',
+  'Você está no meio de uma repetição: a próxima carreira seria como a': 'You are in the middle of a repeat: the next row would be like',
+  'Terminar o trecho mesmo assim?': 'Finish this section anyway?',
+  'Terminar': 'Finish',
+  'Continuar fazendo': 'Keep going',
+  'Trecho “até a medida” com ciclo: em “repita C2 a C5”, cada carreira mostra qual ela repete (C10 = C2, C11 = C3…), agrupadas por repetição, com “Agora: C12 → como a C4 · repetição 2, carreira 3 de 4” e o texto dessa carreira logo ali; a carreira original fica destacada na receita e a barra mostra “C12 · como C4”. A medida virou opcional (“📏 Anotar medida”), e terminar no meio de uma repetição pede confirmação.': '“To measurement” sections with a cycle: in “repeat R2 to R5”, each row shows which one it repeats (R10 = R2, R11 = R3…), grouped by repeat, with “Now: R12 → like R4 · repeat 2, row 3 of 4” and that row’s text right there; the original row is highlighted in the pattern and the bar shows “R12 · like R4”. The measurement is now optional (“📏 Note a measurement”), and finishing in the middle of a repeat asks for confirmation.',
 };
 
 const padroes = [
+  [/^repetição (\d+), carreira (\d+) de (\d+)$/, 'repeat $1, row $2 of $3'],
+  [/^como ((?:rnds?|rounds?|rows?|r|c|v) ?\d+)$/i, 'like $1'],
   [/^Medido em (.+)$/, 'Measured on $1'],
   [/^(\d+) carreiras$/, '$1 rows'],
   [/^(.+) \(você\)$/, '$1 (you)'],

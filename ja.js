@@ -999,6 +999,17 @@ const textos = {
   'Modo seguir: as carreiras concluídas continuam mostrando o número (com um ✓ pequeno no canto), e a tela não pisca mais ao rolar a receita.': '編むモード：編み終えた段も番号が表示されたままになり（角に小さな ✓）、パターンをスクロールしても画面がちらつかなくなりました。',
   'Segure e arraste para mover · toque num bloco e puxe as alças para mudar o tamanho · ': '長押ししてドラッグで移動 · ブロックをタップしてハンドルを引くとサイズ変更 · ',
   'Início em grade, como no Android: segure um bloco para entrar no modo de edição e aparecer a grade de pontinhos. Arraste para qualquer casa (dá para deixar espaços vazios), toque num bloco para mostrar as alças e puxe para esticar ou encolher. Quem fica embaixo é empurrado. No celular a grade tem 4 colunas e no tablet 6 ou 8; cada tamanho de tela guarda a sua arrumação.': 'ホームがAndroidのようなグリッドに：ブロックを長押しすると編集モードになり、点のグリッドが出ます。好きなマスへドラッグ（空きマスもOK）、ブロックをタップするとハンドルが出て、引くと大きく・小さくできます。下のブロックは押し下げられます。スマホは4列、タブレットは6か8列で、画面サイズごとに配置を保存します。',
+  'Agora': 'いま',
+  'como a': 'と同じ：',
+  'ciclo de': 'サイクル',
+  'Toque em + a cada carreira feita.': '1段編むごとに + をタップ。',
+  'Anotar medida': '寸法をメモ',
+  'Medida ou nota': '寸法かメモ',
+  'Você está no meio de uma repetição: a próxima carreira seria como a': '繰り返しの途中です：次の段は次と同じ：',
+  'Terminar o trecho mesmo assim?': 'それでもこの区間を終えますか？',
+  'Terminar': '終える',
+  'Continuar fazendo': '続ける',
+  'Trecho “até a medida” com ciclo: em “repita C2 a C5”, cada carreira mostra qual ela repete (C10 = C2, C11 = C3…), agrupadas por repetição, com “Agora: C12 → como a C4 · repetição 2, carreira 3 de 4” e o texto dessa carreira logo ali; a carreira original fica destacada na receita e a barra mostra “C12 · como C4”. A medida virou opcional (“📏 Anotar medida”), e terminar no meio de uma repetição pede confirmação.': 'サイクルのある「寸法まで」区間：「2〜5段を繰り返す」では、各段がどの段の繰り返しか表示され（10段＝2段、11段＝3段…）、繰り返しごとにまとまり、「いま：12段 → 4段と同じ · 繰り返し2回目、4段中3段目」とその段の文がすぐ下に出ます。パターンでは元の段が強調され、バーには「12段 · 4段と同じ」。寸法は任意（「📏 寸法をメモ」）になり、繰り返しの途中で終えるときは確認します。',
 };
 
 const padroes = [

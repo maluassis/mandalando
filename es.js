@@ -1000,6 +1000,17 @@ const textos = {
   'Modo seguir: as carreiras concluídas continuam mostrando o número (com um ✓ pequeno no canto), e a tela não pisca mais ao rolar a receita.': 'Modo seguir: las vueltas terminadas siguen mostrando su número (con un ✓ pequeño en la esquina), y la pantalla ya no parpadea al desplazar el patrón.',
   'Segure e arraste para mover · toque num bloco e puxe as alças para mudar o tamanho · ': 'Mantén y arrastra para mover · toca un bloque y tira de las asas para cambiar el tamaño · ',
   'Início em grade, como no Android: segure um bloco para entrar no modo de edição e aparecer a grade de pontinhos. Arraste para qualquer casa (dá para deixar espaços vazios), toque num bloco para mostrar as alças e puxe para esticar ou encolher. Quem fica embaixo é empurrado. No celular a grade tem 4 colunas e no tablet 6 ou 8; cada tamanho de tela guarda a sua arrumação.': 'Inicio en cuadrícula, como en Android: mantén pulsado un bloque para entrar en el modo de edición y ver la cuadrícula de puntos. Arrastra a cualquier casilla (puedes dejar huecos), toca un bloque para ver las asas y tira para agrandarlo o achicarlo. Los de abajo se desplazan. En el móvil hay 4 columnas y en la tableta 6 u 8; cada tamaño de pantalla guarda su disposición.',
+  'Agora': 'Ahora',
+  'como a': 'como la',
+  'ciclo de': 'ciclo de',
+  'Toque em + a cada carreira feita.': 'Toca + en cada vuelta hecha.',
+  'Anotar medida': 'Anotar medida',
+  'Medida ou nota': 'Medida o nota',
+  'Você está no meio de uma repetição: a próxima carreira seria como a': 'Estás en medio de una repetición: la siguiente vuelta sería como la',
+  'Terminar o trecho mesmo assim?': '¿Terminar el tramo igualmente?',
+  'Terminar': 'Terminar',
+  'Continuar fazendo': 'Seguir tejiendo',
+  'Trecho “até a medida” com ciclo: em “repita C2 a C5”, cada carreira mostra qual ela repete (C10 = C2, C11 = C3…), agrupadas por repetição, com “Agora: C12 → como a C4 · repetição 2, carreira 3 de 4” e o texto dessa carreira logo ali; a carreira original fica destacada na receita e a barra mostra “C12 · como C4”. A medida virou opcional (“📏 Anotar medida”), e terminar no meio de uma repetição pede confirmação.': 'Tramo “hasta la medida” con ciclo: en “repite V2 a V5”, cada vuelta muestra cuál repite (V10 = V2, V11 = V3…), agrupadas por repetición, con “Ahora: V12 → como la V4 · repetición 2, vuelta 3 de 4” y el texto de esa vuelta ahí mismo; la vuelta original queda destacada en el patrón y la barra muestra “V12 · como V4”. La medida ahora es opcional (“📏 Anotar medida”), y terminar en medio de una repetición pide confirmación.',
 };
 
 const padroes = [

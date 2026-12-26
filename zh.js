@@ -999,6 +999,17 @@ const textos = {
   'Modo seguir: as carreiras concluídas continuam mostrando o número (com um ✓ pequeno no canto), e a tela não pisca mais ao rolar a receita.': '跟随模式：已完成的行继续显示行号（角上有个小 ✓），滚动图解时屏幕也不再闪烁。',
   'Segure e arraste para mover · toque num bloco e puxe as alças para mudar o tamanho · ': '按住拖动来移动 · 点一下模块，拉动手柄改变大小 · ',
   'Início em grade, como no Android: segure um bloco para entrar no modo de edição e aparecer a grade de pontinhos. Arraste para qualquer casa (dá para deixar espaços vazios), toque num bloco para mostrar as alças e puxe para esticar ou encolher. Quem fica embaixo é empurrado. No celular a grade tem 4 colunas e no tablet 6 ou 8; cada tamanho de tela guarda a sua arrumação.': '主页网格，像安卓一样：长按模块进入编辑模式，显示点阵网格。拖到任意格子（可以留空），点一下模块显示手柄，拉动来放大或缩小。下面的模块会被往下推。手机 4 列，平板 6 或 8 列；每种屏幕尺寸各自保存布局。',
+  'Agora': '现在',
+  'como a': '照着',
+  'ciclo de': '循环',
+  'Toque em + a cada carreira feita.': '每钩完一行点一下 +。',
+  'Anotar medida': '记下尺寸',
+  'Medida ou nota': '尺寸或备注',
+  'Você está no meio de uma repetição: a próxima carreira seria como a': '你正在一次重复的中间：下一行应照着',
+  'Terminar o trecho mesmo assim?': '仍然结束这一段吗？',
+  'Terminar': '结束',
+  'Continuar fazendo': '继续钩',
+  'Trecho “até a medida” com ciclo: em “repita C2 a C5”, cada carreira mostra qual ela repete (C10 = C2, C11 = C3…), agrupadas por repetição, com “Agora: C12 → como a C4 · repetição 2, carreira 3 de 4” e o texto dessa carreira logo ali; a carreira original fica destacada na receita e a barra mostra “C12 · como C4”. A medida virou opcional (“📏 Anotar medida”), e terminar no meio de uma repetição pede confirmação.': '带循环的“到尺寸为止”段：在“重复第 2 到 5 行”中，每一行都显示它重复的是哪一行（第 10 行 = 第 2 行，第 11 行 = 第 3 行……），按重复分组，并显示“现在：第 12 行 → 照着第 4 行 · 第 2 次重复，第 3/4 行”和该行的文字；图解中原来的那一行会高亮，底部栏显示“第 12 行 · 照着第 4 行”。尺寸改为可选（“📏 记下尺寸”），在一次重复中途结束会请你确认。',
 };
 
 const padroes = [

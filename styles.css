@@ -1049,3 +1049,20 @@ body.hedit .tgrid{padding-bottom:140px}
 .wobtns{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
 .frow.done .wobtns,.frow.done .wopen .hint{display:none}
 .frow.done .wolist input{border-color:transparent;background:transparent;padding-left:0}
+
+/* trecho com ciclo ("repita C2 a C5") */
+.wonow{margin:-2px 0 10px;padding:10px 12px;border-radius:14px;background:var(--card);box-shadow:0 1px 4px rgb(0 0 0/.08)}
+.wonow p{margin:0}
+.wonow .muted{font-weight:700}
+.wosrc{margin-top:6px;padding-top:6px;border-top:1px dashed var(--line,#0002);font-size:.95em}
+.wosrc p{margin:2px 0}
+.wogrid{display:grid;gap:6px;margin-top:8px}
+.worep{display:flex;gap:8px;align-items:center}
+.worep>div{display:flex;flex-wrap:wrap;gap:6px}
+.worl{flex:none;width:2.2em;font-weight:800;color:var(--muted);font-size:.85em}
+.woc{display:inline-grid;justify-items:center;min-width:3.4em;padding:4px 8px;border-radius:12px;border:2px solid color-mix(in srgb,var(--acc) 45%,transparent);line-height:1.15}
+.woc small{font-size:.72em;font-weight:700;color:var(--muted)}
+.woc.on{background:color-mix(in srgb,var(--acc) 30%,var(--card));border-color:transparent}
+.woc.at{border-color:var(--acc);box-shadow:0 0 0 3px color-mix(in srgb,var(--acc) 30%,transparent);background:var(--card)}
+.woms{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:8px 0 0}
+.wr .frow.wcycnow{outline:2px dashed var(--acc);outline-offset:2px;opacity:1}

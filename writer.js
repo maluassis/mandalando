@@ -998,7 +998,11 @@ ${o.forPdf ? '' : `<button class="pdf" onclick="print()">${esc(T('Salvar como PD
      (com nota, ex.: "32 cm") até chegar na medida. Registro no projeto: p.openLog[chave] = [{ n, t }] */
   const logOf = (p, key) => p?.openLog?.[key] || [];
   const shiftAt = (st, p, v) => { let sh = 0; const s = st[v]; for (let j = 0; j < v; j++) { const o = st[j]; if (o.open && o.part === s.part && o.c === s.c && o.a < s.a) sh += Math.max(0, logOf(p, o.open).length - 1); } return sh; };
-  const labelAt = (st, p, v) => { const s = st[v]; if (!s) return ''; const sh = shiftAt(st, p, v); return WR.lab(s.word, (s.open ? s.a + logOf(p, s.open).length : s.k) + sh) + s.suf; };
+  const labelAt = (st, p, v) => {
+    const s = st[v]; if (!s) return ''; const sh = shiftAt(st, p, v), len = s.open ? logOf(p, s.open).length : 0;
+    const like = s.cyc ? ` · ${tr(`como ${WR.lab(s.word, s.cyc[0] + len % (s.cyc[1] - s.cyc[0] + 1))}`)}` : '';
+    return WR.lab(s.word, (s.open ? s.a + len : s.k) + sh) + like + s.suf;
+  };
   const nowFor = (r, p, v, PV) => {
     const st = stepsOf(r), n = st.length;
     if (!n) return ''; if (v >= n) return esc(tr('✓ Tudo feito'));
@@ -1006,17 +1010,39 @@ ${o.forPdf ? '' : `<button class="pdf" onclick="print()">${esc(T('Salvar como PD
     return PV?.A ? nowHtml(lb, v - PV.A.gs, PV.A.ge - PV.A.gs) : nowHtml(lb, v, n);
   };
   const openKey = (el, v) => { const m = +el.dataset.m || 1; if (m < 2) return el.dataset.open; const st = WR.rstate(v, { ps: +el.dataset.ps, L: +el.dataset.l, m, rel: +el.dataset.rel || 0, n: 1 }); return `${el.dataset.open}#${st.c || 0}`; };
+  // ciclo do trecho ("repita C2 a C5"): a carreira de índice j é feita como a carreira f + j % tamanho
+  const cycOf = el => { const m = (el.dataset.cyc || '').match(/^(\d+)-(\d+)$/); return m ? { f: +m[1], L: +m[2] - +m[1] + 1 } : null; };
+  // texto da carreira original (para não precisar rolar até ela)
+  const rowText = (g, k) => { for (const el of $$(`.frow[data-g="${g}"]:not([data-open])`)) { const a = +el.dataset.a, n = +el.dataset.n || 1; if (k >= a && k < a + n) return el; } return null; };
+  const n1 = v => String(v).replace('.', ',');
   function openFill(el, p, v) {
     const key = openKey(el, v), log = logOf(p, key), a = +el.dataset.a + (+el.dataset.sh || 0), w = el.dataset.word, goal = +el.dataset.goal || 0, est = +el.dataset.est || 0;
     const box = el.querySelector('.wopen'); if (!box) return;
     box.dataset.key = key;
-    // última medida anotada: quanto falta para a meta
-    let last = 0; for (const x of log) { const m = String(x.n || '').match(/(\d+(?:[.,]\d+)?)/); if (m) last = +m[1].replace(',', '.'); }
+    const cy = cycOf(el), len = log.length, L = cy?.L || 0, done = el.classList.contains('done');
+    const like = j => WR.lab(w, cy.f + j % L);
+    // medidas anotadas (opcionais) e quanto falta para a meta
+    const ms = log.map((x, k) => [k, x.n]).filter(([, n]) => n);
+    let last = 0; for (const [, n] of ms) { const m = String(n).match(/(\d+(?:[.,]\d+)?)/); if (m) last = +m[1].replace(',', '.'); }
     const left = goal && last ? Math.round((goal - last) * 10) / 10 : null;
-    box.innerHTML = `<div class="wohead"><b>${esc(tr('Carreiras feitas aqui'))}: ${log.length}</b>${goal ? ` <span>· ${esc(tr('meta'))} ${String(goal).replace('.', ',')} cm</span>` : ''}${est ? ` <span>· ≈ ${esc(tr('até'))} ${esc(WR.lab(w, est))}</span>` : ''}</div>
-      ${log.length ? `<ol class="wolist">${log.map((x, k) => `<li><b translate="no">${esc(WR.lab(w, a + k))}</b><input data-k="${k}" value="${esc(x.n || '')}" placeholder="${esc(tr('nota ou medida (32 cm)'))}" aria-label="${esc(tr('Nota da carreira'))} ${a + k}"></li>`).join('')}</ol>` : `<p class="hint">${esc(tr('Toque em + a cada carreira feita. Anote a medida de vez em quando para saber quanto falta.'))}</p>`}
-      ${left != null ? `<p class="woleft">${left > 0 ? `${esc(tr('Faltam'))} <b>${String(left).replace('.', ',')} cm</b>` : `<b>${esc(tr('Chegou na medida!'))}</b>`}</p>` : ''}
-      <div class="wobtns"><button type="button" class="btn small" data-act="woadd">+ ${esc(tr('Fiz mais uma carreira'))}</button><button type="button" class="btn small primary" data-act="wodone">✓ ${esc(tr('Cheguei na medida'))}</button></div>`;
+    let now = '', grid = '';
+    if (cy) {
+      const rep = Math.floor(len / L) + 1, pos = len % L, src = rowText(el.dataset.g, cy.f + pos);
+      if (!done) now = `<div class="wonow"><p><b>${esc(tr('Agora'))}: <span translate="no">${esc(WR.lab(w, a + len))}</span></b> → ${esc(tr('como a'))} <b translate="no">${esc(like(len))}</b> <span class="muted">· ${esc(tr(`repetição ${rep}, carreira ${pos + 1} de ${L}`))}</span></p>${src ? `<div class="wosrc" translate="no">${[...src.querySelectorAll('.rb .ln')].map(x => `<p>${x.innerHTML}</p>`).join('')}</div>` : ''}</div>`;
+      const reps = Math.floor((done ? Math.max(0, len - 1) : len) / L) + 1;
+      for (let r = 0; r < reps; r++) {
+        let cells = ''; for (let i = 0; i < L; i++) { const j = r * L + i; if (done && j >= len) break; const st = j < len ? 'on' : j === len ? 'at' : ''; cells += `<span class="woc ${st}" translate="no"><b>${esc(WR.lab(w, a + j))}</b><small>= ${esc(like(j))}</small></span>`; }
+        grid += `<div class="worep"><span class="worl">${r + 1}ª</span><div>${cells}</div></div>`;
+      }
+    } else {
+      if (!done) now = `<div class="wonow"><p><b>${esc(tr('Agora'))}: <span translate="no">${esc(WR.lab(w, a + len))}</span></b></p></div>`;
+      grid = len ? `<div class="worep"><div>${log.map((x, k) => `<span class="woc on" translate="no"><b>${esc(WR.lab(w, a + k))}</b></span>`).join('')}${done ? '' : `<span class="woc at" translate="no"><b>${esc(WR.lab(w, a + len))}</b></span>`}</div></div>` : '';
+    }
+    box.innerHTML = `${now}<div class="wohead"><b>${esc(tr('Carreiras feitas aqui'))}: ${len}</b>${cy ? ` <span>· ${esc(tr('ciclo de'))} ${L}</span>` : ''}${goal ? ` <span>· ${esc(tr('meta'))} ${n1(goal)} cm</span>` : ''}${est ? ` <span>· ≈ ${esc(tr('até'))} ${esc(WR.lab(w, est))}</span>` : ''}</div>
+      ${grid ? `<div class="wogrid">${grid}</div>` : `<p class="hint">${esc(tr('Toque em + a cada carreira feita.'))}</p>`}
+      ${ms.length ? `<p class="woms">📏 ${ms.map(([k, n]) => `<button type="button" class="chip small" data-act="womeas" data-k="${k}" translate="no">${esc(WR.lab(w, a + k))} · ${esc(n)}</button>`).join(' ')}</p>` : ''}
+      ${left != null ? `<p class="woleft">${left > 0 ? `${esc(tr('Faltam'))} <b>${n1(left)} cm</b>` : `<b>${esc(tr('Chegou na medida!'))}</b>`}</p>` : ''}
+      <div class="wobtns"><button type="button" class="btn small" data-act="woadd">+ ${esc(tr('Fiz mais uma carreira'))}</button>${len ? `<button type="button" class="btn small ghost" data-act="womeas">📏 ${esc(tr('Anotar medida'))}</button>` : ''}<button type="button" class="btn small primary" data-act="wodone">✓ ${esc(tr('Cheguei na medida'))}</button></div>`;
   }
   function openFillAll(r, p) {
     const PV = partView(r, p), v0 = curPos(), gv = el => PV.gcur ? PV.gcur(+el.dataset.g).v : v0, sh = {};
@@ -1030,6 +1056,8 @@ ${o.forPdf ? '' : `<button class="pdf" onclick="print()">${esc(T('Salvar como PD
       if (s) for (const b of el.querySelectorAll('.rdots button')) { const k = +b.dataset.k; b.setAttribute('aria-label', a + k); b.textContent = a + k; }
       if (el.dataset.open) { openFill(el, p, gv(el)); sh[g] = s + Math.max(0, logOf(p, openKey(el, gv(el))).length - 1); }
     }
+    for (const x of $$('.frow.wcycnow')) x.classList.remove('wcycnow');
+    const oc = $('.frow.cur[data-cyc]'); if (oc) { const cy = cycOf(oc), len = logOf(p, openKey(oc, gv(oc))).length; rowText(oc.dataset.g, cy.f + len % cy.L)?.classList.add('wcycnow'); }
   }
   async function openLog(fn) {
     const r = recipe(follow?.rid), p = r && readerProject(r.id, follow.pid); if (!p) return;
@@ -1265,7 +1293,21 @@ ${o.forPdf ? '' : `<button class="pdf" onclick="print()">${esc(T('Salvar como PD
         setPos(curPos() + +el.dataset.d);
       },
       woadd: async () => { navigator.vibrate?.(18); await openLog(log => { log.push({ n: '', t: Date.now() }); }); setTimeout(() => { const l = $$('.frow.cur .wolist input'); l[l.length - 1]?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }, 50); },
-      wodone: () => setPos(curPos() + 1),
+      wodone: async () => {
+        // ciclo: terminar no meio de uma repetição pede confirmação
+        const el = $('.frow.cur[data-open]'), cy = el && cycOf(el), r = recipe(follow?.rid), p = r && readerProject(r.id, follow.pid);
+        if (cy && p) { const len = logOf(p, openKey(el, curPos())).length, w = el.dataset.word; if (len % cy.L && !await ask(tr('Você está no meio de uma repetição: a próxima carreira seria como a') + ` ${WR.lab(w, cy.f + len % cy.L)}. ${tr('Terminar o trecho mesmo assim?')}`, tr('Terminar'), tr('Continuar fazendo'))) return; }
+        setPos(curPos() + 1);
+      },
+      // medida opcional: fica na última carreira feita (ou edita uma anotada; vazio apaga)
+      womeas: async el => {
+        const r = recipe(follow?.rid), p = r && readerProject(r.id, follow.pid), s = r && stepsOf(r)[curPos()];
+        const row = el.closest('.frow'), key = row?.querySelector('.wopen')?.dataset.key || s?.open; if (!p || !key) return;
+        const log = [...logOf(p, key)], k = el.dataset.k != null ? +el.dataset.k : log.length - 1; if (k < 0) return;
+        openDlg(`<form class="dform"><h2>${esc(tr('Anotar medida'))}</h2><label class="f">${esc(tr('Medida ou nota'))}<input name="n" value="${esc(log[k].n || '')}" placeholder="32 cm" autofocus></label>
+          <div class="actions end"><button type="button" class="btn ghost" data-close>${esc(tr('Cancelar'))}</button><button class="btn primary">${esc(tr('Salvar'))}</button></div></form>`,
+          async fd => { log[k] = { ...log[k], n: String(fd.get('n') || '').trim() }; await save('projects', { ...p, openLog: { ...(p.openLog || {}), [key]: log } }); openFillAll(r, readerProject(r.id, follow.pid)); });
+      },
       wgo: async (el, e) => {
         const a = e?.target?.closest?.('a'); if (a) { window.open(a.href, '_blank', 'noopener'); return; }
         if (e?.target?.closest?.('.wopen')) return; // dentro do trecho "até a medida": os campos e botões são dele

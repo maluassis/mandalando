@@ -1008,6 +1008,17 @@ const textos = {
   'Modo seguir: as carreiras concluídas continuam mostrando o número (com um ✓ pequeno no canto), e a tela não pisca mais ao rolar a receita.': 'Режим вязания по схеме: готовые ряды по-прежнему показывают номер (с маленькой ✓ в углу), и экран больше не мигает при прокрутке схемы.',
   'Segure e arraste para mover · toque num bloco e puxe as alças para mudar o tamanho · ': 'Удерживайте и тащите, чтобы переместить · нажмите на блок и тяните за ручки, чтобы изменить размер · ',
   'Início em grade, como no Android: segure um bloco para entrar no modo de edição e aparecer a grade de pontinhos. Arraste para qualquer casa (dá para deixar espaços vazios), toque num bloco para mostrar as alças e puxe para esticar ou encolher. Quem fica embaixo é empurrado. No celular a grade tem 4 colunas e no tablet 6 ou 8; cada tamanho de tela guarda a sua arrumação.': 'Главная в виде сетки, как в Android: удерживайте блок, чтобы войти в режим правки и увидеть сетку из точек. Перетаскивайте в любую клетку (пустые места можно оставлять), нажмите на блок, чтобы появились ручки, и тяните, чтобы увеличить или уменьшить. Блоки ниже сдвигаются вниз. На телефоне 4 колонки, на планшете 6 или 8; у каждого размера экрана своя раскладка.',
+  'Agora': 'Сейчас',
+  'como a': 'как',
+  'ciclo de': 'цикл из',
+  'Toque em + a cada carreira feita.': 'Нажимайте + после каждого ряда.',
+  'Anotar medida': 'Записать мерку',
+  'Medida ou nota': 'Мерка или заметка',
+  'Você está no meio de uma repetição: a próxima carreira seria como a': 'Вы в середине повтора: следующий ряд был бы как',
+  'Terminar o trecho mesmo assim?': 'Всё равно закончить участок?',
+  'Terminar': 'Закончить',
+  'Continuar fazendo': 'Продолжить',
+  'Trecho “até a medida” com ciclo: em “repita C2 a C5”, cada carreira mostra qual ela repete (C10 = C2, C11 = C3…), agrupadas por repetição, com “Agora: C12 → como a C4 · repetição 2, carreira 3 de 4” e o texto dessa carreira logo ali; a carreira original fica destacada na receita e a barra mostra “C12 · como C4”. A medida virou opcional (“📏 Anotar medida”), e terminar no meio de uma repetição pede confirmação.': 'Участки «до нужной мерки» с циклом: в «повторяйте ряды 2–5» у каждого ряда видно, какой он повторяет (10 = 2, 11 = 3…), с группировкой по повторам, надписью «Сейчас: ряд 12 → как ряд 4 · повтор 2, ряд 3 из 4» и текстом этого ряда прямо там; исходный ряд подсвечен в схеме, а панель показывает «12 · как 4». Мерка теперь необязательна («📏 Записать мерку»), а окончание посреди повтора требует подтверждения.',
 };
 
 const padroes = [
