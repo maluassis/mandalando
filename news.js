@@ -1,5 +1,8 @@
 // Novidades de cada versão, da mais nova para a mais antiga. Ao lançar uma versão, acrescente uma entrada no topo.
 export const NEWS = [
+  { v: '0.52.0', d: '2026-12-26', items: [
+    '“📏 Anotar medida” agora tem três campos opcionais: a medida da peça agora, quanto mede uma repetição (ex.: as 4 carreiras de C2 a C5) e a meta. Com isso o app estima a medida atual conforme você avança e mostra quantas repetições faltam e em qual carreira terminar (ex.: “termine na C21 (= C5)”).',
+  ] },
   { v: '0.51.1', d: '2026-12-26', items: [
     'No trecho com ciclo, a carreira original que você está repetindo fica iluminada, como um marca-texto amarelo, além do pontilhado, para o olho achar rápido.',
   ] },

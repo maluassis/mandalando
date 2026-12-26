@@ -1023,8 +1023,18 @@ ${o.forPdf ? '' : `<button class="pdf" onclick="print()">${esc(T('Salvar como PD
     const like = j => WR.lab(w, cy.f + j % L);
     // medidas anotadas (opcionais) e quanto falta para a meta
     const ms = log.map((x, k) => [k, x.n]).filter(([, n]) => n);
-    let last = 0; for (const [, n] of ms) { const m = String(n).match(/(\d+(?:[.,]\d+)?)/); if (m) last = +m[1].replace(',', '.'); }
-    const left = goal && last ? Math.round((goal - last) * 10) / 10 : null;
+    const info = p?.openInfo?.[key] || {}, G = +info.goal || goal, rep = +info.rep || 0, Lr = L || 1;
+    const pts = [...ms.map(([k, n]) => { const m = String(n).match(/(\d+(?:[.,]\d+)?)/); return m ? { i: k + 1, v: +m[1].replace(',', '.') } : null; }).filter(Boolean), ...(info.meas || [])].sort((x, y) => x.i - y.i);
+    const lp = pts[pts.length - 1];
+    // medida de agora: a última anotada, mais o que cresceu desde então (se souber quanto mede uma repetição)
+    const estNow = lp ? Math.round((lp.v + (rep ? (len - lp.i) / Lr * rep : 0)) * 10) / 10 : null;
+    const left = G && estNow != null ? Math.round((G - estNow) * 10) / 10 : null;
+    let plan = '';
+    if (left > 0 && rep) {
+      const need = Math.ceil(left / rep * Lr), endIdx = L ? Math.ceil((len + need) / L) * L : len + need, more = endIdx - len;
+      plan = L ? `≈ ${Math.ceil(more / L)} ${esc(tr(Math.ceil(more / L) === 1 ? 'repetição' : 'repetições'))} (${more} ${esc(tr(more === 1 ? 'carreira' : 'carreiras'))}) · ${esc(tr('termine na'))} <b translate="no">${esc(WR.lab(w, a + endIdx - 1))}</b> <span translate="no">(= ${esc(like(endIdx - 1))})</span>`
+        : `≈ ${more} ${esc(tr(more === 1 ? 'carreira' : 'carreiras'))} · ${esc(tr('termine na'))} <b translate="no">${esc(WR.lab(w, a + endIdx - 1))}</b>`;
+    }
     let now = '', grid = '';
     if (cy) {
       const rep = Math.floor(len / L) + 1, pos = len % L, src = rowText(el.dataset.g, cy.f + pos);
@@ -1038,11 +1048,11 @@ ${o.forPdf ? '' : `<button class="pdf" onclick="print()">${esc(T('Salvar como PD
       if (!done) now = `<div class="wonow"><p><b>${esc(tr('Agora'))}: <span translate="no">${esc(WR.lab(w, a + len))}</span></b></p></div>`;
       grid = len ? `<div class="worep"><div>${log.map((x, k) => `<span class="woc on" translate="no"><b>${esc(WR.lab(w, a + k))}</b></span>`).join('')}${done ? '' : `<span class="woc at" translate="no"><b>${esc(WR.lab(w, a + len))}</b></span>`}</div></div>` : '';
     }
-    box.innerHTML = `${now}<div class="wohead"><b>${esc(tr('Carreiras feitas aqui'))}: ${len}</b>${cy ? ` <span>· ${esc(tr('ciclo de'))} ${L}</span>` : ''}${goal ? ` <span>· ${esc(tr('meta'))} ${n1(goal)} cm</span>` : ''}${est ? ` <span>· ≈ ${esc(tr('até'))} ${esc(WR.lab(w, est))}</span>` : ''}</div>
+    box.innerHTML = `${now}<div class="wohead"><b>${esc(tr('Carreiras feitas aqui'))}: ${len}</b>${cy ? ` <span>· ${esc(tr('ciclo de'))} ${L}</span>` : ''}${G ? ` <span>· ${esc(tr('meta'))} ${n1(G)} cm</span>` : ''}${rep ? ` <span>· ${esc(tr(L ? '1 repetição' : '1 carreira'))} = ${n1(rep)} cm</span>` : ''}${est && !plan ? ` <span>· ≈ ${esc(tr('até'))} ${esc(WR.lab(w, est))}</span>` : ''}</div>
       ${grid ? `<div class="wogrid">${grid}</div>` : `<p class="hint">${esc(tr('Toque em + a cada carreira feita.'))}</p>`}
-      ${ms.length ? `<p class="woms">📏 ${ms.map(([k, n]) => `<button type="button" class="chip small" data-act="womeas" data-k="${k}" translate="no">${esc(WR.lab(w, a + k))} · ${esc(n)}</button>`).join(' ')}</p>` : ''}
-      ${left != null ? `<p class="woleft">${left > 0 ? `${esc(tr('Faltam'))} <b>${n1(left)} cm</b>` : `<b>${esc(tr('Chegou na medida!'))}</b>`}</p>` : ''}
-      <div class="wobtns"><button type="button" class="btn small" data-act="woadd">+ ${esc(tr('Fiz mais uma carreira'))}</button>${len ? `<button type="button" class="btn small ghost" data-act="womeas">📏 ${esc(tr('Anotar medida'))}</button>` : ''}<button type="button" class="btn small primary" data-act="wodone">✓ ${esc(tr('Cheguei na medida'))}</button></div>`;
+      ${ms.length || info.meas?.length ? `<p class="woms">📏 ${ms.map(([k, n]) => `<button type="button" class="chip small" data-act="womeas" data-k="${k}" translate="no">${esc(WR.lab(w, a + k))} · ${esc(n)}</button>`).join(' ')}${(info.meas || []).map((x, j) => `<button type="button" class="chip small" data-act="womeas" data-m="${j}" translate="no">${x.i ? esc(WR.lab(w, a + x.i - 1)) : esc(tr('início'))} · ${n1(x.v)} cm</button>`).join(' ')}</p>` : ''}
+      ${left != null ? `<p class="woleft">${estNow !== lp.v ? `${esc(tr('agora'))} ≈ ${n1(estNow)} cm · ` : ''}${left > 0 ? `${esc(tr('Faltam'))} <b>${n1(left)} cm</b>${plan ? `<br>${plan}` : ''}` : `<b>${esc(tr('Chegou na medida!'))}</b>`}</p>` : ''}
+      <div class="wobtns"><button type="button" class="btn small" data-act="woadd">+ ${esc(tr('Fiz mais uma carreira'))}</button><button type="button" class="btn small ghost" data-act="womeas">📏 ${esc(tr('Anotar medida'))}</button><button type="button" class="btn small primary" data-act="wodone">✓ ${esc(tr('Cheguei na medida'))}</button></div>`;
   }
   function openFillAll(r, p) {
     const PV = partView(r, p), v0 = curPos(), gv = el => PV.gcur ? PV.gcur(+el.dataset.g).v : v0, sh = {};
@@ -1303,7 +1313,29 @@ ${o.forPdf ? '' : `<button class="pdf" onclick="print()">${esc(T('Salvar como PD
       womeas: async el => {
         const r = recipe(follow?.rid), p = r && readerProject(r.id, follow.pid), s = r && stepsOf(r)[curPos()];
         const row = el.closest('.frow'), key = row?.querySelector('.wopen')?.dataset.key || s?.open; if (!p || !key) return;
-        const log = [...logOf(p, key)], k = el.dataset.k != null ? +el.dataset.k : log.length - 1; if (k < 0) return;
+        const log = [...logOf(p, key)];
+        const saveInfo = async inf => { const p2 = readerProject(r.id, follow.pid); await save('projects', { ...p2, openInfo: { ...(p2.openInfo || {}), [key]: inf } }); openFillAll(r, readerProject(r.id, follow.pid)); };
+        const info = { ...(p.openInfo?.[key] || {}) }, meas = [...(info.meas || [])], num = v => { const n = parseFloat(String(v ?? '').replace(',', '.')); return Number.isFinite(n) && n > 0 ? n : 0; }, inp = v => v ? String(v).replace('.', ',') : '';
+        // medida anotada antes: editar (vazio apaga)
+        if (el.dataset.m != null) {
+          const j = +el.dataset.m;
+          openDlg(`<form class="dform"><h2>${esc(tr('Medida da peça'))}</h2><label class="f">${esc(tr('Medida da peça (cm)'))}<input name="v" inputmode="decimal" value="${esc(inp(meas[j]?.v))}"></label>
+            <div class="actions end"><button type="button" class="btn ghost" data-close>${esc(tr('Cancelar'))}</button><button class="btn primary">${esc(tr('Salvar'))}</button></div></form>`,
+            async fd => { const v = num(fd.get('v')); if (v) meas[j] = { ...meas[j], v }; else meas.splice(j, 1); await saveInfo({ ...info, meas }); });
+          return;
+        }
+        if (el.dataset.k == null) {
+          const row2 = row || $('.frow.cur[data-open]'), cy = row2 && cycOf(row2), w = row2?.dataset.word || '', goal0 = +info.goal || +row2?.dataset.goal || 0;
+          const repLabel = cy ? `${tr('Quanto mede uma repetição')} (${WR.lab(w, cy.f)}–${WR.lab(w, cy.f + cy.L - 1)}), cm` : `${tr('Quanto mede uma carreira')}, cm`;
+          openDlg(`<form class="dform"><h2>📏 ${esc(tr('Anotar medida'))}</h2><p class="hint">${esc(tr('Tudo opcional: preencha só o que quiser.'))}</p>
+            <label class="f">${esc(tr('Medida da peça agora (cm)'))}<input name="now" inputmode="decimal" placeholder="${esc(tr('Ex.: 32'))}"></label>
+            <label class="f">${esc(repLabel)}<input name="rep" inputmode="decimal" value="${esc(inp(info.rep))}" placeholder="${esc(tr('Ex.: 4'))}"></label>
+            <label class="f">${esc(tr('Meta (cm)'))}<input name="goal" inputmode="decimal" value="${esc(inp(goal0))}"></label>
+            <div class="actions end"><button type="button" class="btn ghost" data-close>${esc(tr('Cancelar'))}</button><button class="btn primary">${esc(tr('Salvar'))}</button></div></form>`,
+            async fd => { const v = num(fd.get('now')); if (v) meas.push({ i: log.length, v }); await saveInfo({ ...info, meas, rep: num(fd.get('rep')), goal: num(fd.get('goal')) }); toast(tr('Medida anotada')); });
+          return;
+        }
+        const k = +el.dataset.k; if (!log[k]) return;
         openDlg(`<form class="dform"><h2>${esc(tr('Anotar medida'))}</h2><label class="f">${esc(tr('Medida ou nota'))}<input name="n" value="${esc(log[k].n || '')}" placeholder="32 cm" autofocus></label>
           <div class="actions end"><button type="button" class="btn ghost" data-close>${esc(tr('Cancelar'))}</button><button class="btn primary">${esc(tr('Salvar'))}</button></div></form>`,
           async fd => { log[k] = { ...log[k], n: String(fd.get('n') || '').trim() }; await save('projects', { ...p, openLog: { ...(p.openLog || {}), [key]: log } }); openFillAll(r, readerProject(r.id, follow.pid)); });
