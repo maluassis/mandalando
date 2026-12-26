@@ -1,5 +1,8 @@
 // Novidades de cada versão, da mais nova para a mais antiga. Ao lançar uma versão, acrescente uma entrada no topo.
 export const NEWS = [
+  { v: '0.52.3', d: '2026-12-26', items: [
+    'Receita aberta: o ☰ e a casinha agora ficam dentro da barra de cima, em vez de flutuar no canto. Acabou a faixa vazia do lado direito, e os atalhos das partes usam a largura toda.',
+  ] },
   { v: '0.52.2', d: '2026-12-26', items: [
     'Trecho “até a medida” ainda mais compacto: as carreiras já feitas viram uma linha só (“✓ 7 repetições · 14 carreiras”). Toque nela para ver os detalhes: repetições, meta, tamanho da repetição e medidas anotadas (que dá para corrigir ali).',
   ] },

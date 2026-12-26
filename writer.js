@@ -1142,6 +1142,7 @@ ${o.forPdf ? '' : `<button class="pdf" onclick="print()">${esc(T('Salvar como PD
         <button type="button" class="chip small icon" data-act="wlook" aria-label="Aparência" title="Aparência">Aa</button>
         <button type="button" class="chip small icon" data-act="wruler" aria-pressed="${!!prefs().wfRuler}" aria-label="Régua de leitura" title="Régua de leitura">📏</button>
         <button type="button" class="chip small icon" data-act="wfs" data-d="-1" aria-label="Letra menor">A−</button><button type="button" class="chip small icon" data-act="wfs" data-d="1" aria-label="Letra maior">A+</button>
+        ${`<span class="wfnavbtns"><button type="button" class="chip small icon" data-act="wfmenu" aria-label="Menu" title="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button><a class="chip small icon" href="#inicio" aria-label="Início" title="Início"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10.5 12 4l8 6.5V20h-5.5v-5.5h-5V20H4z"/></svg></a></span>`}
         ${(() => { // atalhos: onde parei + cada parte, para navegar pela receita inteira
           const G = groupsOf(r).filter(g => g.title); if (!n) return '';
           const done = g => p.pp ? (p.pp[g.key] || 0) >= g.ge - g.gs : cur >= g.ge;
@@ -1316,6 +1317,7 @@ ${o.forPdf ? '' : `<button class="pdf" onclick="print()">${esc(T('Salvar como PD
         }
         setPos(curPos() + +el.dataset.d);
       },
+      wfmenu: () => $('#menuBtn')?.click(),
       wodet: el => {
         const box = el.closest('.wopen'), t = box?.querySelector('.wodett'); if (!t) return;
         openDlg(t.innerHTML); dlg.querySelector('.wodlg').dataset.key = box.dataset.key;

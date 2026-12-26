@@ -1077,6 +1077,7 @@ const textos = {
   'Trecho “até a medida” mais enxuto: as repetições já feitas viram etiquetas pequenas (✓ 1ª C6–9…), só a atual fica aberta, o trecho usa a largura toda da carreira e os botões ficam lado a lado. Quando a estimativa chega na meta no meio de uma repetição, o app diz em qual carreira fechá-la.': 'Leaner “to measurement” section: finished repeats become small tags (✓ 1st R6–9…), only the current one stays open, the section uses the full width of the row and the buttons sit side by side. When the estimate reaches the goal mid-repeat, the app says which row to close it on.',
   'Toque numa medida para corrigir.': 'Tap a measurement to fix it.',
   'Trecho “até a medida” ainda mais compacto: as carreiras já feitas viram uma linha só (“✓ 7 repetições · 14 carreiras”). Toque nela para ver os detalhes: repetições, meta, tamanho da repetição e medidas anotadas (que dá para corrigir ali).': 'Even more compact “to measurement” section: finished rows become a single line (“✓ 7 repeats · 14 rows”). Tap it to see the details: repeats, goal, repeat size and noted measurements (which you can fix there).',
+  'Receita aberta: o ☰ e a casinha agora ficam dentro da barra de cima, em vez de flutuar no canto. Acabou a faixa vazia do lado direito, e os atalhos das partes usam a largura toda.': 'Open recipe: ☰ and the home button now sit inside the top bar instead of floating in the corner. No more empty strip on the right, and the part shortcuts use the full width.',
 };
 
 const padroes = [

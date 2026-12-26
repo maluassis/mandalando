@@ -1084,3 +1084,11 @@ body.hedit .tgrid{padding-bottom:140px}
 .wosum span{margin-left:auto;font-size:1.3em;color:var(--muted)}
 .wodlg .wopills{margin:6px 0 4px}
 .wodlg h3{margin:14px 0 6px}
+
+/* modo seguir: ☰ e casinha entram na barra (sem coluna vazia à direita) */
+body:has(.wfollow) #menuBtn,body:has(.wfollow) #homeBtn{display:none}
+body.wmode .wfnavbtns{display:none}
+.wfollow .wftop{padding-right:max(16px,env(safe-area-inset-right,0px));flex-wrap:wrap}
+.wfnavbtns{display:flex;gap:6px;margin-left:auto;flex:none}
+.wfnavbtns .chip{display:grid;place-items:center}
+.wfnavbtns svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}

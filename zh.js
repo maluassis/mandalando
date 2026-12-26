@@ -1034,6 +1034,7 @@ const textos = {
   'Trecho “até a medida” mais enxuto: as repetições já feitas viram etiquetas pequenas (✓ 1ª C6–9…), só a atual fica aberta, o trecho usa a largura toda da carreira e os botões ficam lado a lado. Quando a estimativa chega na meta no meio de uma repetição, o app diz em qual carreira fechá-la.': '更紧凑的“到尺寸为止”段：已完成的重复变成小标签（✓ 第1次 6–9 行……），只有当前这次展开，这一段占满整行宽度，按钮并排。估算在一次重复中途达到目标时，应用会告诉你在哪一行收尾。',
   'Toque numa medida para corrigir.': '点一个尺寸即可修改。',
   'Trecho “até a medida” ainda mais compacto: as carreiras já feitas viram uma linha só (“✓ 7 repetições · 14 carreiras”). Toque nela para ver os detalhes: repetições, meta, tamanho da repetição e medidas anotadas (que dá para corrigir ali).': '“到尺寸为止”段更紧凑了：已完成的行合成一行（“✓ 7 次重复 · 14 行”）。点它查看详情：重复、目标、一次重复的长度和记下的尺寸（可以在那里修改）。',
+  'Receita aberta: o ☰ e a casinha agora ficam dentro da barra de cima, em vez de flutuar no canto. Acabou a faixa vazia do lado direito, e os atalhos das partes usam a largura toda.': '打开图解时：☰ 和主页按钮现在放在顶部栏里，不再悬浮在角落。右侧不再有空白条，各部分的快捷按钮占满整个宽度。',
 };
 
 const padroes = [

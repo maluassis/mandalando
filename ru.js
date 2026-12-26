@@ -1043,6 +1043,7 @@ const textos = {
   'Trecho “até a medida” mais enxuto: as repetições já feitas viram etiquetas pequenas (✓ 1ª C6–9…), só a atual fica aberta, o trecho usa a largura toda da carreira e os botões ficam lado a lado. Quando a estimativa chega na meta no meio de uma repetição, o app diz em qual carreira fechá-la.': 'Более компактный участок «до нужной мерки»: готовые повторы превращаются в маленькие метки (✓ 1-й 6–9…), раскрыт только текущий, участок занимает всю ширину ряда, кнопки стоят рядом. Если по оценке цель достигнута посреди повтора, приложение подскажет, на каком ряду его закрыть.',
   'Toque numa medida para corrigir.': 'Нажмите на мерку, чтобы исправить.',
   'Trecho “até a medida” ainda mais compacto: as carreiras já feitas viram uma linha só (“✓ 7 repetições · 14 carreiras”). Toque nela para ver os detalhes: repetições, meta, tamanho da repetição e medidas anotadas (que dá para corrigir ali).': 'Участок «до нужной мерки» стал ещё компактнее: готовые ряды сводятся в одну строку («✓ 7 повторов · 14 рядов»). Нажмите на неё, чтобы увидеть подробности: повторы, цель, размер повтора и записанные мерки (их можно там исправить).',
+  'Receita aberta: o ☰ e a casinha agora ficam dentro da barra de cima, em vez de flutuar no canto. Acabou a faixa vazia do lado direito, e os atalhos das partes usam a largura toda.': 'Открытая схема: ☰ и кнопка «домой» теперь в верхней панели, а не висят в углу. Пустой полосы справа больше нет, ярлыки частей занимают всю ширину.',
 };
 
 const padroes = [

@@ -1034,6 +1034,7 @@ const textos = {
   'Trecho “até a medida” mais enxuto: as repetições já feitas viram etiquetas pequenas (✓ 1ª C6–9…), só a atual fica aberta, o trecho usa a largura toda da carreira e os botões ficam lado a lado. Quando a estimativa chega na meta no meio de uma repetição, o app diz em qual carreira fechá-la.': '「寸法まで」区間をすっきり：終わった繰り返しは小さなタグ（✓ 1回目 6〜9段…）になり、いまの回だけ開いて表示。区間は段の幅いっぱいを使い、ボタンは横並び。推定が繰り返しの途中で目標に届いたら、どの段で閉じるかを表示します。',
   'Toque numa medida para corrigir.': '寸法をタップして修正。',
   'Trecho “até a medida” ainda mais compacto: as carreiras já feitas viram uma linha só (“✓ 7 repetições · 14 carreiras”). Toque nela para ver os detalhes: repetições, meta, tamanho da repetição e medidas anotadas (que dá para corrigir ali).': '「寸法まで」区間をさらにコンパクトに：編み終えた段は1行（「✓ 繰り返し7回 · 14段」）にまとまります。タップすると詳細（繰り返し、目標、繰り返し1回の長さ、メモした寸法。そこで修正も可）を表示。',
+  'Receita aberta: o ☰ e a casinha agora ficam dentro da barra de cima, em vez de flutuar no canto. Acabou a faixa vazia do lado direito, e os atalhos das partes usam a largura toda.': 'レシピを開いているとき：☰ とホームボタンが角に浮かぶのではなく上のバーに入りました。右側の空白がなくなり、パートのショートカットが幅いっぱいに使えます。',
 };
 
 const padroes = [
