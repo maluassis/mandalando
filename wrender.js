@@ -10,6 +10,9 @@ const LW = 'rnds?|rounds?|rows?|r|c|carreira|volta|v';
 export const LABEL = new RegExp(`^(\\s*)(${LW})\\s*(\\d+)(?:\\s*(?:[-–—~]|,|\\ba\\b|at[ée](?=\\s)|\\bto\\b|\\bao\\b)\\s*(?:(?:${LW})\\s*)?(\\d+)(?=\\s*[-–—:.)]))?(\\s*[-–—:.)]\\s*)`, 'i');
 const COLOR_LINE = /^\s*🎨\s*(.*?)\s*(?:\((#[0-9a-f]{3,8})\))?\s*$/i;
 const PART = /^\s*#{1,3}\s*(.+)$/;
+const OPEN = /^(?:(\d+)\s*)?\(?\s*\?\s*\)?\s*[:.)\-–—]\s*/;
+// meta em cm escrita na carreira ("até 40 cm")
+export const goalCm = t => { const m = String(t || '').match(/(\d+(?:[.,]\d+)?)\s*cm\b/i); return m ? +m[1].replace(',', '.') : 0; };
 export const lab = (w, n) => w.length === 1 ? `${w}${n}` : `${w} ${n}`;
 const norm = s => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
 
@@ -140,6 +143,9 @@ export function parse(text) {
     if (m) {
       const a = +m[3], b = m[4] ? Math.max(a, +m[4]) : a;
       cur = { t: 'round', word: m[2], a, b, n: b - a + 1, lines: [l.slice(m[0].length)], part, color, i0: idx };
+      // carreira "até a medida": C6-?: … ou C6-40 (?): … → no modo seguir, você marca quantas fizer
+      const op = !m[4] && cur.lines[0].match(OPEN);
+      if (op) { cur.open = true; cur.est = +op[1] > a ? +op[1] : 0; cur.lines[0] = cur.lines[0].slice(op[0].length); }
       idx += cur.n; items.push(cur); continue;
     }
     if (cur) { cur.lines.push(l.trim()); continue; }
@@ -340,15 +346,15 @@ export function render(r, o) {
     const auto = it.countN == null ? autoCount(it._all, prev, o.nota) : null;
     const count = it.count ? esc(it.count) : auto ? String(auto) : '';
     prev = it.countN ?? auto ?? 0;
-    const range = it.n > 1 ? `${it.a}–${it.b}` : String(it.a);
+    const range = it.n > 1 ? `${it.a}–${it.b}` : it.open ? `${it.a}…` : String(it.a);
     const g = gv(it), rs = rstate(g.v, it); if (!g.act && rs.s === 'cur') { rs.s = ''; rs.prog = ''; }
     const state = rs.s ? ' ' + rs.s : '';
     const prog = ` <span class="fprog">${rs.prog || ''}</span>`;
     used.add(photoKey(it.part, it.a));
     const ph = (o.photos?.[photoKey(it.part, it.a)] || []).map(u => `<img class="wph" src="${u}" alt="" loading="lazy">`).join('');
-    out.push(`<div class="rd${cur != null ? ' frow' : ''}${state}"${cur != null ? ` data-act="wgo" data-g="${it.gs}" data-i="${it.i0}" data-a="${it.a}" data-n="${it.n}" data-ps="${it.ps}" data-l="${it.L}" data-m="${it.m}" data-rel="${it.rel}"` : ''}${it.color?.hex ? ` style="--y:${esc(it.color.hex)}"` : ''} data-r="${it.a}" data-range="${range}">
-      <div class="rh"><span class="rnum${range.length > 3 ? ' rng' : ''}">${state === ' done' ? '✓' : range}</span><span class="rlab">${esc(lab(it.word, range))}${prog}</span></div>
-      <div class="rb">${ph ? `<div class="wphs">${ph}</div>` : ''}${it.lines.map(x => `<p class="ln">${inline(x)}</p>`).join('')}${cur != null && it.n > 1 && it.n <= 40 ? `<div class="fdots rdots">${rowDots(g.v, it, g.act)}</div>` : ''}</div>
+    out.push(`<div class="rd${cur != null ? ' frow' : ''}${state}"${cur != null ? ` data-act="wgo" data-g="${it.gs}" data-i="${it.i0}" data-a="${it.a}" data-n="${it.n}" data-ps="${it.ps}" data-l="${it.L}" data-m="${it.m}" data-rel="${it.rel}"` : ''}${cur != null && it.open ? ` data-open="${esc(photoKey(it.part, it.a))}" data-word="${esc(it.word)}" data-goal="${goalCm(it._all)}" data-est="${it.est || ''}"` : ''}${it.color?.hex ? ` style="--y:${esc(it.color.hex)}"` : ''} data-r="${it.a}" data-range="${range}">
+      <div class="rh"><span class="rnum${range.length > 3 ? ' rng' : ''}">${state === ' done' ? '✓' : range}</span><span class="rlab">${esc(lab(it.word, range))}${it.open ? ` <span class="wopentag">${esc(tr('até a medida'))}</span>` : ''}${prog}</span></div>
+      <div class="rb">${ph ? `<div class="wphs">${ph}</div>` : ''}${it.lines.map(x => `<p class="ln">${inline(x)}</p>`).join('')}${cur != null && it.n > 1 && it.n <= 40 ? `<div class="fdots rdots">${rowDots(g.v, it, g.act)}</div>` : ''}${cur != null && it.open ? '<div class="wopen"></div>' : ''}</div>
       <div class="rc">${count ? `<span class="cnt${it.count ? '' : ' auto'}"${it.count ? '' : ` title="${esc(tr('Contagem automática, confira'))}"`}>${it.count ? '' : '≈ '}${count}</span>` : ''}</div>
     </div>`);
   }
@@ -375,7 +381,7 @@ export function render(r, o) {
 // linhas que o modo seguir percorre (faixas "Rnd 7-12" viram 6 carreiras)
 export function steps(text) {
   const items = parse(text), out = [];
-  const add = (it, c) => { for (let k = it.a; k <= it.b; k++) out.push({ label: lab(it.word, k) + (it.m > 1 ? ` · ${it.part} ${c + 1}/${it.m}` : ''), part: it.part, a: it.a, range: it.n > 1 ? `${it.a}–${it.b}` : '' }); };
+  const add = (it, c) => { for (let k = it.a; k <= it.b; k++) out.push({ label: lab(it.word, k) + (it.m > 1 ? ` · ${it.part} ${c + 1}/${it.m}` : ''), part: it.part, a: it.a, range: it.n > 1 ? `${it.a}–${it.b}` : '', ...(it.open ? { open: photoKey(it.part, it.a) + (it.m > 1 ? `#${c}` : ''), word: it.word, suf: it.m > 1 ? ` · ${it.part} ${c + 1}/${it.m}` : '' } : {}) }); };
   for (let k = 0; k < items.length; k++) {
     const it = items[k];
     if (it.t === 'part') {
@@ -390,6 +396,7 @@ export function steps(text) {
 
 /* ---------- CSS (o mesmo no app e na página exportada) ---------- */
 export const CSS = `
+.wopentag{font-size:.75em;font-weight:800;padding:1px 8px;border-radius:99px;background:color-mix(in srgb,var(--acc,#f06e9c) 22%,transparent);margin-left:4px;white-space:nowrap}
 .wr{--wh:var(--link,#b03a6a);--wn:var(--muted,#7a6a70);--ww:var(--link,#b03a6a);--wr1:color-mix(in srgb,var(--acc,#f4a6c2) 18%,transparent);--wf:color-mix(in srgb,var(--acc,#f4a6c2) 25%,transparent);--wbar:color-mix(in srgb,var(--ink,#333) 9%,transparent);--wpart:var(--ink,#333);--wpartbg:transparent;--wcard:var(--card,#fff);--wline:var(--line,#eee)}
 .wr.c-vitral{--wh:light-dark(#c2417a,#f08bb4);--wn:light-dark(#7d45b5,#c9a4f0);--ww:light-dark(#c2417a,#f08bb4);--wr1:light-dark(#fff1e6,#3a2a1f);--wrc:light-dark(#c4560f,#ffad73);--wref:light-dark(#3b5bb5,#a9bdf5);--wrefbg:light-dark(#eef3ff,#25304d);--wbar:light-dark(#dcdcdc,#3a3a3a);--wpart:#fff;--wpartbg:light-dark(#c8551a,#a8460f)}
 .wr.f-manuscrita .wbody{font-family:"Patrick Hand",cursive;font-size:1.12em}

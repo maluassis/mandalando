@@ -983,6 +983,19 @@ const textos = {
   'Para': 'Para',
   'Nova seção Medidas (no menu): anote suas medidas e as de outras pessoas, com data e dica de como medir cada uma, e crie medidas suas. No projeto, na aba Receita, o cartão Medidas traz as medidas de quem vai usar a peça, soma a folga e mostra o tamanho da peça em cm e, com a amostra, em pontos e carreiras. A calculadora de tamanho ganhou atalhos com essas medidas.': 'Nueva sección Medidas (en el menú): anota tus medidas y las de otras personas, con fecha y una pista de cómo medir cada una, y crea medidas propias. En el proyecto, en la pestaña Patrón, la tarjeta Medidas trae las medidas de quien usará la pieza, suma la holgura y muestra el tamaño de la pieza en cm y, con la muestra, en puntos y vueltas. La calculadora de tamaño ganó atajos con esas medidas.',
   '(você)': '(tú)',
+  'até a medida': 'hasta la medida',
+  'Carreiras feitas aqui': 'Vueltas hechas aquí',
+  'meta': 'meta',
+  'até': 'hasta',
+  'nota ou medida (32 cm)': 'nota o medida (32 cm)',
+  'Nota da carreira': 'Nota de la vuelta',
+  'Toque em + a cada carreira feita. Anote a medida de vez em quando para saber quanto falta.': 'Toca + en cada vuelta hecha. Anota la medida de vez en cuando para saber cuánto falta.',
+  'Faltam': 'Faltan',
+  'Chegou na medida!': '¡Llegaste a la medida!',
+  'Fiz mais uma carreira': 'Hice una vuelta más',
+  'Cheguei na medida': 'Llegué a la medida',
+  'Carreira até a medida': 'Vuelta hasta la medida',
+  'Receitas por medida: escreva uma carreira como “C6-?:” (ou “C6-40 (?):”, com 40 de estimativa) para “repita até 40 cm”. No modo seguir, ela vira um espaço para marcar cada carreira feita com o +, anotar a medida em qualquer uma (o app mostra quanto falta para a meta escrita na carreira) e tocar em “Cheguei na medida” para seguir. No editor, o botão “+ C ?” escreve a carreira.': 'Patrones por medida: escribe una vuelta como “C6-?:” (o “C6-40 (?):”, con 40 de estimación) para “repite hasta 40 cm”. En el modo seguir se convierte en un espacio para marcar cada vuelta con +, anotar la medida en cualquiera (la app muestra cuánto falta para la meta escrita) y tocar “Llegué a la medida” para seguir. En el editor, el botón “+ C ?” escribe la vuelta.',
 };
 
 const padroes = [

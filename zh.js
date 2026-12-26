@@ -982,6 +982,19 @@ const textos = {
   'Para': '给',
   'Nova seção Medidas (no menu): anote suas medidas e as de outras pessoas, com data e dica de como medir cada uma, e crie medidas suas. No projeto, na aba Receita, o cartão Medidas traz as medidas de quem vai usar a peça, soma a folga e mostra o tamanho da peça em cm e, com a amostra, em pontos e carreiras. A calculadora de tamanho ganhou atalhos com essas medidas.': '新增“尺寸”栏目（在菜单里）：记录你和其他人的尺寸，带日期和每项的测量提示，还能自建尺寸项。在项目的“图解”页，“尺寸”卡片带入穿着者的尺寸，加上松量，显示作品的厘米尺寸，有密度时还显示针数和行数。尺寸计算器也新增了这些尺寸的快捷按钮。',
   '(você)': '（你）',
+  'até a medida': '到尺寸为止',
+  'Carreiras feitas aqui': '这里已钩行数',
+  'meta': '目标',
+  'até': '到',
+  'nota ou medida (32 cm)': '备注或尺寸（32 cm）',
+  'Nota da carreira': '这一行的备注',
+  'Toque em + a cada carreira feita. Anote a medida de vez em quando para saber quanto falta.': '每钩完一行点一下 +。时不时记下尺寸，就知道还差多少。',
+  'Faltam': '还差',
+  'Chegou na medida!': '到尺寸了！',
+  'Fiz mais uma carreira': '又钩了一行',
+  'Cheguei na medida': '到尺寸了',
+  'Carreira até a medida': '钩到尺寸的行',
+  'Receitas por medida: escreva uma carreira como “C6-?:” (ou “C6-40 (?):”, com 40 de estimativa) para “repita até 40 cm”. No modo seguir, ela vira um espaço para marcar cada carreira feita com o +, anotar a medida em qualquer uma (o app mostra quanto falta para a meta escrita na carreira) e tocar em “Cheguei na medida” para seguir. No editor, o botão “+ C ?” escreve a carreira.': '按尺寸的图解：把一行写成“C6-?:”（或“C6-40 (?):”，40 为估计）表示“重复到 40 厘米”。在跟随模式中它会变成一个区域：每钩一行点 +，可在任意一行记下尺寸（应用会显示离行中写的目标还差多少），点“到尺寸了”继续。在编辑器中，“+ C ?”按钮会写出这一行。',
 };
 
 const padroes = [

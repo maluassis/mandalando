@@ -982,6 +982,19 @@ const textos = {
   'Para': '対象：',
   'Nova seção Medidas (no menu): anote suas medidas e as de outras pessoas, com data e dica de como medir cada uma, e crie medidas suas. No projeto, na aba Receita, o cartão Medidas traz as medidas de quem vai usar a peça, soma a folga e mostra o tamanho da peça em cm e, com a amostra, em pontos e carreiras. A calculadora de tamanho ganhou atalhos com essas medidas.': '新しい「採寸」セクション（メニュー内）：自分やほかの人の採寸を、日付と測り方のヒント付きで記録でき、自分の項目も作れます。プロジェクトの「パターン」タブでは「採寸」カードが着る人の採寸を取り込み、ゆとりを足して作品のサイズをcmで、ゲージがあれば目数と段数でも表示します。サイズ計算にもこの採寸のショートカットが付きました。',
   '(você)': '（あなた）',
+  'até a medida': '寸法まで',
+  'Carreiras feitas aqui': 'ここで編んだ段',
+  'meta': '目標',
+  'até': 'まで',
+  'nota ou medida (32 cm)': 'メモか寸法（32 cm）',
+  'Nota da carreira': '段のメモ',
+  'Toque em + a cada carreira feita. Anote a medida de vez em quando para saber quanto falta.': '1段編むごとに + をタップ。ときどき寸法をメモすると、あとどれくらいか分かります。',
+  'Faltam': '残り',
+  'Chegou na medida!': '寸法に届きました！',
+  'Fiz mais uma carreira': 'もう1段編んだ',
+  'Cheguei na medida': '寸法に届いた',
+  'Carreira até a medida': '寸法まで編む段',
+  'Receitas por medida: escreva uma carreira como “C6-?:” (ou “C6-40 (?):”, com 40 de estimativa) para “repita até 40 cm”. No modo seguir, ela vira um espaço para marcar cada carreira feita com o +, anotar a medida em qualquer uma (o app mostra quanto falta para a meta escrita na carreira) e tocar em “Cheguei na medida” para seguir. No editor, o botão “+ C ?” escreve a carreira.': '寸法で編むパターン：「繰り返して40 cmまで」の段は「C6-?:」（または目安40で「C6-40 (?):」）と書きます。編むモードでは、+ で1段ずつ記録し、どの段にも寸法をメモでき（段に書かれた目標まであと何cmか表示）、「寸法に届いた」で次へ進む欄になります。エディターの「+ C ?」ボタンでこの段を書けます。',
 };
 
 const padroes = [

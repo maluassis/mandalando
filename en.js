@@ -1025,6 +1025,19 @@ const textos = {
   'Para': 'For',
   'Nova seção Medidas (no menu): anote suas medidas e as de outras pessoas, com data e dica de como medir cada uma, e crie medidas suas. No projeto, na aba Receita, o cartão Medidas traz as medidas de quem vai usar a peça, soma a folga e mostra o tamanho da peça em cm e, com a amostra, em pontos e carreiras. A calculadora de tamanho ganhou atalhos com essas medidas.': 'New Measurements section (in the menu): note your measurements and other people\'s, with date and a tip on how to measure each, and create your own. In the project, on the Pattern tab, the Measurements card brings in the wearer\'s measurements, adds ease and shows the piece size in cm and, with the gauge, in stitches and rows. The size calculator got shortcuts with these measurements.',
   '(você)': '(you)',
+  'até a medida': 'to measurement',
+  'Carreiras feitas aqui': 'Rows done here',
+  'meta': 'goal',
+  'até': 'to',
+  'nota ou medida (32 cm)': 'note or size (32 cm)',
+  'Nota da carreira': 'Row note',
+  'Toque em + a cada carreira feita. Anote a medida de vez em quando para saber quanto falta.': 'Tap + for each row you finish. Note the size now and then to see how much is left.',
+  'Faltam': 'Left:',
+  'Chegou na medida!': 'You reached the size!',
+  'Fiz mais uma carreira': 'I did one more row',
+  'Cheguei na medida': 'I reached the size',
+  'Carreira até a medida': 'Row to measurement',
+  'Receitas por medida: escreva uma carreira como “C6-?:” (ou “C6-40 (?):”, com 40 de estimativa) para “repita até 40 cm”. No modo seguir, ela vira um espaço para marcar cada carreira feita com o +, anotar a medida em qualquer uma (o app mostra quanto falta para a meta escrita na carreira) e tocar em “Cheguei na medida” para seguir. No editor, o botão “+ C ?” escreve a carreira.': 'Patterns by measurement: write a row as “C6-?:” (or “C6-40 (?):”, with 40 as an estimate) for “repeat until 40 cm”. In follow mode it becomes a space to mark each row with +, note the size on any of them (the app shows how much is left to the goal written in the row) and tap “I reached the size” to move on. In the editor, the “+ C ?” button writes the row.',
 };
 
 const padroes = [

@@ -339,6 +339,7 @@ export function createWriter(api) {
     return `<div class="wbar">
       <div class="wrowb">
         <button type="button" class="wb lab" data-wact="rnd" translate="no">+ ${N.label}</button>
+        <button type="button" class="wb lab" data-wact="open" title="Carreira até a medida" aria-label="Carreira até a medida" translate="no">+ ${N.label} ?</button>
         <button type="button" class="wb lab" data-wact="part">+ Parte</button>
         <button type="button" class="wb lab" data-wact="time" id="wtimeb">${YT.player ? '⏱ Anotar aqui' : '⏱'}</button>
         ${b('[ ]', 'sym')}${b('( )', 'sym')}${b('{ }', 'sym')}${b('* *', 'sym')}${b('×', 'sym')}${b(',', 'sym')}${b('! !', 'sym')}
@@ -502,6 +503,7 @@ export function createWriter(api) {
       const act = btn.dataset.wact, v = ta.value, a = ta.selectionStart;
       const atStart = !v.slice(0, a) || v[a - 1] === '\n';
       if (act === 'rnd') insert(ta, (atStart ? '' : '\n') + nextLabel(ta));
+      if (act === 'open') insert(ta, (atStart ? '' : '\n') + nextLabel(ta).replace(/: $/, '-?: '));
       else if (act === 'part') { const t = (atStart ? '' : '\n') + (v && !/\n\n$/.test(v.slice(0, a)) && v.slice(0, a).trim() ? '\n' : '') + '### '; const nm = tr('Nome da parte'); insert(ta, t + nm + '\n', t.length, t.length + nm.length); }
       else if (act === 'time' && YT.player?.getCurrentTime) { insert(ta, `[${YT.vi ? `v${YT.vi + 1} ` : ''}${fmtT(YT.player.getCurrentTime())}] `); toast('Minuto anotado'); }
       else if (act === 'time') { insert(ta, '[00:00] ', 1, 6); tmode = { at: ta.selectionStart }; }
@@ -649,6 +651,7 @@ export function createWriter(api) {
     openDlg(`<div class="dform whelp"><h2>Como escrever</h2>
       <table><tr><td translate="no"><b>Rnd 1:</b></td><td>começa uma carreira (o botão da barra numera sozinho)</td></tr>
       <tr><td translate="no"><b>Rnd 7-12:</b></td><td>várias carreiras iguais; no modo seguir, conta uma por uma</td></tr>
+      <tr><td translate="no"><b>Rnd 6-?:</b></td><td>carreira “até a medida” (ex.: “repita até 40 cm”); no modo seguir, você marca cada carreira feita, com uma nota (ex.: 32 cm), e toca em “Cheguei na medida” para seguir. “Rnd 6-40 (?):” também vale, com 40 como estimativa</td></tr>
       <tr><td translate="no"><b>### Braço (x2)</b></td><td>parte da peça; “(x2)” mostra “fazer 2”, e o modo seguir passa pela parte 2 vezes (1/2, 2/2)</td></tr>
       <tr><td translate="no"><b>{ … }</b></td><td>dica ou comentário, em itálico</td></tr>
       <tr><td translate="no"><b>* … *</b></td><td>trecho que se repete, em destaque</td></tr>
@@ -991,6 +994,43 @@ ${o.forPdf ? '' : `<button class="pdf" onclick="print()">${esc(T('Salvar como PD
   const stepsOf = r => WR.steps(r.text);
   const rowsOf = r => stepsOf(r).map(x => x.label);
   const posOf = (r, p) => p ? counters(p).rows : (S.meta.wfollow?.[r.id] || 0);
+  /* carreira "até a medida" (C6-?:): ocupa um lugar na receita; dentro dela você marca cada carreira feita
+     (com nota, ex.: "32 cm") até chegar na medida. Registro no projeto: p.openLog[chave] = [{ n, t }] */
+  const logOf = (p, key) => p?.openLog?.[key] || [];
+  const nowFor = (r, p, v, PV) => {
+    const st = stepsOf(r), rows = st.map(x => x.label), n = rows.length;
+    if (!n) return ''; if (v >= n) return esc(tr('✓ Tudo feito'));
+    const s = st[v], lb = s.open ? WR.lab(s.word, s.a + logOf(p, s.open).length) + s.suf : rows[v];
+    return PV?.A ? nowHtml(lb, v - PV.A.gs, PV.A.ge - PV.A.gs) : nowHtml(lb, v, n);
+  };
+  const openKey = (el, v) => { const m = +el.dataset.m || 1; if (m < 2) return el.dataset.open; const st = WR.rstate(v, { ps: +el.dataset.ps, L: +el.dataset.l, m, rel: +el.dataset.rel || 0, n: 1 }); return `${el.dataset.open}#${st.c || 0}`; };
+  function openFill(el, p, v) {
+    const key = openKey(el, v), log = logOf(p, key), a = +el.dataset.a, w = el.dataset.word, goal = +el.dataset.goal || 0, est = +el.dataset.est || 0;
+    const box = el.querySelector('.wopen'); if (!box) return;
+    box.dataset.key = key;
+    // última medida anotada: quanto falta para a meta
+    let last = 0; for (const x of log) { const m = String(x.n || '').match(/(\d+(?:[.,]\d+)?)/); if (m) last = +m[1].replace(',', '.'); }
+    const left = goal && last ? Math.round((goal - last) * 10) / 10 : null;
+    box.innerHTML = `<div class="wohead"><b>${esc(tr('Carreiras feitas aqui'))}: ${log.length}</b>${goal ? ` <span>· ${esc(tr('meta'))} ${String(goal).replace('.', ',')} cm</span>` : ''}${est ? ` <span>· ≈ ${esc(tr('até'))} ${esc(WR.lab(w, est))}</span>` : ''}</div>
+      ${log.length ? `<ol class="wolist">${log.map((x, k) => `<li><b translate="no">${esc(WR.lab(w, a + k))}</b><input data-k="${k}" value="${esc(x.n || '')}" placeholder="${esc(tr('nota ou medida (32 cm)'))}" aria-label="${esc(tr('Nota da carreira'))} ${a + k}"></li>`).join('')}</ol>` : `<p class="hint">${esc(tr('Toque em + a cada carreira feita. Anote a medida de vez em quando para saber quanto falta.'))}</p>`}
+      ${left != null ? `<p class="woleft">${left > 0 ? `${esc(tr('Faltam'))} <b>${String(left).replace('.', ',')} cm</b>` : `<b>${esc(tr('Chegou na medida!'))}</b>`}</p>` : ''}
+      <div class="wobtns"><button type="button" class="btn small" data-act="woadd">+ ${esc(tr('Fiz mais uma carreira'))}</button><button type="button" class="btn small primary" data-act="wodone">✓ ${esc(tr('Cheguei na medida'))}</button></div>`;
+  }
+  function openFillAll(r, p) {
+    const PV = partView(r, p), v0 = curPos();
+    for (const el of $$('.frow[data-open]')) openFill(el, p, PV.gcur ? PV.gcur(+el.dataset.g).v : v0);
+  }
+  async function openLog(fn) {
+    const r = recipe(follow?.rid), p = r && readerProject(r.id, follow.pid); if (!p) return;
+    const s = stepsOf(r)[curPos()]; if (!s?.open) return false;
+    const log = [...logOf(p, s.open)], out = fn(log, s);
+    if (out === false) return false;
+    await save('projects', { ...p, openLog: { ...(p.openLog || {}), [s.open]: log } });
+    const p2 = readerProject(r.id, follow.pid); openFillAll(r, p2);
+    const now = $('#wfnow'); if (now) now.innerHTML = nowFor(r, p2, curPos(), partView(r, p2));
+    return true;
+  }
+  const isOpenNow = () => { const r = recipe(follow?.rid); return !!(r && stepsOf(r)[curPos()]?.open); };
   /* partes independentes: cada parte guarda até onde você chegou (p.pp[chave] = carreiras feitas nela);
      o contador do projeto (rows) é a posição na parte atual (p.curPart). Terminar uma parte leva à próxima que falta. */
   const groupsOf = r => WR.groups(r?.text || '');
@@ -1049,7 +1089,7 @@ ${o.forPdf ? '' : `<button class="pdf" onclick="print()">${esc(T('Salvar como PD
       <p class="hint">${PV.A ? 'Toque numa carreira para dizer que você está nela. Cada parte guarda o seu progresso: dá para ir de uma parte para outra.' : 'Toque numa carreira para dizer que você está nela.'}</p>
       ${textHtml(r, cur, PV.gcur ? { gcur: PV.gcur } : {})}
       <div class="wfbar" id="wfbar">
-        <div class="rcn">${who}<span id="wfnow">${n ? cur >= n ? '✓ Tudo feito' : PV.A ? nowHtml(rows[cur], cur - PV.A.gs, PV.A.ge - PV.A.gs) : nowHtml(rows[cur], cur, n) : ''}</span></div>
+        <div class="rcn">${who}<span id="wfnow">${nowFor(r, p, cur, PV)}</span></div>
         ${p ? timerBtn(p) : `<button class="btn small" data-act="rproj" data-id="${rid}">Começar projeto</button>`}
         <span class="sp"></span>
         <label class="rcbtn cam" aria-label="Foto desta etapa" title="Foto desta etapa">📷<input type="file" accept="image/*" capture="environment" id="wfphoto" hidden></label>
@@ -1079,6 +1119,15 @@ ${o.forPdf ? '' : `<button class="pdf" onclick="print()">${esc(T('Salvar como PD
     const r = recipe(rid); if (!r || !readerProject(rid, pid)) return;
     follow = { rid, pid: pid || '', wakeBefore: wake.on() };
     rulerShow();
+    openFillAll(r, readerProject(rid, pid));
+    // nota de cada carreira do trecho "até a medida": guarda ao sair do campo
+    $('.wfollow')?.addEventListener('change', async e => {
+      const i = e.target.closest('.wopen input[data-k]'); if (!i) return;
+      const key = i.closest('.wopen').dataset.key, p = readerProject(rid, pid); if (!p) return;
+      const log = [...logOf(p, key)]; if (!log[+i.dataset.k]) return;
+      log[+i.dataset.k] = { ...log[+i.dataset.k], n: i.value.trim() };
+      await save('projects', { ...p, openLog: { ...(p.openLog || {}), [key]: log } }); openFillAll(r, readerProject(rid, pid));
+    });
     // altura da barra presa no topo, para o vídeo ficar logo abaixo dela
     const bar = $('.wftop'); if (bar && window.ResizeObserver) new ResizeObserver(() => $('.wfollow')?.style.setProperty('--wfbar-h', bar.offsetHeight + 'px')).observe(bar);
     if (!follow.wakeBefore) wake.set(true);
@@ -1117,7 +1166,8 @@ ${o.forPdf ? '' : `<button class="pdf" onclick="print()">${esc(T('Salvar como PD
       const dots = h.querySelector('.fdots'); if (dots) dots.innerHTML = WR.partDots(gc, ps, L, m, g.act);
     }
     if (PV.G) for (const b of $$('.wfnav [data-g]:not([data-g="cur"])')) { const g = PV.G.find(x => x.gs === +b.dataset.g); if (!g) continue; b.classList.toggle('on', PV.A?.key === g.key); const dn = (p.pp?.[g.key] || 0) >= g.ge - g.gs; b.textContent = (dn ? '✓ ' : '') + g.title; }
-    const now = $('#wfnow'); if (now) now.innerHTML = n ? v >= n ? esc(tr('✓ Tudo feito')) : PV.A ? nowHtml(rows[v], v - PV.A.gs, PV.A.ge - PV.A.gs) : nowHtml(rows[v], v, n) : '';
+    const now = $('#wfnow'); if (now) now.innerHTML = nowFor(r, p && readerProject(r.id, follow.pid), v, PV);
+    openFillAll(r, p && readerProject(r.id, follow.pid));
     $('.frow.cur')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
     // montagem: ao avançar até um passo de montagem, lembra
     const A = el => ({ ps: +el.dataset.ps, L: +el.dataset.l || 0, m: +el.dataset.m || 1, rel: +el.dataset.rel || 0 });
@@ -1195,9 +1245,19 @@ ${o.forPdf ? '' : `<button class="pdf" onclick="print()">${esc(T('Salvar como PD
         const t = el.dataset.g === 'cur' ? $('.frow.cur') || $('.frow:not(.done)') : $(`.wfollow .wpart[data-g="${el.dataset.g}"]`);
         t?.scrollIntoView({ behavior: 'smooth', block: el.dataset.g === 'cur' ? 'center' : 'start' });
       },
-      wstep: el => { if (prefs().vibrate) navigator.vibrate?.(12); navigator.vibrate?.(+el.dataset.d > 0 ? 18 : [8, 40, 8]); setPos(curPos() + +el.dataset.d); },
+      wstep: async el => {
+        if (prefs().vibrate) navigator.vibrate?.(12); navigator.vibrate?.(+el.dataset.d > 0 ? 18 : [8, 40, 8]);
+        if (isOpenNow()) {
+          if (+el.dataset.d > 0) { await openLog(log => { log.push({ n: '', t: Date.now() }); }); return; }
+          if (await openLog(log => log.length ? (log.pop(), true) : false)) return;
+        }
+        setPos(curPos() + +el.dataset.d);
+      },
+      woadd: async () => { navigator.vibrate?.(18); await openLog(log => { log.push({ n: '', t: Date.now() }); }); setTimeout(() => { const l = $$('.frow.cur .wolist input'); l[l.length - 1]?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }, 50); },
+      wodone: () => setPos(curPos() + 1),
       wgo: async (el, e) => {
         const a = e?.target?.closest?.('a'); if (a) { window.open(a.href, '_blank', 'noopener'); return; }
+        if (e?.target?.closest?.('.wopen')) return; // dentro do trecho "até a medida": os campos e botões são dele
         const r = recipe(follow?.rid), p = r && readerProject(r.id, follow.pid), PV = partView(r, p);
         const gs = +el.dataset.g, G = PV.G?.find(g => g.gs === gs), gc = PV.gcur ? PV.gcur(gs).v : curPos();
         const ps = +el.dataset.ps, L = +el.dataset.l, m = +el.dataset.m || 1;

@@ -991,6 +991,19 @@ const textos = {
   'Para': 'Для',
   'Nova seção Medidas (no menu): anote suas medidas e as de outras pessoas, com data e dica de como medir cada uma, e crie medidas suas. No projeto, na aba Receita, o cartão Medidas traz as medidas de quem vai usar a peça, soma a folga e mostra o tamanho da peça em cm e, com a amostra, em pontos e carreiras. A calculadora de tamanho ganhou atalhos com essas medidas.': 'Новый раздел «Мерки» (в меню): записывайте свои мерки и мерки других людей, с датой и подсказкой, как снимать каждую, и создавайте свои. В проекте, на вкладке «Схема», карточка «Мерки» подставляет мерки того, кто будет носить изделие, добавляет свободу облегания и показывает размер изделия в см, а с образцом — в петлях и рядах. В калькуляторе размера появились кнопки с этими мерками.',
   '(você)': '(вы)',
+  'até a medida': 'до нужной мерки',
+  'Carreiras feitas aqui': 'Сделано рядов здесь',
+  'meta': 'цель',
+  'até': 'до',
+  'nota ou medida (32 cm)': 'заметка или мерка (32 см)',
+  'Nota da carreira': 'Заметка ряда',
+  'Toque em + a cada carreira feita. Anote a medida de vez em quando para saber quanto falta.': 'Нажимайте + после каждого ряда. Иногда записывайте мерку, чтобы знать, сколько осталось.',
+  'Faltam': 'Осталось',
+  'Chegou na medida!': 'Нужная мерка достигнута!',
+  'Fiz mais uma carreira': 'Сделала ещё ряд',
+  'Cheguei na medida': 'Дошла до мерки',
+  'Carreira até a medida': 'Ряд до мерки',
+  'Receitas por medida: escreva uma carreira como “C6-?:” (ou “C6-40 (?):”, com 40 de estimativa) para “repita até 40 cm”. No modo seguir, ela vira um espaço para marcar cada carreira feita com o +, anotar a medida em qualquer uma (o app mostra quanto falta para a meta escrita na carreira) e tocar em “Cheguei na medida” para seguir. No editor, o botão “+ C ?” escreve a carreira.': 'Схемы по меркам: запишите ряд как «C6-?:» (или «C6-40 (?):», где 40 — примерно) для «повторяйте до 40 см». В режиме вязания по схеме он становится местом, где каждый ряд отмечается +, к любому можно записать мерку (приложение покажет, сколько осталось до цели из ряда), а «Дошла до мерки» ведёт дальше. В редакторе кнопка «+ C ?» пишет такой ряд.',
 };
 
 const padroes = [

@@ -1033,3 +1033,16 @@ body.hedit .tgrid{padding-bottom:120px}
 .mpick:not(:has([type=checkbox]:checked)) input[inputmode]{opacity:.55}
 .mnewer{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 .msv{grid-template-columns:minmax(0,11em) minmax(0,1fr)}
+
+/* carreira "até a medida" no modo seguir */
+.frow:not(.cur):not(.done) .wopen{display:none}
+.wopen{margin-top:10px;padding:12px;border-radius:16px;background:color-mix(in srgb,var(--acc) 10%,var(--card));border:1.5px dashed color-mix(in srgb,var(--acc) 55%,transparent);font-size:calc(15px*var(--fs,1))}
+.wohead{display:flex;flex-wrap:wrap;gap:4px;align-items:baseline}
+.wohead span{color:var(--muted);font-weight:700}
+.wolist{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:6px}
+.wolist li{display:grid;grid-template-columns:3.6em minmax(0,1fr);gap:8px;align-items:center}
+.wolist input{width:100%;min-width:0;padding:7px 10px;border-radius:10px;border:1.5px solid var(--line,#0002);background:var(--card);color:var(--ink);font:inherit}
+.woleft{margin:8px 0 0}
+.wobtns{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.frow.done .wobtns,.frow.done .wopen .hint{display:none}
+.frow.done .wolist input{border-color:transparent;background:transparent;padding-left:0}
