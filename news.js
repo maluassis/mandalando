@@ -1,5 +1,8 @@
 // Novidades de cada versão, da mais nova para a mais antiga. Ao lançar uma versão, acrescente uma entrada no topo.
 export const NEWS = [
+  { v: '0.52.2', d: '2026-12-26', items: [
+    'Trecho “até a medida” ainda mais compacto: as carreiras já feitas viram uma linha só (“✓ 7 repetições · 14 carreiras”). Toque nela para ver os detalhes: repetições, meta, tamanho da repetição e medidas anotadas (que dá para corrigir ali).',
+  ] },
   { v: '0.52.1', d: '2026-12-26', items: [
     'Trecho “até a medida” mais enxuto: as repetições já feitas viram etiquetas pequenas (✓ 1ª C6–9…), só a atual fica aberta, o trecho usa a largura toda da carreira e os botões ficam lado a lado. Quando a estimativa chega na meta no meio de uma repetição, o app diz em qual carreira fechá-la.',
   ] },

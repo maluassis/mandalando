@@ -1032,6 +1032,8 @@ const textos = {
   '“📏 Anotar medida” agora tem três campos opcionais: a medida da peça agora, quanto mede uma repetição (ex.: as 4 carreiras de C2 a C5) e a meta. Com isso o app estima a medida atual conforme você avança e mostra quantas repetições faltam e em qual carreira terminar (ex.: “termine na C21 (= C5)”).': '“📏 记下尺寸”现在有三个可选项：作品现在的尺寸、一次重复有多长（例如第 2 到 5 行这 4 行）和目标。这样应用会随着你钩织估算当前尺寸，并显示还差几次重复、在哪一行结束（例如“结束于第 21 行（= 第 5 行）”）。',
   'Feche a repetição na': '把这次重复收在',
   'Trecho “até a medida” mais enxuto: as repetições já feitas viram etiquetas pequenas (✓ 1ª C6–9…), só a atual fica aberta, o trecho usa a largura toda da carreira e os botões ficam lado a lado. Quando a estimativa chega na meta no meio de uma repetição, o app diz em qual carreira fechá-la.': '更紧凑的“到尺寸为止”段：已完成的重复变成小标签（✓ 第1次 6–9 行……），只有当前这次展开，这一段占满整行宽度，按钮并排。估算在一次重复中途达到目标时，应用会告诉你在哪一行收尾。',
+  'Toque numa medida para corrigir.': '点一个尺寸即可修改。',
+  'Trecho “até a medida” ainda mais compacto: as carreiras já feitas viram uma linha só (“✓ 7 repetições · 14 carreiras”). Toque nela para ver os detalhes: repetições, meta, tamanho da repetição e medidas anotadas (que dá para corrigir ali).': '“到尺寸为止”段更紧凑了：已完成的行合成一行（“✓ 7 次重复 · 14 行”）。点它查看详情：重复、目标、一次重复的长度和记下的尺寸（可以在那里修改）。',
 };
 
 const padroes = [

@@ -1035,22 +1035,33 @@ ${o.forPdf ? '' : `<button class="pdf" onclick="print()">${esc(T('Salvar como PD
       plan = L ? `≈ ${Math.ceil(more / L)} ${esc(tr(Math.ceil(more / L) === 1 ? 'repetição' : 'repetições'))} (${more} ${esc(tr(more === 1 ? 'carreira' : 'carreiras'))}) · ${esc(tr('termine na'))} <b translate="no">${esc(WR.lab(w, a + endIdx - 1))}</b> <span translate="no">(= ${esc(like(endIdx - 1))})</span>`
         : `≈ ${more} ${esc(tr(more === 1 ? 'carreira' : 'carreiras'))} · ${esc(tr('termine na'))} <b translate="no">${esc(WR.lab(w, a + endIdx - 1))}</b>`;
     }
-    let now = '', grid = '';
+    let now = '', grid = '', det = '';
     if (cy) {
       const rep = Math.floor(len / L) + 1, pos = len % L, src = rowText(el.dataset.g, cy.f + pos);
       if (!done) now = `<div class="wonow"><p><b>${esc(tr('Agora'))}: <span translate="no">${esc(WR.lab(w, a + len))}</span></b> → ${esc(tr('como a'))} <b translate="no">${esc(like(len))}</b> <span class="muted">· ${esc(tr(`repetição ${rep}, carreira ${pos + 1} de ${L}`))}</span></p>${src ? `<div class="wosrc" translate="no">${[...src.querySelectorAll('.rb .ln')].map(x => `<p>${x.innerHTML}</p>`).join('')}</div>` : ''}</div>`;
       // repetições completas viram etiquetas pequenas; só a atual fica aberta
       const full = Math.floor(len / L), open = done ? (len % L ? full : -1) : full;
       const pills = []; for (let r = 0; r < full; r++) pills.push(`<span class="wopill" translate="no">✓ ${r + 1}ª <small>${esc(WR.lab(w, a + r * L))}–${a + r * L + L - 1}</small></span>`);
-      if (pills.length) grid += `<div class="wopills">${pills.join('')}</div>`;
+      if (pills.length) det += `<div class="wopills">${pills.join('')}</div>`;
       if (open >= 0) {
         let cells = ''; for (let i = 0; i < L; i++) { const j = open * L + i; if (done && j >= len) break; const st = j < len ? 'on' : j === len ? 'at' : ''; cells += `<span class="woc ${st}" translate="no"><b>${esc(WR.lab(w, a + j))}</b><small>= ${esc(like(j))}</small></span>`; }
         grid += `<div class="worep"><span class="worl">${open + 1}ª</span><div>${cells}</div></div>`;
       }
     } else {
       if (!done) now = `<div class="wonow"><p><b>${esc(tr('Agora'))}: <span translate="no">${esc(WR.lab(w, a + len))}</span></b></p></div>`;
-      grid = len ? `<div class="worep"><div>${log.map((x, k) => `<span class="woc on" translate="no"><b>${esc(WR.lab(w, a + k))}</b></span>`).join('')}${done ? '' : `<span class="woc at" translate="no"><b>${esc(WR.lab(w, a + len))}</b></span>`}</div></div>` : '';
+      det = len ? `<div class="wopills">${log.map((x, k) => `<span class="wopill" translate="no">✓ ${esc(WR.lab(w, a + k))}</span>`).join('')}</div>` : '';
     }
+    const full = cy ? Math.floor(len / L) : 0;
+    const sum = `${cy ? `${full} ${esc(tr(full === 1 ? 'repetição' : 'repetições'))} · ` : ''}${len} ${esc(tr(len === 1 ? 'carreira' : 'carreiras'))}${pts.length ? ` · 📏 ${pts.length}` : ''}`;
+    box.innerHTML = `${now}${grid ? `<div class="wogrid">${grid}</div>` : ''}
+      ${len || pts.length || G ? `<button type="button" class="wosum" data-act="wodet">✓ ${sum} <span aria-hidden="true">›</span></button>` : `<p class="hint">${esc(tr('Toque em + a cada carreira feita.'))}</p>`}
+      ${left != null ? `<p class="woleft">${estNow !== lp.v ? `${esc(tr('agora'))} ≈ ${n1(estNow)} cm · ` : ''}${left > 0 ? `${esc(tr('Faltam'))} <b>${n1(left)} cm</b>${plan ? `<br>${plan}` : ''}` : `<b>${esc(tr('Chegou na medida!'))}</b>${L && len % L && !done ? ` ${esc(tr('Feche a repetição na'))} <b translate="no">${esc(WR.lab(w, a + Math.ceil(len / L) * L - 1))}</b> <span translate="no">(= ${esc(like(Math.ceil(len / L) * L - 1))})</span>.` : ''}`}</p>` : ''}
+      <div class="wobtns"><button type="button" class="btn small" data-act="woadd" aria-label="${esc(tr('Fiz mais uma carreira'))}">+ ${esc(tr('Carreira'))}</button><button type="button" class="btn small ghost" data-act="womeas" aria-label="${esc(tr('Anotar medida'))}">📏 ${esc(tr('Medida'))}</button><button type="button" class="btn small primary" data-act="wodone">✓ ${esc(tr('Cheguei na medida'))}</button></div>
+      <template class="wodett"><div class="dform wodlg"><h2>${esc(tr('Carreiras feitas aqui'))}: ${len}</h2><p class="muted">${[cy && `${esc(tr('ciclo de'))} ${L}`, G && `${esc(tr('meta'))} ${n1(G)} cm`, rep && `${esc(tr(L ? '1 repetição' : '1 carreira'))} = ${n1(rep)} cm`, est && !rep && `≈ ${esc(tr('até'))} ${esc(WR.lab(w, est))}`].filter(Boolean).join(' · ')}</p>
+        ${det}
+        ${ms.length || info.meas?.length ? `<h3>📏 ${esc(tr('Medidas'))}</h3><p class="woms">${ms.map(([k, n]) => `<button type="button" class="chip small" data-act="womeas" data-k="${k}" translate="no">${esc(WR.lab(w, a + k))} · ${esc(n)}</button>`).join(' ')}${(info.meas || []).map((x, j) => `<button type="button" class="chip small" data-act="womeas" data-m="${j}" translate="no">${x.i ? esc(WR.lab(w, a + x.i - 1)) : esc(tr('início'))} · ${n1(x.v)} cm</button>`).join(' ')}</p><p class="hint">${esc(tr('Toque numa medida para corrigir.'))}</p>` : ''}
+        <div class="actions end"><button type="button" class="btn primary" data-close>${esc(tr('Fechar'))}</button></div></div></template>`;
+    return;
     box.innerHTML = `${now}<div class="wohead"><b>${esc(tr('Carreiras feitas aqui'))}: ${len}</b>${cy ? ` <span>· ${esc(tr('ciclo de'))} ${L}</span>` : ''}${G ? ` <span>· ${esc(tr('meta'))} ${n1(G)} cm</span>` : ''}${rep ? ` <span>· ${esc(tr(L ? '1 repetição' : '1 carreira'))} = ${n1(rep)} cm</span>` : ''}${est && !plan ? ` <span>· ≈ ${esc(tr('até'))} ${esc(WR.lab(w, est))}</span>` : ''}</div>
       ${grid ? `<div class="wogrid">${grid}</div>` : `<p class="hint">${esc(tr('Toque em + a cada carreira feita.'))}</p>`}
       ${ms.length || info.meas?.length ? `<p class="woms">📏 ${ms.map(([k, n]) => `<button type="button" class="chip small" data-act="womeas" data-k="${k}" translate="no">${esc(WR.lab(w, a + k))} · ${esc(n)}</button>`).join(' ')}${(info.meas || []).map((x, j) => `<button type="button" class="chip small" data-act="womeas" data-m="${j}" translate="no">${x.i ? esc(WR.lab(w, a + x.i - 1)) : esc(tr('início'))} · ${n1(x.v)} cm</button>`).join(' ')}</p>` : ''}
@@ -1305,6 +1316,10 @@ ${o.forPdf ? '' : `<button class="pdf" onclick="print()">${esc(T('Salvar como PD
         }
         setPos(curPos() + +el.dataset.d);
       },
+      wodet: el => {
+        const box = el.closest('.wopen'), t = box?.querySelector('.wodett'); if (!t) return;
+        openDlg(t.innerHTML); dlg.querySelector('.wodlg').dataset.key = box.dataset.key;
+      },
       woadd: async () => { navigator.vibrate?.(18); await openLog(log => { log.push({ n: '', t: Date.now() }); }); setTimeout(() => { const l = $$('.frow.cur .wolist input'); l[l.length - 1]?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }, 50); },
       wodone: async () => {
         // ciclo: terminar no meio de uma repetição pede confirmação
@@ -1315,7 +1330,7 @@ ${o.forPdf ? '' : `<button class="pdf" onclick="print()">${esc(T('Salvar como PD
       // medida opcional: fica na última carreira feita (ou edita uma anotada; vazio apaga)
       womeas: async el => {
         const r = recipe(follow?.rid), p = r && readerProject(r.id, follow.pid), s = r && stepsOf(r)[curPos()];
-        const row = el.closest('.frow'), key = row?.querySelector('.wopen')?.dataset.key || s?.open; if (!p || !key) return;
+        const row = el.closest('.frow'), key = row?.querySelector('.wopen')?.dataset.key || el.closest('.wodlg')?.dataset.key || s?.open; if (!p || !key) return;
         const log = [...logOf(p, key)];
         const saveInfo = async inf => { const p2 = readerProject(r.id, follow.pid); await save('projects', { ...p2, openInfo: { ...(p2.openInfo || {}), [key]: inf } }); openFillAll(r, readerProject(r.id, follow.pid)); };
         const info = { ...(p.openInfo?.[key] || {}) }, meas = [...(info.meas || [])], num = v => { const n = parseFloat(String(v ?? '').replace(',', '.')); return Number.isFinite(n) && n > 0 ? n : 0; }, inp = v => v ? String(v).replace('.', ',') : '';

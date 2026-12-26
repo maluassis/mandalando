@@ -1078,3 +1078,9 @@ body.hedit .tgrid{padding-bottom:140px}
 .woc{min-width:3.2em;padding:3px 7px}
 .wobtns{gap:6px}
 .wobtns .btn{flex:1 1 auto;justify-content:center}
+
+/* resumo tocável das carreiras feitas (detalhes num quadro) */
+.wosum{display:flex;align-items:center;gap:6px;width:100%;margin:8px 0 0;padding:8px 12px;border-radius:12px;border:1.5px solid color-mix(in srgb,var(--acc) 40%,transparent);background:var(--card);color:var(--ink);font:inherit;font-weight:800;font-size:.92em;text-align:left;cursor:pointer}
+.wosum span{margin-left:auto;font-size:1.3em;color:var(--muted)}
+.wodlg .wopills{margin:6px 0 4px}
+.wodlg h3{margin:14px 0 6px}
