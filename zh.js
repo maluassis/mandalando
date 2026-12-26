@@ -1010,6 +1010,7 @@ const textos = {
   'Terminar': '结束',
   'Continuar fazendo': '继续钩',
   'Trecho “até a medida” com ciclo: em “repita C2 a C5”, cada carreira mostra qual ela repete (C10 = C2, C11 = C3…), agrupadas por repetição, com “Agora: C12 → como a C4 · repetição 2, carreira 3 de 4” e o texto dessa carreira logo ali; a carreira original fica destacada na receita e a barra mostra “C12 · como C4”. A medida virou opcional (“📏 Anotar medida”), e terminar no meio de uma repetição pede confirmação.': '带循环的“到尺寸为止”段：在“重复第 2 到 5 行”中，每一行都显示它重复的是哪一行（第 10 行 = 第 2 行，第 11 行 = 第 3 行……），按重复分组，并显示“现在：第 12 行 → 照着第 4 行 · 第 2 次重复，第 3/4 行”和该行的文字；图解中原来的那一行会高亮，底部栏显示“第 12 行 · 照着第 4 行”。尺寸改为可选（“📏 记下尺寸”），在一次重复中途结束会请你确认。',
+  'No trecho com ciclo, a carreira original que você está repetindo fica iluminada, como um marca-texto amarelo, além do pontilhado, para o olho achar rápido.': '在带循环的段中，你正在重复的原始那一行会像黄色荧光笔一样亮起来（除了虚线框之外），眼睛一下就能找到。',
 };
 
 const padroes = [

@@ -1011,6 +1011,7 @@ const textos = {
   'Terminar': 'Terminar',
   'Continuar fazendo': 'Seguir tejiendo',
   'Trecho “até a medida” com ciclo: em “repita C2 a C5”, cada carreira mostra qual ela repete (C10 = C2, C11 = C3…), agrupadas por repetição, com “Agora: C12 → como a C4 · repetição 2, carreira 3 de 4” e o texto dessa carreira logo ali; a carreira original fica destacada na receita e a barra mostra “C12 · como C4”. A medida virou opcional (“📏 Anotar medida”), e terminar no meio de uma repetição pede confirmação.': 'Tramo “hasta la medida” con ciclo: en “repite V2 a V5”, cada vuelta muestra cuál repite (V10 = V2, V11 = V3…), agrupadas por repetición, con “Ahora: V12 → como la V4 · repetición 2, vuelta 3 de 4” y el texto de esa vuelta ahí mismo; la vuelta original queda destacada en el patrón y la barra muestra “V12 · como V4”. La medida ahora es opcional (“📏 Anotar medida”), y terminar en medio de una repetición pide confirmación.',
+  'No trecho com ciclo, a carreira original que você está repetindo fica iluminada, como um marca-texto amarelo, além do pontilhado, para o olho achar rápido.': 'En el tramo con ciclo, la vuelta original que estás repitiendo queda iluminada como un marcador amarillo, además del punteado, para que la vista la encuentre rápido.',
 };
 
 const padroes = [

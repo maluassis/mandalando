@@ -1065,4 +1065,5 @@ body.hedit .tgrid{padding-bottom:140px}
 .woc.on{background:color-mix(in srgb,var(--acc) 30%,var(--card));border-color:transparent}
 .woc.at{border-color:var(--acc);box-shadow:0 0 0 3px color-mix(in srgb,var(--acc) 30%,transparent);background:var(--card)}
 .woms{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:8px 0 0}
-.wr .frow.wcycnow{outline:2px dashed var(--acc);outline-offset:2px;opacity:1}
+.wr .frow.wcycnow{outline:2px dashed var(--acc);outline-offset:2px;opacity:1!important;background:color-mix(in srgb,#ffd54f 38%,var(--wcard,var(--card)))!important;box-shadow:0 0 0 6px color-mix(in srgb,#ffd54f 30%,transparent),0 0 22px color-mix(in srgb,#ffd54f 55%,transparent)}
+.wr .frow.wcycnow .ln{color:var(--ink)}

@@ -1053,6 +1053,7 @@ const textos = {
   'Terminar': 'Finish',
   'Continuar fazendo': 'Keep going',
   'Trecho “até a medida” com ciclo: em “repita C2 a C5”, cada carreira mostra qual ela repete (C10 = C2, C11 = C3…), agrupadas por repetição, com “Agora: C12 → como a C4 · repetição 2, carreira 3 de 4” e o texto dessa carreira logo ali; a carreira original fica destacada na receita e a barra mostra “C12 · como C4”. A medida virou opcional (“📏 Anotar medida”), e terminar no meio de uma repetição pede confirmação.': '“To measurement” sections with a cycle: in “repeat R2 to R5”, each row shows which one it repeats (R10 = R2, R11 = R3…), grouped by repeat, with “Now: R12 → like R4 · repeat 2, row 3 of 4” and that row’s text right there; the original row is highlighted in the pattern and the bar shows “R12 · like R4”. The measurement is now optional (“📏 Note a measurement”), and finishing in the middle of a repeat asks for confirmation.',
+  'No trecho com ciclo, a carreira original que você está repetindo fica iluminada, como um marca-texto amarelo, além do pontilhado, para o olho achar rápido.': 'In a section with a cycle, the original row you are repeating now glows like a yellow highlighter, on top of the dashed outline, so your eye finds it fast.',
 };
 
 const padroes = [

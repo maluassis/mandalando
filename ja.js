@@ -1010,6 +1010,7 @@ const textos = {
   'Terminar': '終える',
   'Continuar fazendo': '続ける',
   'Trecho “até a medida” com ciclo: em “repita C2 a C5”, cada carreira mostra qual ela repete (C10 = C2, C11 = C3…), agrupadas por repetição, com “Agora: C12 → como a C4 · repetição 2, carreira 3 de 4” e o texto dessa carreira logo ali; a carreira original fica destacada na receita e a barra mostra “C12 · como C4”. A medida virou opcional (“📏 Anotar medida”), e terminar no meio de uma repetição pede confirmação.': 'サイクルのある「寸法まで」区間：「2〜5段を繰り返す」では、各段がどの段の繰り返しか表示され（10段＝2段、11段＝3段…）、繰り返しごとにまとまり、「いま：12段 → 4段と同じ · 繰り返し2回目、4段中3段目」とその段の文がすぐ下に出ます。パターンでは元の段が強調され、バーには「12段 · 4段と同じ」。寸法は任意（「📏 寸法をメモ」）になり、繰り返しの途中で終えるときは確認します。',
+  'No trecho com ciclo, a carreira original que você está repetindo fica iluminada, como um marca-texto amarelo, além do pontilhado, para o olho achar rápido.': 'サイクルのある区間では、いま繰り返している元の段が点線に加えて黄色の蛍光ペンのように光り、目ですぐ見つけられます。',
 };
 
 const padroes = [

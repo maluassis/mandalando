@@ -1019,6 +1019,7 @@ const textos = {
   'Terminar': 'Закончить',
   'Continuar fazendo': 'Продолжить',
   'Trecho “até a medida” com ciclo: em “repita C2 a C5”, cada carreira mostra qual ela repete (C10 = C2, C11 = C3…), agrupadas por repetição, com “Agora: C12 → como a C4 · repetição 2, carreira 3 de 4” e o texto dessa carreira logo ali; a carreira original fica destacada na receita e a barra mostra “C12 · como C4”. A medida virou opcional (“📏 Anotar medida”), e terminar no meio de uma repetição pede confirmação.': 'Участки «до нужной мерки» с циклом: в «повторяйте ряды 2–5» у каждого ряда видно, какой он повторяет (10 = 2, 11 = 3…), с группировкой по повторам, надписью «Сейчас: ряд 12 → как ряд 4 · повтор 2, ряд 3 из 4» и текстом этого ряда прямо там; исходный ряд подсвечен в схеме, а панель показывает «12 · как 4». Мерка теперь необязательна («📏 Записать мерку»), а окончание посреди повтора требует подтверждения.',
+  'No trecho com ciclo, a carreira original que você está repetindo fica iluminada, como um marca-texto amarelo, além do pontilhado, para o olho achar rápido.': 'В участке с циклом исходный ряд, который вы повторяете, теперь подсвечен, как жёлтым маркером, вдобавок к пунктирной рамке, чтобы глаз сразу его находил.',
 };
 
 const padroes = [
