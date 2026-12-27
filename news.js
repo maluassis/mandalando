@@ -1,5 +1,8 @@
 // Novidades de cada versão, da mais nova para a mais antiga. Ao lançar uma versão, acrescente uma entrada no topo.
 export const NEWS = [
+  { v: '0.52.4', d: '2026-12-27', items: [
+    'Ajustes mais enxutos: “Nuvem e sincronização” e “Backup e dados” viraram uma seção só, “Dados, backup e nuvem”, com o OneDrive em cima e o backup logo abaixo.',
+  ] },
   { v: '0.52.3', d: '2026-12-26', items: [
     'Receita aberta: o ☰ e a casinha agora ficam dentro da barra de cima, em vez de flutuar no canto. Acabou a faixa vazia do lado direito, e os atalhos das partes usam a largura toda.',
   ] },

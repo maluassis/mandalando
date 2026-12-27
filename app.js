@@ -9,7 +9,7 @@ import { createStock, ICON_SCAN } from './stock.js';
 import { createMeasures } from './measures.js';
 import { createCatalog } from './catalog.js';
 import { createWriter } from './writer.js';
-const APP_VERSION = '0.52.3';
+const APP_VERSION = '0.52.4';
 
 /* ---------- utilidades ---------- */
 const $ = (s, r = document) => r.querySelector(s);
@@ -161,14 +161,13 @@ const SET_CATS = [
   ['voce', 'Você', () => S.meta.user?.name || 'Seu nome'],
   ['aparencia', 'Aparência', () => `${(PALETTES.find(x => x.id === palId) || myPals().find(x => x.id === palId))?.n || ''} · ${({ auto: 'tema automático', light: 'tema claro', dark: 'tema escuro' })[themeId]}${fsId !== '1' ? ' · letra ' + FS.find(x => x[0] === fsId)[1].toLowerCase() : ''}`],
   ['contador', 'Contador e leitor', () => [prefs().vibrate ? 'vibra ao contar' : 'sem vibração', brk().on ? `pausa a cada ${brk().every} min` : 'sem aviso de pausa', prefs().rdDark ? 'leitor no escuro' : 'leitor claro'].join(' · ')],
-  ['nuvem', 'Nuvem e sincronização', () => sync.connected() ? 'OneDrive conectado' : 'Não conectado'],
   ['negocios', 'Negócios', () => !bizPrefs().on ? 'desligado' : BIZ ? 'ligado' : BIZ_ERR ? 'não carregou' : 'ligado · sem módulo'],
-  ['dados', 'Backup e dados', () => `${S.projects.length} projetos · ${S.insp.length} ideias · ${S.recipes.length} receitas`],
+  ['dados', 'Dados, backup e nuvem', () => `${tr(sync.connected() ? 'OneDrive conectado' : 'só neste aparelho')} · ${S.projects.length} projetos · ${S.recipes.length} receitas`],
   ['sobre', 'Sobre e instalação', () => `versão ${APP_VERSION}`],
 ];
 // OneDrive/Obsidian: sempre visível em Ajustes (antes ficava escondido atrás de 5 toques na versão)
 const obsidianOn = () => true;
-const setCats = () => SET_CATS.filter(c => c[0] !== 'nuvem' || obsidianOn());
+const setCats = () => SET_CATS;
 let verTaps = 0, verTimer = 0;
 async function verTap() {
   clearTimeout(verTimer); verTimer = setTimeout(() => { verTaps = 0; }, 2000);
@@ -181,6 +180,7 @@ async function verTap() {
   render();
 }
 function vSettings(sub) {
+  if (sub === 'nuvem') sub = 'dados'; // endereço antigo (e volta do login do OneDrive)
   const cat = setCats().find(x => x[0] === sub);
   if (!cat) return `<header class="sethead band"><h1>Ajustes</h1>${mandalaSvg('spin')}</header>
     <section class="band set"><div class="setlist">${setCats().map(([id, n, d]) => `<a class="setrow" href="#ajustes-${id}"><span><b>${n}</b><small>${esc(d())}</small></span><span class="chev" aria-hidden="true">›</span></a>`).join('')}</div>
@@ -273,7 +273,7 @@ const SET_PAGES = {
       <label class="switch" style="margin-top:12px"><input type="checkbox" data-pref="rulerDim" ${rulerDim() ? 'checked' : ''}> Escurecer o resto da página</label>
       <p class="hint" style="margin-top:8px">A altura vale para todas as receitas. Se você puxar a alça da régua dentro de uma receita, aquela receita guarda a altura dela.</p></div>`,
   nuvem: () => sync.settingsCard(esc),
-  dados: () => `<div class="card"><h2>Backup</h2>
+  dados: () => `${sync.settingsCard(esc)}<div class="card"><h2>Backup</h2>
       <p>${sync.connected() ? 'Um arquivo com tudo, para guardar à parte. Seus dados também estão no OneDrive.' : 'Seus dados ficam só neste aparelho. Faça um backup de vez em quando e guarde no Google Drive.'}</p>
       <div class="actions" style="margin-top:0"><button class="btn primary" data-act="export">Salvar backup</button>
       <label class="btn upl">Restaurar backup<input type="file" accept="application/json,.json" id="importIn"></label></div>

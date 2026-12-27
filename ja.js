@@ -1035,6 +1035,9 @@ const textos = {
   'Toque numa medida para corrigir.': '寸法をタップして修正。',
   'Trecho “até a medida” ainda mais compacto: as carreiras já feitas viram uma linha só (“✓ 7 repetições · 14 carreiras”). Toque nela para ver os detalhes: repetições, meta, tamanho da repetição e medidas anotadas (que dá para corrigir ali).': '「寸法まで」区間をさらにコンパクトに：編み終えた段は1行（「✓ 繰り返し7回 · 14段」）にまとまります。タップすると詳細（繰り返し、目標、繰り返し1回の長さ、メモした寸法。そこで修正も可）を表示。',
   'Receita aberta: o ☰ e a casinha agora ficam dentro da barra de cima, em vez de flutuar no canto. Acabou a faixa vazia do lado direito, e os atalhos das partes usam a largura toda.': 'レシピを開いているとき：☰ とホームボタンが角に浮かぶのではなく上のバーに入りました。右側の空白がなくなり、パートのショートカットが幅いっぱいに使えます。',
+  'Dados, backup e nuvem': 'データ・バックアップ・クラウド',
+  'só neste aparelho': 'この端末のみ',
+  'Ajustes mais enxutos: “Nuvem e sincronização” e “Backup e dados” viraram uma seção só, “Dados, backup e nuvem”, com o OneDrive em cima e o backup logo abaixo.': '設定をすっきり：「クラウドと同期」と「バックアップとデータ」を1つのセクション「データ・バックアップ・クラウド」にまとめました。上が OneDrive、その下がバックアップです。',
 };
 
 const padroes = [

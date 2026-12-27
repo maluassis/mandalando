@@ -1036,6 +1036,9 @@ const textos = {
   'Toque numa medida para corrigir.': 'Toca una medida para corregirla.',
   'Trecho “até a medida” ainda mais compacto: as carreiras já feitas viram uma linha só (“✓ 7 repetições · 14 carreiras”). Toque nela para ver os detalhes: repetições, meta, tamanho da repetição e medidas anotadas (que dá para corrigir ali).': 'Tramo “hasta la medida” aún más compacto: las vueltas hechas se vuelven una sola línea (“✓ 7 repeticiones · 14 vueltas”). Tócala para ver los detalles: repeticiones, meta, tamaño de la repetición y medidas anotadas (que puedes corregir ahí).',
   'Receita aberta: o ☰ e a casinha agora ficam dentro da barra de cima, em vez de flutuar no canto. Acabou a faixa vazia do lado direito, e os atalhos das partes usam a largura toda.': 'Receta abierta: el ☰ y la casita ahora están dentro de la barra superior en lugar de flotar en la esquina. Se acabó la franja vacía a la derecha y los atajos de las partes usan todo el ancho.',
+  'Dados, backup e nuvem': 'Datos, copia de seguridad y nube',
+  'só neste aparelho': 'solo en este dispositivo',
+  'Ajustes mais enxutos: “Nuvem e sincronização” e “Backup e dados” viraram uma seção só, “Dados, backup e nuvem”, com o OneDrive em cima e o backup logo abaixo.': 'Ajustes más compactos: “Nube y sincronización” y “Copia de seguridad y datos” ahora son una sola sección, “Datos, copia de seguridad y nube”, con OneDrive arriba y la copia justo debajo.',
 };
 
 const padroes = [

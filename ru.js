@@ -1044,6 +1044,9 @@ const textos = {
   'Toque numa medida para corrigir.': 'Нажмите на мерку, чтобы исправить.',
   'Trecho “até a medida” ainda mais compacto: as carreiras já feitas viram uma linha só (“✓ 7 repetições · 14 carreiras”). Toque nela para ver os detalhes: repetições, meta, tamanho da repetição e medidas anotadas (que dá para corrigir ali).': 'Участок «до нужной мерки» стал ещё компактнее: готовые ряды сводятся в одну строку («✓ 7 повторов · 14 рядов»). Нажмите на неё, чтобы увидеть подробности: повторы, цель, размер повтора и записанные мерки (их можно там исправить).',
   'Receita aberta: o ☰ e a casinha agora ficam dentro da barra de cima, em vez de flutuar no canto. Acabou a faixa vazia do lado direito, e os atalhos das partes usam a largura toda.': 'Открытая схема: ☰ и кнопка «домой» теперь в верхней панели, а не висят в углу. Пустой полосы справа больше нет, ярлыки частей занимают всю ширину.',
+  'Dados, backup e nuvem': 'Данные, резервная копия и облако',
+  'só neste aparelho': 'только на этом устройстве',
+  'Ajustes mais enxutos: “Nuvem e sincronização” e “Backup e dados” viraram uma seção só, “Dados, backup e nuvem”, com o OneDrive em cima e o backup logo abaixo.': 'Настройки стали проще: «Облако и синхронизация» и «Резервная копия и данные» объединены в один раздел «Данные, резервная копия и облако»: OneDrive сверху, резервная копия под ним.',
 };
 
 const padroes = [

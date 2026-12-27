@@ -1035,6 +1035,9 @@ const textos = {
   'Toque numa medida para corrigir.': '点一个尺寸即可修改。',
   'Trecho “até a medida” ainda mais compacto: as carreiras já feitas viram uma linha só (“✓ 7 repetições · 14 carreiras”). Toque nela para ver os detalhes: repetições, meta, tamanho da repetição e medidas anotadas (que dá para corrigir ali).': '“到尺寸为止”段更紧凑了：已完成的行合成一行（“✓ 7 次重复 · 14 行”）。点它查看详情：重复、目标、一次重复的长度和记下的尺寸（可以在那里修改）。',
   'Receita aberta: o ☰ e a casinha agora ficam dentro da barra de cima, em vez de flutuar no canto. Acabou a faixa vazia do lado direito, e os atalhos das partes usam a largura toda.': '打开图解时：☰ 和主页按钮现在放在顶部栏里，不再悬浮在角落。右侧不再有空白条，各部分的快捷按钮占满整个宽度。',
+  'Dados, backup e nuvem': '数据、备份和云端',
+  'só neste aparelho': '仅在本设备',
+  'Ajustes mais enxutos: “Nuvem e sincronização” e “Backup e dados” viraram uma seção só, “Dados, backup e nuvem”, com o OneDrive em cima e o backup logo abaixo.': '设置更简洁：“云端和同步”和“备份和数据”合并成一个部分“数据、备份和云端”，OneDrive 在上面，备份在下面。',
 };
 
 const padroes = [

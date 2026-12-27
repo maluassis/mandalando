@@ -1078,6 +1078,9 @@ const textos = {
   'Toque numa medida para corrigir.': 'Tap a measurement to fix it.',
   'Trecho “até a medida” ainda mais compacto: as carreiras já feitas viram uma linha só (“✓ 7 repetições · 14 carreiras”). Toque nela para ver os detalhes: repetições, meta, tamanho da repetição e medidas anotadas (que dá para corrigir ali).': 'Even more compact “to measurement” section: finished rows become a single line (“✓ 7 repeats · 14 rows”). Tap it to see the details: repeats, goal, repeat size and noted measurements (which you can fix there).',
   'Receita aberta: o ☰ e a casinha agora ficam dentro da barra de cima, em vez de flutuar no canto. Acabou a faixa vazia do lado direito, e os atalhos das partes usam a largura toda.': 'Open recipe: ☰ and the home button now sit inside the top bar instead of floating in the corner. No more empty strip on the right, and the part shortcuts use the full width.',
+  'Dados, backup e nuvem': 'Data, backup and cloud',
+  'só neste aparelho': 'only on this device',
+  'Ajustes mais enxutos: “Nuvem e sincronização” e “Backup e dados” viraram uma seção só, “Dados, backup e nuvem”, com o OneDrive em cima e o backup logo abaixo.': 'Leaner Settings: “Cloud and sync” and “Backup and data” are now one section, “Data, backup and cloud”, with OneDrive on top and backup right below.',
 };
 
 const padroes = [
