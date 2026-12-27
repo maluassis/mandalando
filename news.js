@@ -1,5 +1,8 @@
 // Novidades de cada versão, da mais nova para a mais antiga. Ao lançar uma versão, acrescente uma entrada no topo.
 export const NEWS = [
+  { v: '0.55.2', d: '2026-12-27', items: [
+    'Na conversão de PDF, a autoria e o link vêm preenchidos a partir do rodapé ou da marca registrada (“Original Design by Helen Shrimpton”, “© 2018 by Svetlana Grebennikova”, “Receita por…”, assinatura com @ do Instagram, site do designer). Dá para corrigir antes de salvar, e a receita em PDF também ganha a autoria se estava sem.',
+  ] },
   { v: '0.55.1', d: '2026-12-27', items: [
     'Conversão de PDF mais esperta, testada com a Mandala Madness (111 voltas em 18 partes): reconhece voltas numeradas só com “64.”, partes como “Part 2” mesmo sem letra grande, texto em negrito impresso várias vezes, letras espaçadas das dicas em itálico, rodapés repetidos e “1st/2nd” sobrescritos.',
     'Quando as voltas vêm depois de “Abreviações” ou “Pontos especiais”, elas entram na parte certa. Dicas no fim da volta (“Hint: …”) passam para a linha de baixo, e a lista de abreviações repetida em toda parte aparece uma vez só.',

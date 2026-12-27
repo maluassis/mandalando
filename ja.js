@@ -1091,6 +1091,7 @@ const textos = {
   'Receita escrita criada. O PDF continua guardado.': '文章パターンを作成しました。PDFは残っています。',
   'Pedido copiado. Cole a resposta da IA no campo de texto.': '依頼をコピーしました。AIの回答を本文欄に貼り付けてください。',
   'Não consegui copiar': 'コピーできませんでした',
+  'Autoria e link encontrados no rodapé / na marca registrada do PDF. Confira.': 'PDFのフッター／著作権表示から作者とリンクを見つけました。確認してください。',
 };
 
 const padroes = [

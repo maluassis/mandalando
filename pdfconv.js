@@ -135,6 +135,44 @@ export function langOf(text) {
   return pt >= es && pt >= en ? 'pt' : es >= en ? 'es' : 'en';
 }
 
+// autoria e site, tirados do rodapé / da marca registrada (“Original Design by …”, “© 2018 by …”, “Receita por …”)
+const W1 = String.raw`(?:\p{Lu}\.|\p{Lu}[\p{Ll}'’\-]+|\p{Lu}{2,})`;
+const NAME = String.raw`(${W1}(?:\s+(?:de |da |do |dos |van |von |la |le )?${W1}){0,3})`;
+// palavra-chave sem diferença de maiúsculas, mas o nome precisa começar com maiúscula
+const ci = t => t.replace(/\\.|\p{L}/gu, ch => ch.length > 1 || ch.toLowerCase() === ch.toUpperCase() ? ch : `[${ch.toLowerCase()}${ch.toUpperCase()}]`);
+const BYS = [
+  new RegExp(ci(String.raw`(?:original\s+)?(?:design(?:ed)?|pattern|written|created|receita|criação|criada|criado|autoria|autora?|designer|patrón|diseño|patron|схема|автор)\s*(?:by|por|de|von|par|:)\s*`) + String.raw`(?:©\s*)?` + NAME, 'u'),
+  new RegExp(String.raw`©\s*(?:\d{4}\s*,?\s*)?(?:by|por|de)?\s*` + NAME, 'u'),
+  new RegExp(ci(String.raw`copyright\s*:?\s*`) + String.raw`(?:©\s*)?(?:\d{4}\s*,?\s*)?(?:by|por|de)?\s*` + NAME, 'u'),
+  new RegExp(ci(String.raw`(?:love|xoxo|beijos|bjs|com carinho|hugs)`) + String.raw`\s*[,–—-]?\s*` + NAME + String.raw`(?:\s*\((@[\w.]+)\))?`, 'u'),
+];
+const NOTNAME = /^(?:all|rights?|reserved|copyright|this|the|it|you|me|my|our|pattern|design|instagram|facebook|ravelry|todos|direitos)\b/i;
+const URL_RE = /\b((?:https?:\/\/)?(?:www\.)?[a-z0-9][a-z0-9-]*(?:\.[a-z0-9-]+)*\.(?:com|net|org|co|de|nl|ru|it|es|fr|uk|br|blog|shop|store|me|io)(?:\.[a-z]{2})?(?:\/[^\s)»"]*)?)/i;
+function credits(pages) {
+  const names = new Map(), links = new Map(), add = (m, k, w) => m.set(k, (m.get(k) || 0) + w);
+  for (const p of pages) for (const l of p.lines) {
+    const s = l.s;
+    BYS.forEach((re, i) => {
+      const m = s.match(re); if (!m) return;
+      let n = m[1].replace(/[.,]+$/, '').replace(/\s+(?:All|Copyright|Todos)\b.*$/, '').trim();
+      if (n.length < 3 || NOTNAME.test(n)) return;
+      if (m[2]) n += ` (${m[2]})`;
+      add(names, n, 4 - i);
+    });
+    const u = !/@[\w-]+\.[a-z]/i.test(s) && s.match(URL_RE);
+    if (u && !/youtu|bit\.ly|google|facebook\.com\/sharer/i.test(u[1])) add(links, u[1].replace(/[.,]+$/, ''), /www\.|https?:/.test(u[1]) ? 2 : 1);
+    const ig = !u && s.match(/\(?@([a-z0-9_.]{3,30})\)?/i);
+    if (ig && !/\.(com|net|org)/i.test(ig[1])) add(links, 'instagram.com/' + ig[1].replace(/\.$/, ''), 0.5);
+  }
+  const best = m => [...m].sort((a, b) => b[1] - a[1])[0]?.[0] || '';
+  // “Helen Shrimpton” e “Helen” juntos: fica o nome mais completo
+  let author = best(names);
+  for (const [n] of names) if (n !== author && n.startsWith(author + ' ')) author = n;
+  let link = best(links);
+  if (link && !/^https?:/.test(link)) link = 'https://' + link.replace(/^\/+/, '');
+  return { author, link };
+}
+
 export function parse(src) {
   const pages = src.pages, np = pages.length;
   // cabeçalho e rodapé: linhas que se repetem em boa parte das páginas
@@ -253,5 +291,5 @@ export function parse(src) {
     }
   });
   const opts = rows.map(r => ({ key: photoKey(r.sec.title, r.n), label: `${r.sec.title ? r.sec.title.slice(0, 24) + ' · ' : ''}${lab(r.word, r.n)}`, short: lab(r.word, r.n) }));
-  return { text: out.join('\n').replace(/\n{3,}/g, '\n\n').trim(), photos, lang, rows: rows.length, opts };
+  return { text: out.join('\n').replace(/\n{3,}/g, '\n\n').trim(), photos, lang, rows: rows.length, opts, ...credits(pages) };
 }

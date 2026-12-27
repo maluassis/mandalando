@@ -1134,6 +1134,7 @@ const textos = {
   'Receita escrita criada. O PDF continua guardado.': 'Written pattern created. The PDF stays saved.',
   'Pedido copiado. Cole a resposta da IA no campo de texto.': 'Request copied. Paste the AI answer into the text field.',
   'Não consegui copiar': 'Could not copy',
+  'Autoria e link encontrados no rodapé / na marca registrada do PDF. Confira.': 'Author and link found in the PDF footer / copyright notice. Please check.',
 };
 
 const padroes = [

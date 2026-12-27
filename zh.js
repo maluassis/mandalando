@@ -1091,6 +1091,7 @@ const textos = {
   'Receita escrita criada. O PDF continua guardado.': '已创建文字图解。PDF 仍会保留。',
   'Pedido copiado. Cole a resposta da IA no campo de texto.': '请求已复制。把 AI 的回答粘贴到文本框。',
   'Não consegui copiar': '无法复制',
+  'Autoria e link encontrados no rodapé / na marca registrada do PDF. Confira.': '已从 PDF 页脚/版权声明中找到作者和链接，请核对。',
 };
 
 const padroes = [

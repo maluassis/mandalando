@@ -1149,3 +1149,5 @@ body.wmode .wfnavbtns{display:none}
 .pcvp select{width:100%;font:inherit;font-size:.85em}
 .pcvai{margin:6px 0 10px}
 .pcvai summary{cursor:pointer;font-weight:800}
+.pcvcred{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+@media(max-width:520px){.pcvcred{grid-template-columns:1fr}}

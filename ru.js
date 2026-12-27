@@ -1100,6 +1100,7 @@ const textos = {
   'Receita escrita criada. O PDF continua guardado.': 'Текстовая схема создана. PDF сохранён.',
   'Pedido copiado. Cole a resposta da IA no campo de texto.': 'Запрос скопирован. Вставьте ответ ИИ в текстовое поле.',
   'Não consegui copiar': 'Не удалось скопировать',
+  'Autoria e link encontrados no rodapé / na marca registrada do PDF. Confira.': 'Автор и ссылка найдены в колонтитуле / знаке авторского права PDF. Проверьте.',
 };
 
 const padroes = [

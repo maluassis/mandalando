@@ -9,7 +9,7 @@ import { createStock, ICON_SCAN } from './stock.js';
 import { createMeasures } from './measures.js';
 import { createCatalog } from './catalog.js';
 import { createWriter } from './writer.js';
-const APP_VERSION = '0.55.1';
+const APP_VERSION = '0.55.2';
 
 /* ---------- utilidades ---------- */
 const $ = (s, r = document) => r.querySelector(s);
@@ -1110,6 +1110,9 @@ function pdfConvDlg(r, res) {
   openDlg(`<form class="dform pconv"><h2>✨ ${esc(tr('Converter em receita escrita'))}</h2>
     <p class="hint">${esc(tr('Confira antes de salvar. O PDF continua guardado: a versão escrita é uma receita nova.'))}</p>
     <label class="f">${esc(tr('Nome'))}<input name="title" value="${esc(r.title || '')}" required></label>
+    <div class="pcvcred"><label class="f">${esc(tr('Autoria'))}<input name="author" value="${esc(r.author || res.author || '')}" placeholder="${esc(tr('Quem criou a receita'))}"></label>
+    <label class="f">${esc(tr('Link'))}<input name="link" type="url" value="${esc(r.link || res.link || '')}" placeholder="https://"></label></div>
+    ${(res.author && !r.author) || (res.link && !r.link) ? `<p class="hint">✨ ${esc(tr('Autoria e link encontrados no rodapé / na marca registrada do PDF. Confira.'))}</p>` : ''}
     <p class="pcvstat">${res.rows} ${esc(tr(res.rows === 1 ? 'carreira encontrada' : 'carreiras encontradas'))} · ${res.photos.length} ${esc(tr(res.photos.length === 1 ? 'foto' : 'fotos'))}</p>
     <label class="f">${esc(tr('Texto da receita'))}<textarea name="text" class="pcvtext" rows="14" spellcheck="false">${esc(res.text)}</textarea></label>
     <p class="hint">${esc(tr('Cada carreira começa com o número (ex.: “C1:”, “Rnd 1:”); partes começam com ###; “C6-?:” é uma carreira até a medida.'))}</p>
@@ -1123,8 +1126,10 @@ function pdfConvDlg(r, res) {
       const text = String(fd.get('text') || '').trim(); if (!text) { toast(tr('O texto está vazio')); return false; }
       const photos = res.photos.map((ph, i) => fd.get('ph' + i) ? (() => { const o = res.opts[fd.get('pk' + i)]; return { id: uid(), key: o?.key || '', label: o?.short || '', blob: ph.blob, createdAt: Date.now() }; })() : null).filter(Boolean);
       const n = { id: uid(), title: String(fd.get('title') || r.title || '').trim() || r.title, written: true, mine: false, text, category: r.category || '', tags: [...(r.tags || [])],
-        author: r.author || '', link: r.link || '', source: r.source || '', wstatus: '', note: r.note || '', thumb: r.thumb || null, photos, srcPdf: r.id, createdAt: Date.now() };
+        author: String(fd.get('author') || '').trim(), link: safeUrl(String(fd.get('link') || '').trim()) || '', source: r.source || '', wstatus: '', note: r.note || '', thumb: r.thumb || null, photos, srcPdf: r.id, createdAt: Date.now() };
       await save('recipes', n);
+      // a receita em PDF também ganha a autoria, se estava sem
+      if ((!r.author && n.author) || (!r.link && n.link)) await save('recipes', { ...recipe(r.id), author: r.author || n.author, link: r.link || n.link });
       urls.forEach(u => URL.revokeObjectURL(u));
       const projs = S.projects.filter(p => p.recipeId === r.id && !p.deleted && p.status !== 'finalizado');
       if (projs.length && await ask(projs.length === 1 ? tr('Usar a versão escrita no projeto') + ` “${projs[0].name}”?` : tr('Usar a versão escrita nos projetos que usam este PDF?') + ` (${projs.length})`, tr('Usar'), tr('Agora não'))) {
