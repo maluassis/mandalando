@@ -1162,3 +1162,14 @@ body.wmode .wfnavbtns{display:none}
 .wedact{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:8px}
 .wedact .sp{flex:1}
 .wedbox .hint{margin:6px 0 0;font-size:.85em}
+
+/* previsão do trecho "até a medida" em quadradinhos */
+.woplan{margin:10px 0 6px}
+.wosq{display:flex;flex-wrap:wrap;gap:5px}
+.wosq .sq{width:26px;height:26px;border-radius:7px;border:2px solid color-mix(in srgb,var(--acc) 55%,var(--line));display:grid;place-items:center;font-style:normal;font-weight:900;font-size:14px;color:var(--acc-ink);background:var(--card)}
+.wosq .sq.on{background:var(--acc);border-color:var(--acc)}
+.wosq .sq.half{background:linear-gradient(to top,color-mix(in srgb,var(--acc) 55%,transparent) var(--f),var(--card) var(--f));border-color:var(--acc);box-shadow:0 0 0 3px color-mix(in srgb,var(--acc) 25%,transparent)}
+.wosq .sq.extra{border-style:dashed;border-color:var(--p4)}
+.wosq .sq.extra.on{background:var(--p4);border-color:var(--p4)}
+.wopl{margin:6px 0 0;font-size:.92em;line-height:1.5}
+.wopl .chip{margin-left:4px;vertical-align:middle}

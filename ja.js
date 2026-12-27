@@ -1107,6 +1107,16 @@ const textos = {
   'Não': 'いいえ',
   'carreira renumerada': '段の番号を振り直しました',
   'carreiras renumeradas': '段の番号を振り直しました',
+  'de': '中',
+  'faltam': '残り',
+  'além do previsto': '予定より多い',
+  'previsão cumprida': '予定どおり完了',
+  'ajustado': '調整済み',
+  'previsão': '予定',
+  'Quantas': 'いくつの',
+  'Previsão pelas medidas': '寸法からの予定',
+  'Mude se você quiser fazer mais ou menos; os quadradinhos acompanham.': '多く・少なく編みたいときは変えてください。四角も合わせて変わります。',
+  'Usar a previsão': '予定を使う',
 };
 
 const padroes = [

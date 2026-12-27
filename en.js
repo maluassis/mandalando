@@ -1150,6 +1150,16 @@ const textos = {
   'Não': 'No',
   'carreira renumerada': 'row renumbered',
   'carreiras renumeradas': 'rows renumbered',
+  'de': 'of',
+  'faltam': 'left',
+  'além do previsto': 'beyond the forecast',
+  'previsão cumprida': 'forecast reached',
+  'ajustado': 'adjusted',
+  'previsão': 'forecast',
+  'Quantas': 'How many',
+  'Previsão pelas medidas': 'Forecast from your measurements',
+  'Mude se você quiser fazer mais ou menos; os quadradinhos acompanham.': 'Change it if you want to make more or fewer; the squares follow.',
+  'Usar a previsão': 'Use the forecast',
 };
 
 const padroes = [

@@ -1108,6 +1108,16 @@ const textos = {
   'Não': 'No',
   'carreira renumerada': 'vuelta renumerada',
   'carreiras renumeradas': 'vueltas renumeradas',
+  'de': 'de',
+  'faltam': 'faltan',
+  'além do previsto': 'más de lo previsto',
+  'previsão cumprida': 'previsión cumplida',
+  'ajustado': 'ajustado',
+  'previsão': 'previsión',
+  'Quantas': 'Cuántas',
+  'Previsão pelas medidas': 'Previsión por las medidas',
+  'Mude se você quiser fazer mais ou menos; os quadradinhos acompanham.': 'Cámbialo si quieres hacer más o menos; los cuadritos te acompañan.',
+  'Usar a previsão': 'Usar la previsión',
 };
 
 const padroes = [

@@ -1,5 +1,9 @@
 // Novidades de cada versão, da mais nova para a mais antiga. Ao lançar uma versão, acrescente uma entrada no topo.
 export const NEWS = [
+  { v: '0.56.1', d: '2026-12-27', items: [
+    'Trecho “até a medida” com previsão em quadradinhos: um quadradinho por repetição (ex.: 11 repetições de C2 a C5). Os feitos ficam marcados ✓, o atual vai enchendo conforme as carreiras dele, e embaixo aparece “1 de 11 repetições · faltam 10 (38 carreiras) · termine na C49”.',
+    'Toque em “✎ previsão” para mudar o total, se quiser fazer mais ou menos. Se passar do previsto, os quadradinhos extras aparecem em amarelo. “Usar a previsão” volta para a conta pelas medidas. Mesmo sem medida anotada, a previsão sai do número escrito na receita (ex.: C6-40).',
+  ] },
   { v: '0.56.0', d: '2026-12-27', items: [
     'Editar a receita na própria tela de seguir: toque no ✎ e a receita continua igual, só que em modo edição. Toque numa carreira, título de parte, texto solto ou item de materiais e só aquele trecho vira uma caixinha de texto, no mesmo lugar. Salvar, Cancelar, “+ Carreira abaixo”, 📷 Foto e 🗑 Apagar.',
     'Ao inserir ou apagar uma carreira, as seguintes daquela parte são renumeradas sozinhas, as fotos acompanham as carreiras (também quando você renomeia a parte) e, se o lugar onde você parou mudar, o app pergunta se quer continuar nele. Tocar numa foto no modo edição abre o editor da foto (girar, trocar de carreira, tirar). O “📝 Texto completo” continua lá para mudanças grandes.',

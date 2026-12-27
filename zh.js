@@ -1107,6 +1107,16 @@ const textos = {
   'Não': '否',
   'carreira renumerada': '行已重新编号',
   'carreiras renumeradas': '行已重新编号',
+  'de': '/',
+  'faltam': '还剩',
+  'além do previsto': '超出预计',
+  'previsão cumprida': '已达到预计',
+  'ajustado': '已调整',
+  'previsão': '预计',
+  'Quantas': '多少',
+  'Previsão pelas medidas': '根据尺寸预计',
+  'Mude se você quiser fazer mais ou menos; os quadradinhos acompanham.': '想多做或少做就改这里，小方格会跟着变。',
+  'Usar a previsão': '使用预计值',
 };
 
 const padroes = [

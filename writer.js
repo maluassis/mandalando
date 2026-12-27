@@ -1063,9 +1063,10 @@ ${o.forPdf ? '' : `<button class="pdf" onclick="print()">${esc(T('Salvar como PD
     // medida de agora: a última anotada, mais o que cresceu desde então (se souber quanto mede uma repetição)
     const estNow = lp ? Math.round((lp.v + (rep ? (len - lp.i) / Lr * rep : 0)) * 10) / 10 : null;
     const left = G && estNow != null ? Math.round((G - estNow) * 10) / 10 : null;
-    let plan = '';
+    let plan = '', fore = 0;
     if (left > 0 && rep) {
       const need = Math.ceil(left / rep * Lr), endIdx = L ? Math.ceil((len + need) / L) * L : len + need, more = endIdx - len;
+      fore = L ? endIdx / L : endIdx;
       plan = L ? `≈ ${Math.ceil(more / L)} ${esc(tr(Math.ceil(more / L) === 1 ? 'repetição' : 'repetições'))} (${more} ${esc(tr(more === 1 ? 'carreira' : 'carreiras'))}) · ${esc(tr('termine na'))} <b translate="no">${esc(WR.lab(w, a + endIdx - 1))}</b> <span translate="no">(= ${esc(like(endIdx - 1))})</span>`
         : `≈ ${more} ${esc(tr(more === 1 ? 'carreira' : 'carreiras'))} · ${esc(tr('termine na'))} <b translate="no">${esc(WR.lab(w, a + endIdx - 1))}</b>`;
     }
@@ -1086,10 +1087,25 @@ ${o.forPdf ? '' : `<button class="pdf" onclick="print()">${esc(T('Salvar como PD
       det = len ? `<div class="wopills">${log.map((x, k) => `<span class="wopill" translate="no">✓ ${esc(WR.lab(w, a + k))}</span>`).join('')}</div>` : '';
     }
     const full = cy ? Math.floor(len / L) : 0;
+    // previsão em quadradinhos: um por repetição (ou por carreira, sem ciclo); dá para ajustar o total
+    if (!fore && left != null && left <= 0) fore = L ? Math.ceil(len / L) : len;
+    if (!fore && est > a) fore = L ? Math.ceil((est - a + 1) / L) : est - a + 1;
+    const U = L || 1, T = +info.plan || fore, dU = Math.floor(len / U), part = (len % U) / U;
+    let sq = '';
+    if (T || (+info.plan === 0 && dU && L)) {
+      const n = Math.min(160, Math.max(T, dU + (part ? 1 : 0)));
+      let cells = ''; for (let k = 0; k < n; k++) cells += `<i class="sq${k < dU ? ' on' : k === dU && part ? ' half' : ''}${k >= T ? ' extra' : ''}"${k === dU && part ? ` style="--f:${Math.round(part * 100)}%"` : ''}>${k < dU ? '✓' : ''}</i>`;
+      const unit = c => esc(tr(L ? (c === 1 ? 'repetição' : 'repetições') : (c === 1 ? 'carreira' : 'carreiras')));
+      const leftRows = T * U - len, leftU = Math.max(0, T - dU - (part ? 1 : 0));
+      const end = T ? WR.lab(w, a + T * U - 1) : '';
+      sq = `<div class="woplan"><div class="wosq" aria-label="${dU} ${esc(tr('de'))} ${T}">${cells}</div>
+        <p class="wopl"><b>${dU} ${esc(tr('de'))} ${T}</b> ${unit(T)}${leftRows > 0 ? ` · ${esc(tr('faltam'))} ${L ? `${leftU + (part ? 1 : 0)} ${unit(leftU + (part ? 1 : 0))} (${leftRows} ${esc(tr(leftRows === 1 ? 'carreira' : 'carreiras'))})` : `${leftRows} ${unit(leftRows)}`} · ${esc(tr('termine na'))} <b translate="no">${esc(end)}</b>` : leftRows < 0 ? ` · <b>+${-leftRows} ${esc(tr(-leftRows === 1 ? 'carreira' : 'carreiras'))} ${esc(tr('além do previsto'))}</b>` : ` · <b>${esc(tr('previsão cumprida'))}</b>`}
+        <button type="button" class="chip small" data-act="woplan" data-t="${T}" data-f="${fore}" data-u="${L ? 'r' : 'c'}">✎ ${esc(tr(info.plan ? 'ajustado' : 'previsão'))}</button></p></div>`;
+    }
     const sum = `${cy ? `${full} ${esc(tr(full === 1 ? 'repetição' : 'repetições'))} · ` : ''}${len} ${esc(tr(len === 1 ? 'carreira' : 'carreiras'))}${pts.length ? ` · 📏 ${pts.length}` : ''}`;
-    box.innerHTML = `${now}${grid ? `<div class="wogrid">${grid}</div>` : ''}
+    box.innerHTML = `${now}${grid ? `<div class="wogrid">${grid}</div>` : ''}${sq}
       ${len || pts.length || G ? `<button type="button" class="wosum" data-act="wodet">✓ ${sum} <span aria-hidden="true">›</span></button>` : `<p class="hint">${esc(tr('Toque em + a cada carreira feita.'))}</p>`}
-      ${left != null ? `<p class="woleft">${estNow !== lp.v ? `${esc(tr('agora'))} ≈ ${n1(estNow)} cm · ` : ''}${left > 0 ? `${esc(tr('Faltam'))} <b>${n1(left)} cm</b>${plan ? `<br>${plan}` : ''}` : `<b>${esc(tr('Chegou na medida!'))}</b>${L && len % L && !done ? ` ${esc(tr('Feche a repetição na'))} <b translate="no">${esc(WR.lab(w, a + Math.ceil(len / L) * L - 1))}</b> <span translate="no">(= ${esc(like(Math.ceil(len / L) * L - 1))})</span>.` : ''}`}</p>` : ''}
+      ${left != null ? `<p class="woleft">${estNow !== lp.v ? `${esc(tr('agora'))} ≈ ${n1(estNow)} cm · ` : ''}${left > 0 ? `${esc(tr('Faltam'))} <b>${n1(left)} cm</b>${plan && !sq ? `<br>${plan}` : ''}` : `<b>${esc(tr('Chegou na medida!'))}</b>${L && len % L && !done ? ` ${esc(tr('Feche a repetição na'))} <b translate="no">${esc(WR.lab(w, a + Math.ceil(len / L) * L - 1))}</b> <span translate="no">(= ${esc(like(Math.ceil(len / L) * L - 1))})</span>.` : ''}`}</p>` : ''}
       <div class="wobtns"><button type="button" class="btn small" data-act="woadd" aria-label="${esc(tr('Fiz mais uma carreira'))}">+ ${esc(tr('Carreira'))}</button><button type="button" class="btn small ghost" data-act="womeas" aria-label="${esc(tr('Anotar medida'))}">📏 ${esc(tr('Medida'))}</button><button type="button" class="btn small primary" data-act="wodone">✓ ${esc(tr('Cheguei na medida'))}</button></div>
       <template class="wodett"><div class="dform wodlg"><h2>${esc(tr('Carreiras feitas aqui'))}: ${len}</h2><p class="muted">${[cy && `${esc(tr('ciclo de'))} ${L}`, G && `${esc(tr('meta'))} ${n1(G)} cm`, rep && `${esc(tr(L ? '1 repetição' : '1 carreira'))} = ${n1(rep)} cm`, est && !rep && `≈ ${esc(tr('até'))} ${esc(WR.lab(w, est))}`].filter(Boolean).join(' · ')}</p>
         ${det}
@@ -1495,6 +1511,19 @@ ${o.forPdf ? '' : `<button class="pdf" onclick="print()">${esc(T('Salvar como PD
       },
       rcsave: el => { const row = el.closest('.frow'); if (row) delete row.dataset.rco; rcPut(el, c => (c.n ? { ...c, s: 1 } : null)).then(() => toast(tr('Número guardado nesta carreira'))); },
       rcclear: el => { const row = el.closest('.frow'); if (row) delete row.dataset.rco; rcPut(el, () => null); },
+      woplan: async el => {
+        const r = recipe(follow?.rid), p = r && readerProject(r.id, follow.pid), key = el.closest('.wopen')?.dataset.key; if (!p || !key) return;
+        const fore = +el.dataset.f || 0, cyc = el.dataset.u === 'r', info = { ...(p.openInfo?.[key] || {}) };
+        const word = tr(cyc ? 'repetições' : 'carreiras');
+        openDlg(`<form class="dform"><h2>✎ ${esc(tr('Quantas'))} ${esc(word)}?</h2>
+          <p class="hint">${fore ? `${esc(tr('Previsão pelas medidas'))}: <b>${fore} ${esc(word)}</b>. ` : ''}${esc(tr('Mude se você quiser fazer mais ou menos; os quadradinhos acompanham.'))}</p>
+          <label class="f">${esc(word[0].toUpperCase() + word.slice(1))}<input name="t" type="number" inputmode="numeric" min="1" max="160" value="${+el.dataset.t || ''}" required></label>
+          <div class="actions end">${info.plan && fore ? `<button type="button" class="btn ghost" id="woauto">${esc(tr('Usar a previsão'))} (${fore})</button>` : ''}<button type="button" class="btn ghost" data-close>${esc(tr('Cancelar'))}</button><button class="btn primary">${esc(tr('Salvar'))}</button></div></form>`,
+          async fd => { const t = Math.max(1, Math.min(160, Math.round(+fd.get('t') || 0))); const p2 = readerProject(r.id, follow.pid); await save('projects', { ...p2, openInfo: { ...(p2.openInfo || {}), [key]: { ...(p2.openInfo?.[key] || {}), plan: t } } }); openFillAll(r, readerProject(r.id, follow.pid)); });
+        const au = document.getElementById('woauto');
+        if (au) au.onclick = async () => { const p2 = readerProject(r.id, follow.pid), inf = { ...(p2.openInfo?.[key] || {}) }; delete inf.plan; await save('projects', { ...p2, openInfo: { ...(p2.openInfo || {}), [key]: inf } }); document.getElementById('dlg').close(); openFillAll(r, readerProject(r.id, follow.pid)); };
+        setTimeout(() => { const i = document.querySelector('#dlg [name=t]'); i?.focus(); i?.select(); }, 60);
+      },
       womeas: async el => {
         const r = recipe(follow?.rid), p = r && readerProject(r.id, follow.pid), s = r && stepsOf(r)[curPos()];
         const row = el.closest('.frow'), key = row?.querySelector('.wopen')?.dataset.key || el.closest('.wodlg')?.dataset.key || s?.open; if (!p || !key) return;

@@ -1116,6 +1116,16 @@ const textos = {
   'Não': 'Нет',
   'carreira renumerada': 'ряд перенумерован',
   'carreiras renumeradas': 'рядов перенумеровано',
+  'de': 'из',
+  'faltam': 'осталось',
+  'além do previsto': 'сверх прогноза',
+  'previsão cumprida': 'прогноз выполнен',
+  'ajustado': 'изменено',
+  'previsão': 'прогноз',
+  'Quantas': 'Сколько',
+  'Previsão pelas medidas': 'Прогноз по меркам',
+  'Mude se você quiser fazer mais ou menos; os quadradinhos acompanham.': 'Измените, если хотите сделать больше или меньше; квадратики подстроятся.',
+  'Usar a previsão': 'Использовать прогноз',
 };
 
 const padroes = [
