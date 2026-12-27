@@ -1118,6 +1118,7 @@ const textos = {
   'Previsão pelas medidas': 'Previsión por las medidas',
   'Mude se você quiser fazer mais ou menos; os quadradinhos acompanham.': 'Cámbialo si quieres hacer más o menos; los cuadritos te acompañan.',
   'Usar a previsão': 'Usar la previsión',
+  'Voltar até aqui apaga as medidas anotadas nas carreiras depois dela. Continuar?': 'Volver hasta aquí borra las medidas anotadas en las vueltas siguientes. ¿Continuar?',
 };
 
 const padroes = [

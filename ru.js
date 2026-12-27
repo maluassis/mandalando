@@ -1126,6 +1126,7 @@ const textos = {
   'Previsão pelas medidas': 'Прогноз по меркам',
   'Mude se você quiser fazer mais ou menos; os quadradinhos acompanham.': 'Измените, если хотите сделать больше или меньше; квадратики подстроятся.',
   'Usar a previsão': 'Использовать прогноз',
+  'Voltar até aqui apaga as medidas anotadas nas carreiras depois dela. Continuar?': 'Возврат сюда удалит мерки, записанные в следующих рядах. Продолжить?',
 };
 
 const padroes = [

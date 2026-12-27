@@ -1079,7 +1079,7 @@ ${o.forPdf ? '' : `<button class="pdf" onclick="print()">${esc(T('Salvar como PD
       const pills = []; for (let r = 0; r < full; r++) pills.push(`<span class="wopill" translate="no">✓ ${r + 1}ª <small>${esc(WR.lab(w, a + r * L))}–${a + r * L + L - 1}</small></span>`);
       if (pills.length) det += `<div class="wopills">${pills.join('')}</div>`;
       if (open >= 0) {
-        let cells = ''; for (let i = 0; i < L; i++) { const j = open * L + i; if (done && j >= len) break; const st = j < len ? 'on' : j === len ? 'at' : ''; cells += `<span class="woc ${st}" translate="no"><b>${esc(WR.lab(w, a + j))}</b><small>= ${esc(like(j))}</small></span>`; }
+        let cells = ''; for (let i = 0; i < L; i++) { const j = open * L + i; if (done && j >= len) break; const st = j < len ? 'on' : j === len ? 'at' : ''; cells += `<button type="button" class="woc ${st}" data-act="woset" data-to="${j < len ? j : j + 1}" aria-label="${esc(WR.lab(w, a + j))}" translate="no"><b>${esc(WR.lab(w, a + j))}</b><small>= ${esc(like(j))}</small></button>`; }
         grid += `<div class="worep"><span class="worl">${open + 1}ª</span><div>${cells}</div></div>`;
       }
     } else {
@@ -1094,7 +1094,7 @@ ${o.forPdf ? '' : `<button class="pdf" onclick="print()">${esc(T('Salvar como PD
     let sq = '';
     if (T || (+info.plan === 0 && dU && L)) {
       const n = Math.min(160, Math.max(T, dU + (part ? 1 : 0)));
-      let cells = ''; for (let k = 0; k < n; k++) cells += `<i class="sq${k < dU ? ' on' : k === dU && part ? ' half' : ''}${k >= T ? ' extra' : ''}"${k === dU && part ? ` style="--f:${Math.round(part * 100)}%"` : ''}>${k < dU ? '✓' : ''}</i>`;
+      let cells = ''; for (let k = 0; k < n; k++) cells += `<button type="button" class="sq${k < dU ? ' on' : k === dU && part ? ' half' : ''}${k >= T ? ' extra' : ''}" data-act="woset" data-to="${k < dU ? k * U : (k + 1) * U}" aria-label="${k + 1}"${k === dU && part ? ` style="--f:${Math.round(part * 100)}%"` : ''}>${k < dU ? '✓' : ''}</button>`;
       const unit = c => esc(tr(L ? (c === 1 ? 'repetição' : 'repetições') : (c === 1 ? 'carreira' : 'carreiras')));
       const leftRows = T * U - len, leftU = Math.max(0, T - dU - (part ? 1 : 0));
       const end = T ? WR.lab(w, a + T * U - 1) : '';
@@ -1489,6 +1489,18 @@ ${o.forPdf ? '' : `<button class="pdf" onclick="print()">${esc(T('Salvar como PD
       wodet: el => {
         const box = el.closest('.wopen'), t = box?.querySelector('.wodett'); if (!t) return;
         openDlg(t.innerHTML); dlg.querySelector('.wodlg').dataset.key = box.dataset.key;
+      },
+      // tocar num quadradinho (repetição) ou numa carreira da repetição: marca até ali; numa já feita, volta até ela
+      woset: async el => {
+        const row = el.closest('.frow'); if (!row?.classList.contains('cur')) { toast(tr('Para mudar, vá até essa carreira')); return; }
+        const r = recipe(follow?.rid), p = r && readerProject(r.id, follow.pid), s = r && stepsOf(r)[curPos()]; if (!p || !s?.open) return;
+        const before = [...logOf(p, s.open)], to = Math.max(0, Math.min(400, +el.dataset.to || 0));
+        if (to === before.length) return;
+        if (to < before.length && before.slice(to).some(x => x.n) && !await ask(tr('Voltar até aqui apaga as medidas anotadas nas carreiras depois dela. Continuar?'), tr('Continuar'), tr('Cancelar'))) return;
+        navigator.vibrate?.(14);
+        await openLog(log => { if (to < log.length) log.length = to; else while (log.length < to) log.push({ n: '', t: Date.now() }); });
+        const d = to - before.length;
+        api.toastUndo?.(d > 0 ? `+${d} ${tr(d === 1 ? 'carreira' : 'carreiras')}` : `${d} ${tr(-d === 1 ? 'carreira' : 'carreiras')}`, async () => { await openLog(log => { log.length = 0; log.push(...before); }); });
       },
       woadd: async () => { navigator.vibrate?.(18); await openLog(log => { log.push({ n: '', t: Date.now() }); }); setTimeout(() => { const l = $$('.frow.cur .wolist input'); l[l.length - 1]?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }, 50); },
       wodone: async () => {

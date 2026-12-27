@@ -1117,6 +1117,7 @@ const textos = {
   'Previsão pelas medidas': '根据尺寸预计',
   'Mude se você quiser fazer mais ou menos; os quadradinhos acompanham.': '想多做或少做就改这里，小方格会跟着变。',
   'Usar a previsão': '使用预计值',
+  'Voltar até aqui apaga as medidas anotadas nas carreiras depois dela. Continuar?': '回到这里会删除之后各行记录的尺寸。继续吗？',
 };
 
 const padroes = [

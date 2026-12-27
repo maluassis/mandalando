@@ -1,5 +1,8 @@
 // Novidades de cada versão, da mais nova para a mais antiga. Ao lançar uma versão, acrescente uma entrada no topo.
 export const NEWS = [
+  { v: '0.56.2', d: '2026-12-27', items: [
+    'No trecho “até a medida”, os quadradinhos das repetições e as carreiras da repetição atual (C10, C11, C12, C13…) agora respondem ao toque: tocar marca como feito até ali; tocar num já feito volta até ele. Aparece “Desfazer” logo depois, e se for apagar uma medida anotada o app pergunta antes. O “+ Carreira” continua igual.',
+  ] },
   { v: '0.56.1', d: '2026-12-27', items: [
     'Trecho “até a medida” com previsão em quadradinhos: um quadradinho por repetição (ex.: 11 repetições de C2 a C5). Os feitos ficam marcados ✓, o atual vai enchendo conforme as carreiras dele, e embaixo aparece “1 de 11 repetições · faltam 10 (38 carreiras) · termine na C49”.',
     'Toque em “✎ previsão” para mudar o total, se quiser fazer mais ou menos. Se passar do previsto, os quadradinhos extras aparecem em amarelo. “Usar a previsão” volta para a conta pelas medidas. Mesmo sem medida anotada, a previsão sai do número escrito na receita (ex.: C6-40).',
