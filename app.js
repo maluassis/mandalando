@@ -9,7 +9,7 @@ import { createStock, ICON_SCAN } from './stock.js';
 import { createMeasures } from './measures.js';
 import { createCatalog } from './catalog.js';
 import { createWriter } from './writer.js';
-const APP_VERSION = '0.54.1';
+const APP_VERSION = '0.55.0';
 
 /* ---------- utilidades ---------- */
 const $ = (s, r = document) => r.querySelector(s);
@@ -1103,6 +1103,60 @@ addEventListener('hashchange', () => { if (tabEdit && !/^#p-/.test(location.hash
   }, true);
 })();
 
+// conferência da conversão de PDF em receita escrita
+function pdfConvDlg(r, res) {
+  const urls = res.photos.map(ph => URL.createObjectURL(ph.blob));
+  const opts = sel => `<option value="">${esc(tr('Fotos gerais da receita'))}</option>${res.opts.map((o, i) => `<option value="${i}"${o.key === sel ? ' selected' : ''}>${esc(o.label)}</option>`).join('')}`;
+  openDlg(`<form class="dform pconv"><h2>✨ ${esc(tr('Converter em receita escrita'))}</h2>
+    <p class="hint">${esc(tr('Confira antes de salvar. O PDF continua guardado: a versão escrita é uma receita nova.'))}</p>
+    <label class="f">${esc(tr('Nome'))}<input name="title" value="${esc(r.title || '')}" required></label>
+    <p class="pcvstat">${res.rows} ${esc(tr(res.rows === 1 ? 'carreira encontrada' : 'carreiras encontradas'))} · ${res.photos.length} ${esc(tr(res.photos.length === 1 ? 'foto' : 'fotos'))}</p>
+    <label class="f">${esc(tr('Texto da receita'))}<textarea name="text" class="pcvtext" rows="14" spellcheck="false">${esc(res.text)}</textarea></label>
+    <p class="hint">${esc(tr('Cada carreira começa com o número (ex.: “C1:”, “Rnd 1:”); partes começam com ###; “C6-?:” é uma carreira até a medida.'))}</p>
+    <details class="pcvai"><summary>🤖 ${esc(tr('Ficou bagunçado? Pedir para uma IA arrumar'))}</summary>
+      <p class="hint">${esc(tr('O app copia um pedido com o texto lido. Mande para o Claude ou o Gemini (pode anexar o PDF também) e cole a resposta no campo de texto acima.'))}</p>
+      <button type="button" class="btn small" data-act="pcvai">${esc(tr('Copiar pedido para IA'))}</button></details>
+    ${res.photos.length ? `<h3>📷 ${esc(tr('Fotos'))}</h3><p class="hint">${esc(tr('Cada foto vai para a carreira escolhida. Desmarque as que não quiser.'))}</p>
+      <div class="pcvph">${res.photos.map((ph, i) => `<label class="pcvp"><img src="${urls[i]}" alt=""><span><input type="checkbox" name="ph${i}" checked> ${esc(tr('Levar'))}</span><select name="pk${i}">${opts(ph.key)}</select></label>`).join('')}</div>` : ''}
+    <div class="actions end"><button type="button" class="btn ghost" data-close>${esc(tr('Cancelar'))}</button><button class="btn primary">${esc(tr('Criar receita escrita'))}</button></div></form>`,
+    async fd => {
+      const text = String(fd.get('text') || '').trim(); if (!text) { toast(tr('O texto está vazio')); return false; }
+      const photos = res.photos.map((ph, i) => fd.get('ph' + i) ? (() => { const o = res.opts[fd.get('pk' + i)]; return { id: uid(), key: o?.key || '', label: o?.short || '', blob: ph.blob, createdAt: Date.now() }; })() : null).filter(Boolean);
+      const n = { id: uid(), title: String(fd.get('title') || r.title || '').trim() || r.title, written: true, mine: false, text, category: r.category || '', tags: [...(r.tags || [])],
+        author: r.author || '', link: r.link || '', source: r.source || '', wstatus: '', note: r.note || '', thumb: r.thumb || null, photos, srcPdf: r.id, createdAt: Date.now() };
+      await save('recipes', n);
+      urls.forEach(u => URL.revokeObjectURL(u));
+      const projs = S.projects.filter(p => p.recipeId === r.id && !p.deleted && p.status !== 'finalizado');
+      if (projs.length && await ask(projs.length === 1 ? tr('Usar a versão escrita no projeto') + ` “${projs[0].name}”?` : tr('Usar a versão escrita nos projetos que usam este PDF?') + ` (${projs.length})`, tr('Usar'), tr('Agora não'))) {
+        for (const p of projs) await save('projects', { ...proj(p.id), recipeId: n.id });
+      }
+      toast(tr('Receita escrita criada. O PDF continua guardado.'));
+      go(`#rec-${n.id}`);
+    });
+  dlg.addEventListener('close', () => urls.forEach(u => URL.revokeObjectURL(u)), { once: true });
+  dlg.querySelector('[data-act=pcvai]')?.addEventListener('click', async e => {
+    e.preventDefault(); e.stopPropagation();
+    const txt = dlg.querySelector('.pcvtext').value;
+    const pt = LANG === 'pt';
+    const prompt = (pt ? `Converta esta receita de crochê (texto extraído de um PDF, pode estar bagunçado) para o formato abaixo. Responda só com a receita convertida, sem comentários.
+Regras:
+- Mantenha o idioma e a notação originais e todo o conteúdo (materiais, pontos, notas, contagens).
+- Cada parte começa numa linha com "### Nome da parte".
+- Cada carreira fica numa linha só, começando com o rótulo e o número: "C1:", "C2:"… (ou "Rnd 1:", "Row 1:" se a receita for em inglês). Faixas: "C3-6:".
+- Carreira que se repete até uma medida: "C6-?: texto da carreira" (o ? marca que o número de carreiras depende da medida).
+- Junte as linhas quebradas no meio de uma frase e tire cabeçalhos, rodapés e números de página.
+` : `Convert this crochet pattern (text extracted from a PDF, it may be messy) to the format below. Reply only with the converted pattern, no comments.
+Rules:
+- Keep the original language, terms and all content (materials, stitches, notes, stitch counts).
+- Each part starts on a line with "### Part name".
+- Each row/round stays on a single line starting with its label and number: "Rnd 1:", "Row 1:" (or "C1:" in Portuguese). Ranges: "Rnd 3-6:".
+- A row repeated until a measurement: "Row 6-?: row text" (the ? means the number of rows depends on the measurement).
+- Join lines broken mid-sentence and remove headers, footers and page numbers.
+`) + '\n---\n' + txt;
+    try { await navigator.clipboard.writeText(prompt); toast(tr('Pedido copiado. Cole a resposta da IA no campo de texto.')); } catch { toast(tr('Não consegui copiar')); }
+  });
+}
+
 // botão Contador: último projeto aberto (se não terminou); senão o projeto em andamento mais recente; senão o contador livre
 function counterTarget() {
   const l = proj(S.meta.last?.projectId);
@@ -2086,7 +2140,8 @@ function vRecipe(id) {
         ${link ? `<p><a class="extlink" href="${esc(link)}" target="_blank" rel="noopener" title="${esc(link)}">${esc(linkLabel(link))} ↗</a></p>` : ''}
         ${parts.some(pt => !pt.pdf) ? `<p class="hint">${np > 1 ? 'Algumas partes estão' : 'O PDF está'} no OneDrive. ${np > 1 ? 'Cada parte é baixada' : 'Ele é baixado'} quando você abrir.</p>` : ''}
       </div></div>
-    <div class="actions ractions">${W ? `<a class="btn${writer.hasText(r) ? '' : ' primary'}" href="#escrever-${id}">${icon('escrever')}<span>${writer.hasText(r) ? 'Editar o texto' : 'Começar a escrever'}</span></a>` : `<a class="btn primary" href="#ler-${id}">Ler receita</a>`}<button class="btn${W && writer.hasText(r) ? ' primary' : ''}" data-act="rproj" data-id="${id}">Começar projeto com esta receita</button></div>
+    <div class="actions ractions">${W ? `<a class="btn${writer.hasText(r) ? '' : ' primary'}" href="#escrever-${id}">${icon('escrever')}<span>${writer.hasText(r) ? 'Editar o texto' : 'Começar a escrever'}</span></a>` : `<a class="btn primary" href="#ler-${id}">Ler receita</a>`}<button class="btn${W && writer.hasText(r) ? ' primary' : ''}" data-act="rproj" data-id="${id}">Começar projeto com esta receita</button>${W ? '' : `<button class="btn" data-act="pdfconv" data-id="${id}">✨ ${esc(tr('Converter em receita escrita'))}</button>`}</div>
+    ${!W && S.recipes.some(x => x.srcPdf === id && !x.deleted) ? `<p class="hint">${esc(tr('Já existe uma versão escrita desta receita:'))} ${S.recipes.filter(x => x.srcPdf === id && !x.deleted).map(x => `<a href="#rec-${x.id}">${esc(x.title)}</a>`).join(', ')}</p>` : ''}
     ${W && writer.hasText(r) ? '<p class="hint">Para seguir a receita carreira por carreira, com o contador, comece um projeto com ela.</p>' : ''}
     ${np > 1 ? partsCard(r) : ''}
     ${W ? stock.recipeCard(r) : ''}
@@ -2624,6 +2679,23 @@ function photoView(id) {
 
 /* ---------- ações (cliques) ---------- */
 const ACT = {
+  pdfconv: async el => {
+    const r = recipe(el.dataset.id); if (!r) return;
+    const parts = recipeParts(r); if (!parts.length) return;
+    const pc = await import('./pdfconv.js');
+    toast(tr('Lendo o PDF…'));
+    const pages = []; let title = '';
+    try {
+      for (const pt of parts) {
+        const blob = pt.pdf || (sync.connected() ? await sync.fetchRecipePdf(r.id, pt.id) : null);
+        if (!blob) { toast(tr('O PDF ainda não foi baixado do OneDrive: abra a receita uma vez e tente de novo')); return; }
+        const x = await pc.extract(blob); pages.push(...x.pages); title = title || x.title;
+      }
+    } catch (e) { console.error(e); toast(tr('Não consegui ler este PDF') + ': ' + e.message); return; }
+    const res = pc.parse({ pages });
+    if (!res.text.trim()) { toast(tr('Este PDF não tem texto para ler (parece ser foto ou desenho). Use o pedido para IA.')); }
+    pdfConvDlg(r, res);
+  },
   tabx: async (el, e) => {
     e?.preventDefault?.(); const k = el.dataset.k, id = el.closest('nav')?.dataset.pid;
     await tabSave(T => ({ ...T, off: [...new Set([...T.off, k])] }));

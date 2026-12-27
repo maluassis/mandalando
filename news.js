@@ -1,5 +1,10 @@
 // Novidades de cada versão, da mais nova para a mais antiga. Ao lançar uma versão, acrescente uma entrada no topo.
 export const NEWS = [
+  { v: '0.55.0', d: '2026-12-27', items: [
+    'Receita em PDF vira receita escrita: na página da receita em PDF, toque em “✨ Converter em receita escrita”. O app lê o texto, separa as partes e as carreiras (juntando linhas quebradas e tirando cabeçalho e rodapé) e puxa as fotos, já colocando cada uma na carreira da legenda ou na mais próxima.',
+    'Antes de salvar você confere tudo: corrige o texto, escolhe para qual carreira vai cada foto ou desmarca as que não quiser. Se ficar bagunçado, “🤖 Copiar pedido para IA” copia um pedido pronto para colar no Claude ou no Gemini.',
+    'A versão escrita é uma receita nova; o PDF continua guardado como fonte. Se algum projeto usa o PDF, o app pergunta se ele deve passar a usar a versão escrita.',
+  ] },
   { v: '0.54.1', d: '2026-12-27', items: [
     'Contador dentro da carreira agora conta pontos ou repetições: escolha “🔁 Repetições” para contar quantas vezes fez o ponto fantasia. Salvo, a carreira mostra “🔁 12 repetições”, e isso aparece também nas Notas. No tablet, o contador fica numa linha só.',
   ] },

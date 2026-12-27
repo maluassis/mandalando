@@ -3,7 +3,7 @@
 // (faixa transparente) que marca a linha da receita e desce a cada carreira contada.
 
 let lib = null;
-async function pdfjs() {
+export async function pdfjs() {
   if (lib) return lib;
   lib = await import('./vendor/pdfjs/pdf.min.mjs');
   lib.GlobalWorkerOptions.workerSrc = new URL('./vendor/pdfjs/pdf.worker.min.mjs', import.meta.url).href;
