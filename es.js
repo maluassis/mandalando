@@ -1063,6 +1063,11 @@ const textos = {
   'Adicionar aba': 'Agregar pestaña',
   'Arraste as abas para mudar a ordem. × tira, + devolve.': 'Arrastra las pestañas para cambiar el orden. × quita, + devuelve.',
   'Contador de pontos dentro da receita: na carreira em que você está, toque em “🔢 Contar pontos” para contar com +, +5, +10, +20 ou tocando no número para digitar. “Salvar” guarda o número na carreira (ex.: “🔢 200 pontos”) e ele aparece sozinho na aba Notas, indo junto quando você leva as notas para a receita. Na aba Contador também dá para tocar no número para digitar, e os pontos ganharam +5, +10 e +20. E as abas do projeto agora são suas: segure uma aba para editar, arraste para mudar a ordem, × para tirar e + para devolver.': 'Contador de puntos dentro de la receta: en la vuelta en la que estás, toca “🔢 Contar puntos” para contar con +, +5, +10, +20 o tocando el número para escribirlo. “Guardar” deja el número en la vuelta (ej.: “🔢 200 puntos”) y aparece solo en la pestaña Notas, y va junto cuando llevas las notas a la receta. En la pestaña Contador también puedes tocar el número para escribirlo, y los puntos tienen +5, +10 y +20. Y las pestañas del proyecto ahora son tuyas: mantén pulsada una pestaña para editar, arrastra para cambiar el orden, × para quitar y + para devolver.',
+  'Contar': 'Contar',
+  'O que contar': 'Qué contar',
+  'Repetições': 'Repeticiones',
+  'Contagens': 'Conteos',
+  'Contador dentro da carreira agora conta pontos ou repetições: escolha “🔁 Repetições” para contar quantas vezes fez o ponto fantasia. Salvo, a carreira mostra “🔁 12 repetições”, e isso aparece também nas Notas. No tablet, o contador fica numa linha só.': 'El contador dentro de la vuelta ahora cuenta puntos o repeticiones: elige “🔁 Repeticiones” para contar cuántas veces hiciste el punto fantasía. Al guardar, la vuelta muestra “🔁 12 repeticiones”, y aparece también en Notas. En la tableta, el contador cabe en una sola línea.',
 };
 
 const padroes = [

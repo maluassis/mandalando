@@ -1105,6 +1105,11 @@ const textos = {
   'Adicionar aba': 'Add tab',
   'Arraste as abas para mudar a ordem. × tira, + devolve.': 'Drag the tabs to change the order. × removes, + brings back.',
   'Contador de pontos dentro da receita: na carreira em que você está, toque em “🔢 Contar pontos” para contar com +, +5, +10, +20 ou tocando no número para digitar. “Salvar” guarda o número na carreira (ex.: “🔢 200 pontos”) e ele aparece sozinho na aba Notas, indo junto quando você leva as notas para a receita. Na aba Contador também dá para tocar no número para digitar, e os pontos ganharam +5, +10 e +20. E as abas do projeto agora são suas: segure uma aba para editar, arraste para mudar a ordem, × para tirar e + para devolver.': 'Stitch counter inside the recipe: on the row you are on, tap “🔢 Count stitches” to count with +, +5, +10, +20 or by tapping the number to type it. “Save” keeps the number on the row (e.g. “🔢 200 stitches”) and it shows up by itself in the Notes tab, going along when you copy notes to the recipe. In the Counter tab you can also tap the number to type, and stitches got +5, +10 and +20. And the project tabs are now yours: hold a tab to edit, drag to reorder, × to remove and + to bring back.',
+  'Contar': 'Count',
+  'O que contar': 'What to count',
+  'Repetições': 'Repeats',
+  'Contagens': 'Counts',
+  'Contador dentro da carreira agora conta pontos ou repetições: escolha “🔁 Repetições” para contar quantas vezes fez o ponto fantasia. Salvo, a carreira mostra “🔁 12 repetições”, e isso aparece também nas Notas. No tablet, o contador fica numa linha só.': 'The in-row counter now counts stitches or repeats: choose “🔁 Repeats” to count how many times you made the stitch pattern. Once saved, the row shows “🔁 12 repeats”, and it also shows in Notes. On tablets the counter fits on one line.',
 };
 
 const padroes = [

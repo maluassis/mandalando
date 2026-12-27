@@ -1133,3 +1133,7 @@ body.wmode .wfnavbtns{display:none}
 .tabdone{margin-left:auto;background:var(--acc);color:var(--acc-ink,#fff);border-color:transparent}
 .tabhint{margin:6px max(16px,calc((100% - 900px)/2)) 0}
 @media (prefers-reduced-motion:reduce){.tabs.tedit a{animation:none}}
+
+.rcunit{flex-basis:100%;display:flex;gap:6px}
+.rcunit .chip[aria-pressed=true]{background:color-mix(in srgb,var(--acc) 30%,var(--card));border-color:var(--acc);color:var(--ink)}
+@media (min-width:700px){.rcbtns{flex-basis:auto}.rclbl{margin-right:12px}.rcact{margin-left:auto}}

@@ -1062,6 +1062,11 @@ const textos = {
   'Adicionar aba': 'タブを追加',
   'Arraste as abas para mudar a ordem. × tira, + devolve.': 'タブをドラッグして順番を変更。× で外し、+ で戻します。',
   'Contador de pontos dentro da receita: na carreira em que você está, toque em “🔢 Contar pontos” para contar com +, +5, +10, +20 ou tocando no número para digitar. “Salvar” guarda o número na carreira (ex.: “🔢 200 pontos”) e ele aparece sozinho na aba Notas, indo junto quando você leva as notas para a receita. Na aba Contador também dá para tocar no número para digitar, e os pontos ganharam +5, +10 e +20. E as abas do projeto agora são suas: segure uma aba para editar, arraste para mudar a ordem, × para tirar e + para devolver.': 'レシピ内の目数カウンター：いまの段で「🔢 目を数える」をタップし、+・+5・+10・+20 で数えるか、数字をタップして入力。「保存」でその段に数が残り（例：「🔢 200目」）、「メモ」タブにも自動で表示され、メモをレシピに移すときも一緒に移ります。「カウンター」タブでも数字をタップして入力でき、目数に +5・+10・+20 が付きました。さらにプロジェクトのタブを自由に：タブを長押しで編集、ドラッグで並べ替え、× で外し、+ で戻します。',
+  'Contar': '数える',
+  'O que contar': '何を数えるか',
+  'Repetições': '繰り返し',
+  'Contagens': 'カウント',
+  'Contador dentro da carreira agora conta pontos ou repetições: escolha “🔁 Repetições” para contar quantas vezes fez o ponto fantasia. Salvo, a carreira mostra “🔁 12 repetições”, e isso aparece também nas Notas. No tablet, o contador fica numa linha só.': '段の中のカウンターで目数か繰り返しを数えられるようになりました。「🔁 繰り返し」を選ぶと模様編みを何回したか数えられます。保存すると段に「🔁 12回の繰り返し」と表示され、メモにも出ます。タブレットではカウンターが1行に収まります。',
 };
 
 const padroes = [

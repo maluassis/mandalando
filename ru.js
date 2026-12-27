@@ -1071,6 +1071,11 @@ const textos = {
   'Adicionar aba': 'Добавить вкладку',
   'Arraste as abas para mudar a ordem. × tira, + devolve.': 'Перетаскивайте вкладки, чтобы изменить порядок. × убирает, + возвращает.',
   'Contador de pontos dentro da receita: na carreira em que você está, toque em “🔢 Contar pontos” para contar com +, +5, +10, +20 ou tocando no número para digitar. “Salvar” guarda o número na carreira (ex.: “🔢 200 pontos”) e ele aparece sozinho na aba Notas, indo junto quando você leva as notas para a receita. Na aba Contador também dá para tocar no número para digitar, e os pontos ganharam +5, +10 e +20. E as abas do projeto agora são suas: segure uma aba para editar, arraste para mudar a ordem, × para tirar e + para devolver.': 'Счётчик петель прямо в схеме: в текущем ряду нажмите «🔢 Считать петли» и считайте кнопками +, +5, +10, +20 или нажмите на число, чтобы ввести его. «Сохранить» записывает число в ряд (напр., «🔢 200 петель»), оно само появляется во вкладке «Заметки» и переносится вместе с заметками в схему. Во вкладке «Счётчик» тоже можно нажать на число и ввести его, а для петель появились +5, +10 и +20. И вкладки проекта теперь настраиваются: удерживайте вкладку, чтобы редактировать, перетаскивайте для порядка, × убирает, + возвращает.',
+  'Contar': 'Считать',
+  'O que contar': 'Что считать',
+  'Repetições': 'Повторы',
+  'Contagens': 'Подсчёты',
+  'Contador dentro da carreira agora conta pontos ou repetições: escolha “🔁 Repetições” para contar quantas vezes fez o ponto fantasia. Salvo, a carreira mostra “🔁 12 repetições”, e isso aparece também nas Notas. No tablet, o contador fica numa linha só.': 'Счётчик в ряду теперь считает петли или повторы: выберите «🔁 Повторы», чтобы считать, сколько раз вы связали узор. После сохранения в ряду видно «🔁 12 повторов», это же появляется в «Заметках». На планшете счётчик помещается в одну строку.',
 };
 
 const padroes = [

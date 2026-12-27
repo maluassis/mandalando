@@ -9,7 +9,7 @@ import { createStock, ICON_SCAN } from './stock.js';
 import { createMeasures } from './measures.js';
 import { createCatalog } from './catalog.js';
 import { createWriter } from './writer.js';
-const APP_VERSION = '0.54.0';
+const APP_VERSION = '0.54.1';
 
 /* ---------- utilidades ---------- */
 const $ = (s, r = document) => r.querySelector(s);
@@ -1163,7 +1163,7 @@ function tNotes(p) {
     <div class="card"><h2>${esc(tr('Notas deste projeto'))}</h2>
       <textarea class="notearea" data-note="p" data-id="${p.id}" rows="8" placeholder="${esc(tr('Ex.: fiz 70 cm de correntinha, mas depois dos primeiros pontos mediu 64 cm. Com a linha Anne e a agulha 3,5 mm preciso de uns 78 cm.'))}">${esc(p.notes || '')}</textarea>
       <p class="hint nsaved" aria-live="polite">${esc(tr('Salva sozinha enquanto você escreve.'))}</p>
-      ${rcLines(p).length ? `<h3>🔢 ${esc(tr('Pontos contados'))}</h3><ul class="rclist">${rcLines(p).map(x => `<li translate="no">${esc(x)}</li>`).join('')}</ul>` : ''}
+      ${rcLines(p).length ? `<h3>🔢 ${esc(tr('Contagens'))}</h3><ul class="rclist">${rcLines(p).map(x => `<li translate="no">${esc(x)}</li>`).join('')}</ul>` : ''}
       ${r ? `<button type="button" class="btn small" data-act="note2rec" data-id="${p.id}">↓ ${esc(tr('Levar para as notas da receita'))}</button>` : ''}</div>
     ${r ? `<div class="card"><h2>${esc(tr('Notas da receita'))} <small class="muted" translate="no">${esc(r.title || '')}</small></h2>
       <p class="muted">${esc(tr('Ficam na receita: aparecem no alto dela toda vez que você usar, em qualquer projeto. Bom para “da próxima vez…”.'))}</p>
@@ -1171,7 +1171,7 @@ function tNotes(p) {
       <p class="hint nsaved" aria-live="polite"></p></div>` : ''}
   </section>`;
 }
-const rcLines = p => Object.values(p.rowCnt || {}).filter(x => x.s && x.n).map(x => `${x.lab || '?'}: ${x.n}${x.t ? ` (${x.t.length > 40 ? x.t.slice(0, 40) + '…' : x.t})` : ''}`);
+const rcLines = p => Object.values(p.rowCnt || {}).filter(x => x.s && x.n).map(x => `${x.lab || '?'}: ${x.n}${x.u === 'r' ? ' ' + tr(x.n === 1 ? 'repetição' : 'repetições') : ''}${x.t ? ` (${x.t.length > 40 ? x.t.slice(0, 40) + '…' : x.t})` : ''}`);
 let noteT = 0;
 async function saveNote(t) {
   const v = t.value, id = t.dataset.id;
@@ -2654,7 +2654,7 @@ const ACT = {
   },
   note2rec: async el => {
     const p = proj(el.dataset.id), r = p && recipe(p.recipeId); if (!r) return;
-    const ta = document.querySelector('textarea[data-note="p"]'), rl = rcLines(p), txt = [(ta?.value ?? p.notes ?? '').trim(), rl.length ? `${tr('Pontos contados')}:\n${rl.join('\n')}` : ''].filter(Boolean).join('\n'); if (!txt) { toast(tr('Escreva alguma nota primeiro')); return; }
+    const ta = document.querySelector('textarea[data-note="p"]'), rl = rcLines(p), txt = [(ta?.value ?? p.notes ?? '').trim(), rl.length ? `${tr('Contagens')}:\n${rl.join('\n')}` : ''].filter(Boolean).join('\n'); if (!txt) { toast(tr('Escreva alguma nota primeiro')); return; }
     const head = `${p.name} (${new Date().toLocaleDateString(LOCALE, { month: 'short', year: 'numeric' })}):`;
     const note = [(r.note || '').trim(), `${head}\n${txt}`].filter(Boolean).join('\n\n');
     await save('recipes', { ...r, note }); const rt = document.querySelector('textarea[data-note="r"]'); if (rt) rt.value = note;

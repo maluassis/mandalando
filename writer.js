@@ -1017,6 +1017,7 @@ ${o.forPdf ? '' : `<button class="pdf" onclick="print()">${esc(T('Salvar como PD
   const n1 = v => String(v).replace('.', ',');
   // contador de pontos dentro da carreira: p.rowCnt[chave] = { n, s (salvo), lab, t }
   const rcKey = el => `${el.dataset.g}:${el.dataset.a}`;
+  const rcWord = (u, n) => tr(u === 'r' ? (n === 1 ? 'repetição' : 'repetições') : (n === 1 ? 'ponto' : 'pontos'));
   function rcFillAll(p) {
     if (!p) return;
     for (const el of $$('.frow')) {
@@ -1025,12 +1026,14 @@ ${o.forPdf ? '' : `<button class="pdf" onclick="print()">${esc(T('Salvar como PD
       if (!cur && !rc?.s) { if (box) box.outerHTML = ''; continue; }
       if (!box) { box = document.createElement('div'); box.className = 'wcnt'; el.appendChild(box); }
       box.dataset.key = key;
-      const n = rc?.n || 0, open = cur && (el.dataset.rco === '1' || (rc && !rc.s));
+      const n = rc?.n || 0, open = cur && (el.dataset.rco === '1' || (rc && !rc.s)), u = rc?.u || el.dataset.rcu || 'p';
+      const word = rcWord(u, n), ic = u === 'r' ? '🔁' : '🔢';
       if (!open) {
-        box.innerHTML = rc?.s ? `<button type="button" class="wrcb" data-act="rcopen">🔢 <b>${n}</b> ${esc(tr(n === 1 ? 'ponto' : 'pontos'))}</button>` : `<button type="button" class="wrcb add" data-act="rcopen">🔢 ${esc(tr('Contar pontos'))}</button>`;
+        box.innerHTML = rc?.s ? `<button type="button" class="wrcb" data-act="rcopen">${ic} <b>${n}</b> ${esc(word)}</button>` : `<button type="button" class="wrcb add" data-act="rcopen">🔢 ${esc(tr('Contar'))}</button>`;
         continue;
       }
-      box.innerHTML = `<div class="rcbox"><button type="button" class="rcnum" data-act="rcset" aria-label="${esc(tr('Digite o número'))}">${n}</button><span class="rclbl">${esc(tr('pontos'))}</span>
+      box.innerHTML = `<div class="rcbox"><div class="rcunit" role="group" aria-label="${esc(tr('O que contar'))}"><button type="button" class="chip small" data-act="rcunit" data-u="p" aria-pressed="${u === 'p'}">🔢 ${esc(tr('Pontos'))}</button><button type="button" class="chip small" data-act="rcunit" data-u="r" aria-pressed="${u === 'r'}">🔁 ${esc(tr('Repetições'))}</button></div>
+        <button type="button" class="rcnum" data-act="rcset" aria-label="${esc(tr('Digite o número'))}">${n}</button><span class="rclbl">${esc(word)}</span>
         <div class="rcbtns"><button type="button" class="chip" data-act="rcstep" data-d="-1" aria-label="−1">−</button><button type="button" class="chip plus" data-act="rcstep" data-d="1" aria-label="+1">+</button>${[5, 10, 20].map(d => `<button type="button" class="chip" data-act="rcstep" data-d="${d}">+${d}</button>`).join('')}</div>
         <div class="rcact"><button type="button" class="btn small primary" data-act="rcsave">✓ ${esc(tr('Salvar'))}</button><button type="button" class="btn small ghost" data-act="rcclear">${esc(tr('Apagar'))}</button></div></div>`;
     }
@@ -1368,10 +1371,12 @@ ${o.forPdf ? '' : `<button class="pdf" onclick="print()">${esc(T('Salvar como PD
       },
       // medida opcional: fica na última carreira feita (ou edita uma anotada; vazio apaga)
       rcopen: el => { const row = el.closest('.frow'); if (!row) return; if (!row.classList.contains('cur')) { toast(tr('Para mudar, vá até essa carreira')); return; } row.dataset.rco = '1'; rcFillAll(readerProject(follow.rid, follow.pid)); },
+      rcunit: el => { const row = el.closest('.frow'); if (row) row.dataset.rcu = el.dataset.u; rcPut(el, c => ({ ...c, u: el.dataset.u, s: 0 })); },
       rcstep: el => { if (prefs().vibrate) navigator.vibrate?.(12); rcPut(el, c => ({ ...c, n: Math.max(0, (c.n || 0) + +el.dataset.d), s: 0 })); },
       rcset: el => {
         const cur = +el.textContent || 0;
-        openDlg(`<form class="dform"><h2>🔢 ${esc(tr('Pontos'))}</h2><label class="f">${esc(tr('Digite o número'))}<input name="v" type="number" inputmode="numeric" min="0" step="1" value="${cur}"></label>
+        const u = el.closest('.frow')?.querySelector('.rcunit [aria-pressed=true]')?.dataset.u || 'p';
+        openDlg(`<form class="dform"><h2>${u === 'r' ? `🔁 ${esc(tr('Repetições'))}` : `🔢 ${esc(tr('Pontos'))}`}</h2><label class="f">${esc(tr('Digite o número'))}<input name="v" type="number" inputmode="numeric" min="0" step="1" value="${cur}"></label>
           <div class="actions end"><button type="button" class="btn ghost" data-close>${esc(tr('Cancelar'))}</button><button class="btn primary">${esc(tr('Salvar'))}</button></div></form>`,
           async fd => { const v = Math.max(0, Math.round(+fd.get('v') || 0)); await rcPut(el, c => ({ ...c, n: v, s: 0 })); });
         setTimeout(() => { const i = document.querySelector('#dlg [name=v]'); i?.focus(); i?.select(); }, 60);

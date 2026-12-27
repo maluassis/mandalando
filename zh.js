@@ -1062,6 +1062,11 @@ const textos = {
   'Adicionar aba': '添加标签',
   'Arraste as abas para mudar a ordem. × tira, + devolve.': '拖动标签改变顺序。× 移除，+ 恢复。',
   'Contador de pontos dentro da receita: na carreira em que você está, toque em “🔢 Contar pontos” para contar com +, +5, +10, +20 ou tocando no número para digitar. “Salvar” guarda o número na carreira (ex.: “🔢 200 pontos”) e ele aparece sozinho na aba Notas, indo junto quando você leva as notas para a receita. Na aba Contador também dá para tocar no número para digitar, e os pontos ganharam +5, +10 e +20. E as abas do projeto agora são suas: segure uma aba para editar, arraste para mudar a ordem, × para tirar e + para devolver.': '图解里的数针器：在你当前的那一行点“🔢 数针”，用 +、+5、+10、+20 计数，或点数字直接输入。“保存”会把数字记在这一行（例如“🔢 200 针”），并自动出现在“笔记”标签里，复制笔记到图解时也会带上。“计数器”标签里也可以点数字输入，针数增加了 +5、+10、+20。作品的标签现在可以自定义：按住一个标签进入编辑，拖动改顺序，× 移除，+ 恢复。',
+  'Contar': '计数',
+  'O que contar': '数什么',
+  'Repetições': '重复',
+  'Contagens': '计数',
+  'Contador dentro da carreira agora conta pontos ou repetições: escolha “🔁 Repetições” para contar quantas vezes fez o ponto fantasia. Salvo, a carreira mostra “🔁 12 repetições”, e isso aparece também nas Notas. No tablet, o contador fica numa linha só.': '行内计数器现在可以数针或数重复：选“🔁 重复”来数花样针做了几次。保存后这一行会显示“🔁 12 次重复”，笔记里也会出现。在平板上计数器排成一行。',
 };
 
 const padroes = [
