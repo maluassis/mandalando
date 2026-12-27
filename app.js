@@ -9,7 +9,7 @@ import { createStock, ICON_SCAN } from './stock.js';
 import { createMeasures } from './measures.js';
 import { createCatalog } from './catalog.js';
 import { createWriter } from './writer.js';
-const APP_VERSION = '0.56.3';
+const APP_VERSION = '0.56.4';
 
 /* ---------- utilidades ---------- */
 const $ = (s, r = document) => r.querySelector(s);
@@ -1149,6 +1149,8 @@ Regras:
 - Cada parte começa numa linha com "### Nome da parte".
 - Cada carreira fica numa linha só, começando com o rótulo e o número: "C1:", "C2:"… (ou "Rnd 1:", "Row 1:" se a receita for em inglês). Faixas: "C3-6:".
 - Carreira que se repete até uma medida: "C6-?: texto da carreira" (o ? marca que o número de carreiras depende da medida).
+- A corrente do começo (correntinha de base) É a carreira 1: "C1: 145 corr …", e a primeira carreira de pontos é a C2. Nunca use "carreira de base", "C0" nem linha de correntes sem número.
+- Peça feita mais de uma vez (ex.: 2 faixas iguais): diga no título da parte, "### Faixa superior (fazer 2)".
 - Junte as linhas quebradas no meio de uma frase e tire cabeçalhos, rodapés e números de página.
 ` : `Convert this crochet pattern (text extracted from a PDF, it may be messy) to the format below. Reply only with the converted pattern, no comments.
 Rules:
@@ -1156,6 +1158,8 @@ Rules:
 - Each part starts on a line with "### Part name".
 - Each row/round stays on a single line starting with its label and number: "Rnd 1:", "Row 1:" (or "C1:" in Portuguese). Ranges: "Rnd 3-6:".
 - A row repeated until a measurement: "Row 6-?: row text" (the ? means the number of rows depends on the measurement).
+- The starting chain (foundation chain) IS row 1: "Row 1: ch 145 …", and the first row of stitches is Row 2. Never write "foundation row", "Row 0" or an unnumbered chain line.
+- A piece made more than once (e.g. 2 identical bands): say it in the part title, "### Top band (make 2)".
 - Join lines broken mid-sentence and remove headers, footers and page numbers.
 `) + '\n---\n' + txt;
     try { await navigator.clipboard.writeText(prompt); toast(tr('Pedido copiado. Cole a resposta da IA no campo de texto.')); } catch { toast(tr('Não consegui copiar')); }

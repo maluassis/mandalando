@@ -1,5 +1,8 @@
 // Novidades de cada versão, da mais nova para a mais antiga. Ao lançar uma versão, acrescente uma entrada no topo.
 export const NEWS = [
+  { v: '0.56.4', d: '2026-12-27', items: [
+    'Pedido para IA (de vídeo e de PDF): agora diz que a corrente do começo já é a carreira 1 (C1: 145 corr…) e que a primeira carreira de pontos é a C2. Nada de “carreira de base” ou C0, que bagunçava a numeração. Também pede para escrever no título da parte quando a peça é feita mais de uma vez: “### Faixa superior (fazer 2)”.',
+  ] },
   { v: '0.56.3', d: '2026-12-27', items: [
     'Ao tocar num quadradinho ou numa carreira do trecho “até a medida”, o aviso “Desfazer” não aparece mais embaixo. Para voltar, é só tocar no quadradinho ou na carreira anterior.',
   ] },
