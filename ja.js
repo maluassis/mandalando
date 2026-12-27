@@ -1092,6 +1092,21 @@ const textos = {
   'Pedido copiado. Cole a resposta da IA no campo de texto.': '依頼をコピーしました。AIの回答を本文欄に貼り付けてください。',
   'Não consegui copiar': 'コピーできませんでした',
   'Autoria e link encontrados no rodapé / na marca registrada do PDF. Confira.': 'PDFのフッター／著作権表示から作者とリンクを見つけました。確認してください。',
+  'Editar a receita': 'パターンを編集',
+  'Modo edição': '編集モード',
+  'toque numa carreira, título, texto ou foto para corrigir': '段・見出し・本文・写真をタップして修正',
+  'Texto completo': '全文',
+  'Texto deste trecho': 'この部分の本文',
+  'Comece com o número da carreira (ex.: “C12:”). Para várias carreiras iguais: “C12-15:”.': '段番号で始めてください（例：“Rnd 12:”）。同じ段が続くとき：“Rnd 12-15:”。',
+  'Título de parte começa com ###': 'パートの見出しは ### で始めます',
+  'Carreira abaixo': '下に段を追加',
+  'Linha abaixo': '下に行を追加',
+  'Apagar este trecho da receita?': 'パターンのこの部分を削除しますか？',
+  'Foto salva na carreira': '写真を段に保存しました',
+  'As carreiras mudaram de lugar. Continuar de onde você estava': '段の位置が変わりました。続きから再開しますか',
+  'Não': 'いいえ',
+  'carreira renumerada': '段の番号を振り直しました',
+  'carreiras renumeradas': '段の番号を振り直しました',
 };
 
 const padroes = [

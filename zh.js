@@ -1092,6 +1092,21 @@ const textos = {
   'Pedido copiado. Cole a resposta da IA no campo de texto.': '请求已复制。把 AI 的回答粘贴到文本框。',
   'Não consegui copiar': '无法复制',
   'Autoria e link encontrados no rodapé / na marca registrada do PDF. Confira.': '已从 PDF 页脚/版权声明中找到作者和链接，请核对。',
+  'Editar a receita': '编辑图解',
+  'Modo edição': '编辑模式',
+  'toque numa carreira, título, texto ou foto para corrigir': '点按某行、标题、文字或照片进行修改',
+  'Texto completo': '全文',
+  'Texto deste trecho': '此段文字',
+  'Comece com o número da carreira (ex.: “C12:”). Para várias carreiras iguais: “C12-15:”.': '以行号开头（如 “Rnd 12:”）。多行相同：“Rnd 12-15:”。',
+  'Título de parte começa com ###': '部分标题以 ### 开头',
+  'Carreira abaixo': '下方加一行',
+  'Linha abaixo': '下方加一行文字',
+  'Apagar este trecho da receita?': '删除图解中的这一段？',
+  'Foto salva na carreira': '照片已保存到行',
+  'As carreiras mudaram de lugar. Continuar de onde você estava': '行的位置变了。从你原来的位置继续',
+  'Não': '否',
+  'carreira renumerada': '行已重新编号',
+  'carreiras renumeradas': '行已重新编号',
 };
 
 const padroes = [

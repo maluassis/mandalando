@@ -1135,6 +1135,21 @@ const textos = {
   'Pedido copiado. Cole a resposta da IA no campo de texto.': 'Request copied. Paste the AI answer into the text field.',
   'Não consegui copiar': 'Could not copy',
   'Autoria e link encontrados no rodapé / na marca registrada do PDF. Confira.': 'Author and link found in the PDF footer / copyright notice. Please check.',
+  'Editar a receita': 'Edit pattern',
+  'Modo edição': 'Edit mode',
+  'toque numa carreira, título, texto ou foto para corrigir': 'tap a row, heading, text or photo to fix it',
+  'Texto completo': 'Full text',
+  'Texto deste trecho': 'Text of this part',
+  'Comece com o número da carreira (ex.: “C12:”). Para várias carreiras iguais: “C12-15:”.': 'Start with the row number (e.g. “Rnd 12:”). For several identical rows: “Rnd 12-15:”.',
+  'Título de parte começa com ###': 'A part heading starts with ###',
+  'Carreira abaixo': 'Row below',
+  'Linha abaixo': 'Line below',
+  'Apagar este trecho da receita?': 'Delete this part of the pattern?',
+  'Foto salva na carreira': 'Photo saved on row',
+  'As carreiras mudaram de lugar. Continuar de onde você estava': 'The rows moved. Continue where you were',
+  'Não': 'No',
+  'carreira renumerada': 'row renumbered',
+  'carreiras renumeradas': 'rows renumbered',
 };
 
 const padroes = [

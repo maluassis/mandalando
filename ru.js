@@ -1101,6 +1101,21 @@ const textos = {
   'Pedido copiado. Cole a resposta da IA no campo de texto.': 'Запрос скопирован. Вставьте ответ ИИ в текстовое поле.',
   'Não consegui copiar': 'Не удалось скопировать',
   'Autoria e link encontrados no rodapé / na marca registrada do PDF. Confira.': 'Автор и ссылка найдены в колонтитуле / знаке авторского права PDF. Проверьте.',
+  'Editar a receita': 'Редактировать схему',
+  'Modo edição': 'Режим правки',
+  'toque numa carreira, título, texto ou foto para corrigir': 'нажмите на ряд, заголовок, текст или фото, чтобы исправить',
+  'Texto completo': 'Весь текст',
+  'Texto deste trecho': 'Текст этого фрагмента',
+  'Comece com o número da carreira (ex.: “C12:”). Para várias carreiras iguais: “C12-15:”.': 'Начните с номера ряда (напр. “Rnd 12:”). Для нескольких одинаковых рядов: “Rnd 12-15:”.',
+  'Título de parte começa com ###': 'Заголовок части начинается с ###',
+  'Carreira abaixo': 'Ряд ниже',
+  'Linha abaixo': 'Строка ниже',
+  'Apagar este trecho da receita?': 'Удалить этот фрагмент схемы?',
+  'Foto salva na carreira': 'Фото сохранено в ряду',
+  'As carreiras mudaram de lugar. Continuar de onde você estava': 'Ряды сдвинулись. Продолжить с того места, где вы были',
+  'Não': 'Нет',
+  'carreira renumerada': 'ряд перенумерован',
+  'carreiras renumeradas': 'рядов перенумеровано',
 };
 
 const padroes = [

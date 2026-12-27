@@ -1,5 +1,9 @@
 // Novidades de cada versão, da mais nova para a mais antiga. Ao lançar uma versão, acrescente uma entrada no topo.
 export const NEWS = [
+  { v: '0.56.0', d: '2026-12-27', items: [
+    'Editar a receita na própria tela de seguir: toque no ✎ e a receita continua igual, só que em modo edição. Toque numa carreira, título de parte, texto solto ou item de materiais e só aquele trecho vira uma caixinha de texto, no mesmo lugar. Salvar, Cancelar, “+ Carreira abaixo”, 📷 Foto e 🗑 Apagar.',
+    'Ao inserir ou apagar uma carreira, as seguintes daquela parte são renumeradas sozinhas, as fotos acompanham as carreiras (também quando você renomeia a parte) e, se o lugar onde você parou mudar, o app pergunta se quer continuar nele. Tocar numa foto no modo edição abre o editor da foto (girar, trocar de carreira, tirar). O “📝 Texto completo” continua lá para mudanças grandes.',
+  ] },
   { v: '0.55.2', d: '2026-12-27', items: [
     'Na conversão de PDF, a autoria e o link vêm preenchidos a partir do rodapé ou da marca registrada (“Original Design by Helen Shrimpton”, “© 2018 by Svetlana Grebennikova”, “Receita por…”, assinatura com @ do Instagram, site do designer). Dá para corrigir antes de salvar, e a receita em PDF também ganha a autoria se estava sem.',
   ] },

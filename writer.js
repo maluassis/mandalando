@@ -39,10 +39,11 @@ export function createWriter(api) {
   // fotos guardadas na própria receita, por carreira
   const purl = new Map();
   const photoUrl = ph => { let u = purl.get(ph.id); if (!u || u.b !== ph.blob) { u = { b: ph.blob, u: URL.createObjectURL(ph.blob) }; purl.set(ph.id, u); } return u.u; };
+  const phIdMap = r => { const m = {}; for (const ph of r.photos || []) if (ph.blob) (m[ph.key] ??= []).push(ph.id); return m; };
   const photoMap = (r, urlOf = photoUrl) => { const m = {}; for (const ph of r.photos || []) if (ph.blob) (m[ph.key] ??= []).push(urlOf(ph)); return m; };
   function textHtml(r, cur = null, extra = {}) {
     const vs = vidsOf(r);
-    return WR.render(r, { esc, ...look(), cur, nota: notation(), photos: photoMap(r), timeHref: (t, v = 1) => timeHref(vs[v - 1] || '', t), ...extra });
+    return WR.render(r, { esc, ...look(), cur, nota: notation(), photos: photoMap(r), phIds: phIdMap(r), timeHref: (t, v = 1) => timeHref(vs[v - 1] || '', t), ...extra });
   }
 
   /* ---------- nova receita escrita ---------- */
@@ -903,6 +904,7 @@ ${o.forPdf ? '' : `<button class="pdf" onclick="print()">${esc(T('Salvar como PD
   document.addEventListener('click', e => {
     const card = e.target.closest('.wcard[data-id]');
     if (card && e.target.closest('.wr') && !e.target.closest('a,button,.wph,.wref')) { go(`#escrever-${card.dataset.id}`); return; }
+    if (e.target.closest('.wfollow.wediting')) return; // no modo edição, o toque abre a caixinha (ou o editor da foto)
     const ref = e.target.closest('.wr .wref');
     if (ref) { e.preventDefault(); e.stopPropagation(); const me = ref.closest('.rd'); const all = [...document.querySelectorAll('.wr .rd[data-r="' + ref.dataset.r + '"]')]; const t = all.filter(x => me && (x.compareDocumentPosition(me) & Node.DOCUMENT_POSITION_FOLLOWING)).pop() || all[0]; if (t) { t.scrollIntoView({ behavior: 'smooth', block: 'center' }); t.classList.add('flash'); setTimeout(() => t.classList.remove('flash'), 1200); } return; }
     const im = e.target.closest('.wr .wph');
@@ -1168,10 +1170,11 @@ ${o.forPdf ? '' : `<button class="pdf" onclick="print()">${esc(T('Salvar como PD
       <div class="actions"><button class="btn primary" data-act="rproj" data-id="${rid}">Começar projeto com esta receita</button><a class="btn" href="#rec-${rid}">Voltar para a receita</a></div></section>`;
     const others = S.projects.filter(x => x.recipeId === rid && (x.status !== 'finalizado' || x.id === p?.id));
     const who = p ? others.length > 1 ? `<select class="rcsel" id="wfproj" data-rid="${rid}" aria-label="Projeto">${others.map(x => `<option value="${x.id}" ${x.id === p.id ? 'selected' : ''}>${esc(x.name)}</option>`).join('')}</select>` : `<small translate="no">${esc(p.name)}</small>` : '<small>Sem projeto</small>';
-    return `<section class="band wfollow${emb ? ' wemb' : ''}" style="--wfs:${prefs().wfs || 1}">
+    const E = editRid === rid;
+    return `<section class="band wfollow${emb ? ' wemb' : ''}${E ? ' wediting' : ''}" style="--wfs:${prefs().wfs || 1}">
       <div class="whead wftop">${emb ? '<a class="chip small wback" href="#projetos" aria-label="Voltar para os projetos">‹</a>' : `<a class="chip small" href="#p-${p.id}-contador" aria-label="Voltar para o projeto">‹</a>`}<div><b translate="no">${esc(r.title || 'Sem título')}</b><small>${esc(r.mine ? 'Criação sua' : r.author ? `por ${r.author}` : '')}</small></div>
         ${vidsOf(r).some(ytId) ? `<button type="button" class="chip small" data-act="wvideo" aria-pressed="false">▶ ${vidsOf(r).filter(ytId).length > 1 ? 'Vídeos' : 'Vídeo'}</button>` : ''}
-        <a class="chip small icon" href="#escrever-${rid}" aria-label="Editar o texto" title="Editar o texto">✎</a>
+        <button type="button" class="chip small icon${E ? ' on' : ''}" data-act="wedit" data-id="${rid}" aria-pressed="${E}" aria-label="${esc(tr('Editar a receita'))}" title="${esc(tr('Editar a receita'))}">✎</button>
         <button type="button" class="chip small icon" data-act="wlook" aria-label="Aparência" title="Aparência">Aa</button>
         <button type="button" class="chip small icon" data-act="wruler" aria-pressed="${!!prefs().wfRuler}" aria-label="Régua de leitura" title="Régua de leitura">📏</button>
         <button type="button" class="chip small icon" data-act="wfs" data-d="-1" aria-label="Letra menor">A−</button><button type="button" class="chip small icon" data-act="wfs" data-d="1" aria-label="Letra maior">A+</button>
@@ -1182,6 +1185,7 @@ ${o.forPdf ? '' : `<button class="pdf" onclick="print()">${esc(T('Salvar como PD
           return `<nav class="wfnav" aria-label="Partes da receita"><button type="button" class="chip small" data-act="wjump" data-g="cur">📍 Onde parei</button>${G.map(g => `<button type="button" class="chip small${PV.A?.key === g.key ? ' on' : ''}" data-act="wjump" data-g="${g.gs}" translate="no">${done(g) ? '✓ ' : ''}${esc(g.title)}</button>`).join('')}</nav>`;
         })()}</div>
       <div id="ytbox" hidden></div>
+      ${E ? `<div class="wedbar"><span>✎ <b>${esc(tr('Modo edição'))}</b> · ${esc(tr('toque numa carreira, título, texto ou foto para corrigir'))}</span><a class="chip small" href="#escrever-${rid}">📝 ${esc(tr('Texto completo'))}</a><button type="button" class="chip small on" data-act="wedit" data-id="${rid}">✓ ${esc(tr('Pronto'))}</button></div>` : ''}
       ${(() => { // notas: as da receita (para a próxima vez) e as deste projeto, no alto da receita
         const rn = (r.note || '').trim(), pn0 = (p.notes || '').trim(), pn = rn.includes(pn0) ? '' : pn0; if (!rn && !pn) return '';
         const first = (rn || pn).split('\n').find(l => l.trim() && !/\):\s*$/.test(l)) || '';
@@ -1191,7 +1195,7 @@ ${o.forPdf ? '' : `<button class="pdf" onclick="print()">${esc(T('Salvar como PD
       })()}
       ${n ? '' : '<p class="hint">Esta receita ainda não tem carreiras numeradas. Use “+ Rnd” no editor para que o app acompanhe onde você está.</p>'}
       <p class="hint">${PV.A ? 'Toque numa carreira para dizer que você está nela. Cada parte guarda o seu progresso: dá para ir de uma parte para outra.' : 'Toque numa carreira para dizer que você está nela.'}</p>
-      ${textHtml(r, cur, PV.gcur ? { gcur: PV.gcur } : {})}
+      ${textHtml(r, cur, { ...(PV.gcur ? { gcur: PV.gcur } : {}), edit: E })}
       <div class="wfbar" id="wfbar">
         <div class="rcn">${who}<span id="wfnow">${nowFor(r, p, cur, PV)}</span></div>
         ${p ? timerBtn(p) : `<button class="btn small" data-act="rproj" data-id="${rid}">Começar projeto</button>`}
@@ -1239,11 +1243,118 @@ ${o.forPdf ? '' : `<button class="pdf" onclick="print()">${esc(T('Salvar como PD
     if (!$('.wfollow.wemb')) setTimeout(() => $('.frow.cur')?.scrollIntoView({ block: 'center' }), 60);
     const ph = $('#wfphoto');
     if (ph) ph.onchange = async e => { const f = e.target.files[0]; e.target.value = ''; if (f) await stepPhoto(f); };
+    // modo edição: o toque num trecho abre a caixinha de texto no lugar dele (e não marca a carreira)
+    $('.wfollow')?.addEventListener('click', e => {
+      if (editRid !== rid || e.target.closest('.wedbox, .wftop, .wfbar, .wedbar, .wnotes, #ytbox, .wopen')) return;
+      const img = e.target.closest('img.wph[data-ph]'), el = e.target.closest('[data-ed]');
+      if (!img && !el) return;
+      e.preventDefault(); e.stopPropagation();
+      if (img) return photoEdit(rid, img.dataset.ph);
+      edOpen(rid, pid, el);
+    }, true);
+  }
+  let editRid = null;
+  const edClose = () => { const b = $('.wedbox'); if (!b) return; const el = b.previousElementSibling; if (el) el.style.display = ''; b.outerHTML = ''; };
+  function edOpen(rid, pid, el) {
+    edClose();
+    const r = recipe(rid); if (!r) return;
+    const [l0, l1] = el.dataset.ed.split(':').map(Number), chunk = (r.text || '').split('\n').slice(l0, l1 + 1).join('\n');
+    const isRow = el.classList.contains('rd'), isPart = el.matches('h3.wpart');
+    const it = isRow ? WR.parse(r.text).find(x => x.t === 'round' && x.l0 === l0) : null;
+    const d = document.createElement(el.tagName === 'LI' ? 'li' : 'div'); d.className = 'wedbox';
+    d.innerHTML = `<textarea class="wedta" spellcheck="true" aria-label="${esc(tr('Texto deste trecho'))}">${esc(chunk)}</textarea>
+      ${isRow ? `<p class="hint">${esc(tr('Comece com o número da carreira (ex.: “C12:”). Para várias carreiras iguais: “C12-15:”.'))}</p>` : isPart ? `<p class="hint">${esc(tr('Título de parte começa com ###'))}</p>` : ''}
+      <div class="wedact"><button type="button" class="btn small primary" data-w="ok">✓ ${esc(tr('Salvar'))}</button><button type="button" class="btn small ghost" data-w="no">${esc(tr('Cancelar'))}</button><span class="sp"></span>
+        <button type="button" class="btn small" data-w="add">+ ${esc(tr(isRow ? 'Carreira abaixo' : 'Linha abaixo'))}</button>
+        ${isRow ? `<label class="btn small">📷 ${esc(tr('Foto'))}<input type="file" accept="image/*" hidden data-w="ph"></label>` : ''}
+        <button type="button" class="btn small danger" data-w="del" aria-label="${esc(tr('Apagar'))}">🗑</button></div>`;
+    el.style.display = 'none'; el.after(d);
+    const ta = d.querySelector('textarea'), fit = () => { ta.style.height = 'auto'; ta.style.height = Math.min(ta.scrollHeight + 4, innerHeight * 0.6) + 'px'; };
+    ta.addEventListener('input', fit); fit();
+    d.scrollIntoView({ block: 'center' }); ta.focus({ preventScroll: true }); ta.setSelectionRange(ta.value.length, ta.value.length);
+    d.addEventListener('click', async e => {
+      const w = e.target.closest('[data-w]')?.dataset.w; if (!w || w === 'ph') return;
+      e.preventDefault(); e.stopPropagation();
+      if (w === 'no') return edClose();
+      if (w === 'ok') return edSave(rid, pid, l0, l1, ta.value);
+      if (w === 'del') { if (await ask(tr('Apagar este trecho da receita?'), tr('Apagar'))) edSave(rid, pid, l0, l1, ''); return; }
+      if (w === 'add') {
+        const last = WR.parse(ta.value).filter(x => x.t === 'round').pop() || it;
+        ta.value = ta.value.replace(/\s+$/, '') + '\n' + (isRow && last ? WR.lab(last.word, last.b + 1) + ': ' : '');
+        fit(); ta.focus(); ta.setSelectionRange(ta.value.length, ta.value.length);
+      }
+    });
+    d.querySelector('[data-w=ph]')?.addEventListener('change', async e => {
+      const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+      if (ta.value !== chunk) await edSave(rid, pid, l0, l1, ta.value, true);
+      const now = WR.parse(recipe(rid).text).find(x => x.t === 'round' && x.l0 === l0) || it; if (!now) return;
+      await addPhoto(rid, { label: WR.lab(now.word, now.a), key: WR.photoKey(now.part, now.a) }, f);
+      toast(tr('Foto salva na carreira') + ' ' + WR.lab(now.word, now.a)); edRender(l0);
+    });
+  }
+  // depois de salvar: a tela volta no mesmo lugar
+  function edRender(l0) {
+    render();
+    requestAnimationFrame(() => { const el = $(`.wfollow [data-ed^="${l0}:"]`) || [...$$('.wfollow [data-ed]')].reverse().find(x => +x.dataset.ed.split(':')[0] < l0); el?.scrollIntoView({ block: 'center' }); });
+  }
+  async function edSave(rid, pid, l0, l1, val, quiet) {
+    const r = recipe(rid); if (!r) return;
+    const old = r.text || '', L = old.split('\n'), v = val.replace(/\r/g, '').replace(/\s+$/, ''), nl = v ? v.split('\n') : [];
+    L.splice(l0, l1 - l0 + 1, ...nl);
+    // carreira inserida ou apagada: as seguintes da mesma parte são renumeradas (…C3, C3, C4 → …C3, C4, C5)
+    let renum = 0;
+    {
+      const OI = WR.parse(old), NI = WR.parse(L.join('\n')), e1 = l0 + nl.length - 1;
+      const partAt = (items, ln) => { let pt = -1; for (const x of items) { if (x.l0 == null) continue; if (x.l0 > ln) break; if (x.t === 'part') pt = x.l0; } return pt; };
+      const runs = (items, upTo, pk) => { const rs = items.filter(x => x.t === 'round' && partAt(items, x.l0) === pk); return { prev: rs.filter(x => x.l1 <= upTo).pop(), next: rs.filter(x => x.l0 > upTo) }; };
+      const A = runs(OI, l1, partAt(OI, l0)), B = runs(NI, e1, partAt(NI, l0));
+      const want = B.prev ? B.prev.b + 1 : 1;
+      // só quando antes a sequência era contínua e a edição quebrou
+      if (A.prev && A.next[0] && A.next[0].a === A.prev.b + 1 && B.next[0] && B.next[0].a !== want) {
+        const d = want - B.next[0].a;
+        for (const x of B.next) L[x.l0] = L[x.l0].replace(/^(\s*\D*?)(\d+)(?:(\s*[-–]\s*)(\d+))?/, (m, pre, a, sep, b) => `${pre}${+a + d}${sep ? sep + (+b + d) : ''}`);
+        renum = B.next.length;
+      }
+    }
+    const text = L.join('\n');
+    if (text === old) { if (!quiet) edClose(); return; }
+    // fotos e lugar onde parou acompanham as carreiras (as de antes e as de depois do trecho ficam na mesma ordem)
+    const O = WR.parse(old).filter(x => x.t === 'round'), N = WR.parse(text).filter(x => x.t === 'round'), e1 = l0 + nl.length - 1;
+    const ob = O.filter(x => x.l1 < l0), oa = O.filter(x => x.l0 > l1), oi = O.filter(x => x.l0 >= l0 && x.l1 <= l1);
+    const nb = N.filter(x => x.l1 < l0), na = N.filter(x => x.l0 > e1), ni = N.filter(x => x.l0 >= l0 && x.l1 <= e1);
+    const pair = new Map();
+    ob.forEach((x, i) => nb[i] && pair.set(x, nb[i]));
+    oa.forEach((x, i) => { const y = na[na.length - oa.length + i]; if (y) pair.set(x, y); });
+    if (oi.length === ni.length) oi.forEach((x, i) => pair.set(x, ni[i]));
+    const km = new Map(); for (const [x, y] of pair) { const a = WR.photoKey(x.part, x.a), b = WR.photoKey(y.part, y.a); if (a !== b && !km.has(a)) km.set(a, [b, WR.lab(y.word, y.a)]); }
+    const photos = (r.photos || []).map(ph => km.has(ph.key) ? { ...ph, key: km.get(ph.key)[0], label: km.get(ph.key)[1] } : ph);
+    // onde parou: mesma carreira (mesma cópia e mesmo passo dentro da faixa) no texto novo
+    let move = null;
+    const p = readerProject(rid, pid);
+    if (p) {
+      const OS = WR.steps(old), NS = WR.steps(text), c = posOf(r, p), s = OS[c];
+      if (s) {
+        const same = (q, part, a) => q && q.part === part && q.a === a;
+        let j = c; while (j > 0 && same(OS[j - 1], s.part, s.a)) j--;
+        let copy = 0; for (let k = 0; k < j; k++) if (same(OS[k], s.part, s.a) && !same(OS[k - 1], s.part, s.a)) copy++;
+        const X = O.find(x => x.part === s.part && x.a === s.a), Y = X && pair.get(X);
+        if (Y) {
+          let seen = -1, t = -1;
+          for (let k = 0; k < NS.length; k++) if (same(NS[k], Y.part, Y.a) && !same(NS[k - 1], Y.part, Y.a) && ++seen === copy) { t = k + Math.min(c - j, Y.n - 1); break; }
+          if (t >= 0 && t !== c) move = { t, label: NS[t].label, key: WR.groups(text).find(g => t >= g.gs && t < g.ge)?.key };
+        }
+      }
+    }
+    await save('recipes', { ...r, text, photos });
+    if (quiet) return;
+    toast('✓ ' + tr('Salvo') + (renum ? ` · ${renum} ${tr(renum === 1 ? 'carreira renumerada' : 'carreiras renumeradas')}` : ''));
+    edRender(l0);
+    if (move && await ask(`${tr('As carreiras mudaram de lugar. Continuar de onde você estava')} (${move.label})?`, tr('Continuar'), tr('Não'))) await setPos(move.t, move.key);
   }
   function leave() {
     flush(); unfit?.();
     if (follow && !follow.wakeBefore) wake.set(false);
-    follow = null; closeVideo();
+    follow = null; editRid = null; closeVideo();
   }
   async function setPos(v, key) {
     const r = recipe(follow?.rid); if (!r) return;
@@ -1335,6 +1446,7 @@ ${o.forPdf ? '' : `<button class="pdf" onclick="print()">${esc(T('Salvar como PD
     create, view, mount, flush, textHtml, formFields, readForm, situName,
     hasText: r => !!(r?.text || '').trim(),
     acts: {
+      wedit: el => { editRid = editRid === el.dataset.id ? null : el.dataset.id; render(); },
       wnew: () => create(),
       wlook: () => lookDlg(),
       wbrand: () => brandDlg(),

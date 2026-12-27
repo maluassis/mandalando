@@ -1151,3 +1151,14 @@ body.wmode .wfnavbtns{display:none}
 .pcvai summary{cursor:pointer;font-weight:800}
 .pcvcred{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 @media(max-width:520px){.pcvcred{grid-template-columns:1fr}}
+
+/* editar a receita na própria tela de seguir */
+.wedbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px 12px;margin:8px 0;border-radius:14px;background:color-mix(in srgb,var(--acc) 14%,var(--card));border:1px solid color-mix(in srgb,var(--acc) 35%,transparent)}
+.wedbar>span{flex:1 1 220px}
+.wfollow.wediting [data-ed]{cursor:text;outline:1.5px dashed color-mix(in srgb,var(--acc) 50%,transparent);outline-offset:3px;border-radius:8px}
+.wfollow.wediting img.wph[data-ph]{cursor:pointer;outline:2px dashed color-mix(in srgb,var(--acc) 60%,transparent);outline-offset:2px}
+.wedbox{list-style:none;margin:8px 0 14px;padding:10px;border-radius:14px;border:2px solid var(--acc);background:var(--card);box-shadow:0 6px 18px rgba(0,0,0,.08)}
+.wedta{display:block;width:100%;min-height:4.5em;padding:10px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:inherit;font-size:1em;line-height:1.5;resize:vertical;box-sizing:border-box}
+.wedact{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:8px}
+.wedact .sp{flex:1}
+.wedbox .hint{margin:6px 0 0;font-size:.85em}

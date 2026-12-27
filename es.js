@@ -1093,6 +1093,21 @@ const textos = {
   'Pedido copiado. Cole a resposta da IA no campo de texto.': 'Solicitud copiada. Pega la respuesta de la IA en el campo de texto.',
   'Não consegui copiar': 'No pude copiar',
   'Autoria e link encontrados no rodapé / na marca registrada do PDF. Confira.': 'Autoría y enlace encontrados en el pie de página / aviso de copyright del PDF. Revisa.',
+  'Editar a receita': 'Editar el patrón',
+  'Modo edição': 'Modo edición',
+  'toque numa carreira, título, texto ou foto para corrigir': 'toca una vuelta, título, texto o foto para corregir',
+  'Texto completo': 'Texto completo',
+  'Texto deste trecho': 'Texto de este fragmento',
+  'Comece com o número da carreira (ex.: “C12:”). Para várias carreiras iguais: “C12-15:”.': 'Empieza con el número de la vuelta (ej.: “V12:”). Para varias vueltas iguales: “V12-15:”.',
+  'Título de parte começa com ###': 'El título de una parte empieza con ###',
+  'Carreira abaixo': 'Vuelta abajo',
+  'Linha abaixo': 'Línea abajo',
+  'Apagar este trecho da receita?': '¿Borrar este fragmento del patrón?',
+  'Foto salva na carreira': 'Foto guardada en la vuelta',
+  'As carreiras mudaram de lugar. Continuar de onde você estava': 'Las vueltas cambiaron de lugar. ¿Seguir donde estabas',
+  'Não': 'No',
+  'carreira renumerada': 'vuelta renumerada',
+  'carreiras renumeradas': 'vueltas renumeradas',
 };
 
 const padroes = [

@@ -129,21 +129,22 @@ export function autoCount(text, prev, nota) {
 // itens: parte, cor, carreira (com linhas de continuação), texto, espaço
 export function parse(text) {
   const items = [];
-  let part = '', color = null, cur = null, idx = 0;
+  let part = '', color = null, cur = null, idx = 0, ln = -1;
   for (const raw of (text || '').split('\n')) {
+    ln++;
     const l = raw.replace(/\s+$/, '');
     if (!l.trim()) { cur = null; items.push({ t: 'gap' }); continue; }
     const c = l.match(COLOR_LINE);
-    if (c && l.trim().startsWith('🎨')) { color = { name: c[1].trim(), hex: c[2] || guessHex(c[1]) }; cur = null; items.push({ t: 'color', ...color }); continue; }
+    if (c && l.trim().startsWith('🎨')) { color = { name: c[1].trim(), hex: c[2] || guessHex(c[1]) }; cur = null; items.push({ t: 'color', l0: ln, l1: ln, ...color }); continue; }
     const p = l.match(PART);
-    if (p) { const mm = p[1].match(MULT), mult = mm ? +(mm[1] || mm[2] || mm[3]) : 0; part = mm ? p[1].slice(0, mm.index) : p[1]; cur = null; items.push({ t: 'part', title: part, mult }); continue; }
+    if (p) { const mm = p[1].match(MULT), mult = mm ? +(mm[1] || mm[2] || mm[3]) : 0; part = mm ? p[1].slice(0, mm.index) : p[1]; cur = null; items.push({ t: 'part', l0: ln, l1: ln, title: part, mult }); continue; }
     const asm = l.match(/^\s*🪡\s*(.*)$/u);
-    if (asm || ASM.test(norm(part)) && !LABEL.test(l)) { cur = null; items.push({ t: 'asm', text: (asm ? asm[1] : l.replace(/^\s*[-•*]\s+/, '')).trim(), part }); continue; }
+    if (asm || ASM.test(norm(part)) && !LABEL.test(l)) { cur = null; items.push({ t: 'asm', l0: ln, l1: ln, text: (asm ? asm[1] : l.replace(/^\s*[-•*]\s+/, '')).trim(), part }); continue; }
     const m = l.match(LABEL);
     if (m && !l.slice(m[0].length).trim() && !m[4]) { cur = null; continue; } // "R4:" vazio que sobrou da numeração automática
     if (m) {
       const a = +m[3], b = m[4] ? Math.max(a, +m[4]) : a;
-      cur = { t: 'round', word: m[2], a, b, n: b - a + 1, lines: [l.slice(m[0].length)], part, color, i0: idx };
+      cur = { t: 'round', word: m[2], a, b, n: b - a + 1, lines: [l.slice(m[0].length)], part, color, i0: idx, l0: ln, l1: ln };
       // carreira "até a medida": C6-?: … ou C6-40 (?): … → no modo seguir, você marca quantas fizer
       const op = !m[4] && cur.lines[0].match(OPEN);
       if (op) {
@@ -154,8 +155,8 @@ export function parse(text) {
       }
       idx += cur.n; items.push(cur); continue;
     }
-    if (cur) { cur.lines.push(l.trim()); continue; }
-    items.push({ t: 'text', line: l });
+    if (cur) { cur.lines.push(l.trim()); cur.l1 = ln; continue; }
+    items.push({ t: 'text', line: l, l0: ln, l1: ln });
   }
   // contagem escrita "(18)" no fim, e a automática para conferir ou completar
   let prev = 0, lastPart = null;
@@ -326,28 +327,30 @@ export function render(r, o) {
   const out = [], used = new Set();
   const closeMat = () => { if (!matOpen) return ''; matOpen = false; return '</ul></div>'; };
   const cur = o.cur;
+  const ed = it => o.edit && it.l0 != null ? ` data-ed="${it.l0}:${it.l1}"` : '';
+  const phImg = (u, id) => `<img class="wph" src="${u}"${id ? ` data-ph="${id}"` : ''} alt="" loading="lazy">`;
   // posição de cada grupo (partes independentes); sem isso, uma posição só para a receita toda
   const gv = it => cur == null ? { v: null, act: false } : o.gcur ? o.gcur(it.gs) : { v: cur, act: true };
   for (const it of items) {
     if (it.t === 'gap') { if (!inMat) out.push('<div class="wgap"></div>'); continue; }
     if (it.t !== 'text' && it.t !== 'gap' && inMat) { out.push(closeMat()); inMat = false; }
-    if (it.t === 'color') { out.push(`<p class="wcolor"><i style="background:${esc(it.hex || 'transparent')}"></i>${esc(it.name)}</p>`); continue; }
+    if (it.t === 'color') { out.push(`<p class="wcolor"${ed(it)}><i style="background:${esc(it.hex || 'transparent')}"></i>${esc(it.name)}</p>`); continue; }
     if (it.t === 'part') {
       prev = 0; inMat = MAT.test(norm(it.title));
-      if (inMat) { out.push(`<div class="wmat"><h3 class="wpart">${inline(it.title)}</h3><ul>`); matOpen = true; continue; }
+      if (inMat) { out.push(`<div class="wmat"><h3 class="wpart"${ed(it)}>${inline(it.title)}</h3><ul>`); matOpen = true; continue; }
       const g = gv(it), gc = g.v;
       const st = cur != null && it.m > 1 ? rstate(gc, { ps: it.ps, L: it.L, m: it.m, rel: 0, n: it.L }) : null;
       const copy = st && gc >= it.ps && gc < it.ps + it.L * it.m ? st.c + 1 : 0;
-      out.push(`${closeMat()}<h3 class="wpart${cur != null && o.gcur && it.L ? (g.act ? ' gact' : ' gidle') : ''}"${cur != null && it.m > 1 ? ` data-ps="${it.ps}" data-l="${it.L}" data-m="${it.m}"` : ''}${cur != null ? ` data-g="${it.gs}"` : ''}>${inline(it.title)}${it.mult > 1 ? ` <span class="wmult">${esc(tr('fazer'))} ${it.mult}</span>` : ''}${cur != null && it.m > 1 ? `<span class="fcopy">${copy ? `${copy}/${it.m}` : ''}</span>${it.m <= 20 ? `<span class="fdots">${partDots(gc, it.ps, it.L, it.m, g.act)}</span>` : ''}` : ''}</h3>`); continue;
+      out.push(`${closeMat()}<h3 class="wpart${cur != null && o.gcur && it.L ? (g.act ? ' gact' : ' gidle') : ''}"${ed(it)}${cur != null && it.m > 1 ? ` data-ps="${it.ps}" data-l="${it.L}" data-m="${it.m}"` : ''}${cur != null ? ` data-g="${it.gs}"` : ''}>${inline(it.title)}${it.mult > 1 ? ` <span class="wmult">${esc(tr('fazer'))} ${it.mult}</span>` : ''}${cur != null && it.m > 1 ? `<span class="fcopy">${copy ? `${copy}/${it.m}` : ''}</span>${it.m <= 20 ? `<span class="fdots">${partDots(gc, it.ps, it.L, it.m, g.act)}</span>` : ''}` : ''}</h3>`); continue;
     }
     if (it.t === 'asm') {
       const g = gv(it); let st = astate(g.v, it); if (!g.act && st === 'due') st = '';
-      out.push(`${closeMat()}<div class="wasm${st ? ' ' + st : ''}"${cur != null ? ` data-ps="${it.ps}" data-l="${it.L}" data-m="${it.m}" data-rel="${it.rel}" data-g="${it.gs}"` : ''}><span class="wasmi">🪡</span><p>${inline(it.text)}</p></div>`); continue;
+      out.push(`${closeMat()}<div class="wasm${st ? ' ' + st : ''}"${ed(it)}${cur != null ? ` data-ps="${it.ps}" data-l="${it.L}" data-m="${it.m}" data-rel="${it.rel}" data-g="${it.gs}"` : ''}><span class="wasmi">🪡</span><p>${inline(it.text)}</p></div>`); continue;
     }
     if (it.t === 'text') {
       const li = it.line.match(/^\s*[-•*]\s+(.*)$/);
-      if (inMat) { out.push(`<li>${inline(li ? li[1] : it.line)}</li>`); continue; }
-      out.push(li ? `<p class="wline wli">${inline(li[1])}</p>` : `<p class="wline">${inline(it.line)}</p>`); continue;
+      if (inMat) { out.push(`<li${ed(it)}>${inline(li ? li[1] : it.line)}</li>`); continue; }
+      out.push(li ? `<p class="wline wli"${ed(it)}>${inline(li[1])}</p>` : `<p class="wline"${ed(it)}>${inline(it.line)}</p>`); continue;
     }
     const auto = it.countN == null ? autoCount(it._all, prev, o.nota) : null;
     const count = it.count ? esc(it.count) : auto ? String(auto) : '';
@@ -357,8 +360,8 @@ export function render(r, o) {
     const state = rs.s ? ' ' + rs.s : '';
     const prog = ` <span class="fprog">${rs.prog || ''}</span>`;
     used.add(photoKey(it.part, it.a));
-    const ph = (o.photos?.[photoKey(it.part, it.a)] || []).map(u => `<img class="wph" src="${u}" alt="" loading="lazy">`).join('');
-    out.push(`<div class="rd${cur != null ? ' frow' : ''}${state}"${cur != null ? ` data-act="wgo" data-g="${it.gs}" data-i="${it.i0}" data-a="${it.a}" data-n="${it.n}" data-ps="${it.ps}" data-l="${it.L}" data-m="${it.m}" data-rel="${it.rel}" data-w="${esc(it.word)}"` : ''}${cur != null && it.open ? ` data-open="${esc(photoKey(it.part, it.a))}" data-word="${esc(it.word)}" data-goal="${goalCm(it._all)}" data-est="${it.est || ''}"${it.cyc ? ` data-cyc="${it.cyc.join('-')}"` : ''}` : ''}${it.color?.hex ? ` style="--y:${esc(it.color.hex)}"` : ''} data-r="${it.a}" data-range="${range}">
+    const pk = photoKey(it.part, it.a), ph = (o.photos?.[pk] || []).map((u, i) => phImg(u, o.phIds?.[pk]?.[i])).join('');
+    out.push(`<div class="rd${cur != null ? ' frow' : ''}${state}"${ed(it)}${cur != null ? `${o.edit ? '' : ' data-act="wgo"'} data-g="${it.gs}" data-i="${it.i0}" data-a="${it.a}" data-n="${it.n}" data-ps="${it.ps}" data-l="${it.L}" data-m="${it.m}" data-rel="${it.rel}" data-w="${esc(it.word)}"` : ''}${cur != null && it.open ? ` data-open="${esc(photoKey(it.part, it.a))}" data-word="${esc(it.word)}" data-goal="${goalCm(it._all)}" data-est="${it.est || ''}"${it.cyc ? ` data-cyc="${it.cyc.join('-')}"` : ''}` : ''}${it.color?.hex ? ` style="--y:${esc(it.color.hex)}"` : ''} data-r="${it.a}" data-range="${range}">
       <div class="rh"><span class="rnum${range.length > 3 ? ' rng' : ''}">${range}</span><span class="rlab"><span class="rlt">${esc(lab(it.word, range))}</span>${it.open ? ` <span class="wopentag">${esc(tr('até a medida'))}</span>` : ''}${prog}</span></div>
       <div class="rb">${ph ? `<div class="wphs">${ph}</div>` : ''}${it.lines.map(x => `<p class="ln">${inline(x)}</p>`).join('')}${cur != null && it.n > 1 && it.n <= 40 ? `<div class="fdots rdots">${rowDots(g.v, it, g.act)}</div>` : ''}</div>
       <div class="rc">${count ? `<span class="cnt${it.count ? '' : ' auto'}"${it.count ? '' : ` title="${esc(tr('Contagem automática, confira'))}"`}>${it.count ? '' : '≈ '}${count}</span>` : ''}</div>${cur != null && it.open ? '<div class="wopen"></div>' : ''}
@@ -366,8 +369,8 @@ export function render(r, o) {
   }
   out.push(closeMat());
   // fotos sem carreira (ou de carreira que saiu do texto) vão juntas no fim
-  const rest = Object.entries(o.photos || {}).filter(([k]) => !used.has(k)).flatMap(([, l]) => l);
-  if (rest.length) out.push(`<div class="wphgal"><h4>${esc(tr('Fotos'))}</h4><div>${rest.map(u => `<img class="wph" src="${u}" alt="" loading="lazy">`).join('')}</div></div>`);
+  const rest = Object.entries(o.photos || {}).filter(([k]) => !used.has(k)).flatMap(([k, l]) => l.map((u, i) => [u, o.phIds?.[k]?.[i]]));
+  if (rest.length) out.push(`<div class="wphgal"><h4>${esc(tr('Fotos'))}</h4><div>${rest.map(([u, id]) => phImg(u, id)).join('')}</div></div>`);
   // pontos usados nesta receita, com o significado
   let gl = '';
   if (o.glossary !== false) {
