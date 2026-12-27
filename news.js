@@ -1,5 +1,8 @@
 // Novidades de cada versão, da mais nova para a mais antiga. Ao lançar uma versão, acrescente uma entrada no topo.
 export const NEWS = [
+  { v: '0.56.3', d: '2026-12-27', items: [
+    'Ao tocar num quadradinho ou numa carreira do trecho “até a medida”, o aviso “Desfazer” não aparece mais embaixo. Para voltar, é só tocar no quadradinho ou na carreira anterior.',
+  ] },
   { v: '0.56.2', d: '2026-12-27', items: [
     'No trecho “até a medida”, os quadradinhos das repetições e as carreiras da repetição atual (C10, C11, C12, C13…) agora respondem ao toque: tocar marca como feito até ali; tocar num já feito volta até ele. Aparece “Desfazer” logo depois, e se for apagar uma medida anotada o app pergunta antes. O “+ Carreira” continua igual.',
   ] },

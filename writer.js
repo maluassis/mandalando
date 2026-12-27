@@ -1499,8 +1499,6 @@ ${o.forPdf ? '' : `<button class="pdf" onclick="print()">${esc(T('Salvar como PD
         if (to < before.length && before.slice(to).some(x => x.n) && !await ask(tr('Voltar até aqui apaga as medidas anotadas nas carreiras depois dela. Continuar?'), tr('Continuar'), tr('Cancelar'))) return;
         navigator.vibrate?.(14);
         await openLog(log => { if (to < log.length) log.length = to; else while (log.length < to) log.push({ n: '', t: Date.now() }); });
-        const d = to - before.length;
-        api.toastUndo?.(d > 0 ? `+${d} ${tr(d === 1 ? 'carreira' : 'carreiras')}` : `${d} ${tr(-d === 1 ? 'carreira' : 'carreiras')}`, async () => { await openLog(log => { log.length = 0; log.push(...before); }); });
       },
       woadd: async () => { navigator.vibrate?.(18); await openLog(log => { log.push({ n: '', t: Date.now() }); }); setTimeout(() => { const l = $$('.frow.cur .wolist input'); l[l.length - 1]?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }, 50); },
       wodone: async () => {
