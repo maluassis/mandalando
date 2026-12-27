@@ -1,5 +1,9 @@
 // Novidades de cada versão, da mais nova para a mais antiga. Ao lançar uma versão, acrescente uma entrada no topo.
 export const NEWS = [
+  { v: '0.55.1', d: '2026-12-27', items: [
+    'Conversão de PDF mais esperta, testada com a Mandala Madness (111 voltas em 18 partes): reconhece voltas numeradas só com “64.”, partes como “Part 2” mesmo sem letra grande, texto em negrito impresso várias vezes, letras espaçadas das dicas em itálico, rodapés repetidos e “1st/2nd” sobrescritos.',
+    'Quando as voltas vêm depois de “Abreviações” ou “Pontos especiais”, elas entram na parte certa. Dicas no fim da volta (“Hint: …”) passam para a linha de baixo, e a lista de abreviações repetida em toda parte aparece uma vez só.',
+  ] },
   { v: '0.55.0', d: '2026-12-27', items: [
     'Receita em PDF vira receita escrita: na página da receita em PDF, toque em “✨ Converter em receita escrita”. O app lê o texto, separa as partes e as carreiras (juntando linhas quebradas e tirando cabeçalho e rodapé) e puxa as fotos, já colocando cada uma na carreira da legenda ou na mais próxima.',
     'Antes de salvar você confere tudo: corrige o texto, escolhe para qual carreira vai cada foto ou desmarca as que não quiser. Se ficar bagunçado, “🤖 Copiar pedido para IA” copia um pedido pronto para colar no Claude ou no Gemini.',

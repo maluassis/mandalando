@@ -19,6 +19,11 @@ export async function extract(blob, onProg = () => {}) {
       const h = Math.hypot(it.transform[2], it.transform[3]) || it.height || 10;
       return { x, y, h, w: it.width, s: it.str };
     });
+    // negrito “falso”: o mesmo texto impresso várias vezes quase no mesmo lugar (fica um, marcado como negrito)
+    const near = (a, b) => Math.abs(a.x - b.x) < Math.max(2, b.w * 0.15) && Math.abs(a.y - b.y) < 2;
+    items.forEach((it, i) => { it.b = items.slice(Math.max(0, i - 8), i + 9).some(o => o !== it && near(o, it) && (o.s.startsWith(it.s) || it.s.startsWith(o.s))); });
+    const kept = items.filter((it, i, all) => !all.slice(Math.max(0, i - 8), i + 9).some((o, k) => o !== it && near(o, it) && o.s.startsWith(it.s) && (o.s.length > it.s.length || k + Math.max(0, i - 8) < i)));
+    items.length = 0; items.push(...kept);
     const lines = toLines(items);
     pages.push({ w: vp.width, h: vp.height, lines, imgs: await images(L, pg, vp, lines) });
   }
@@ -43,17 +48,31 @@ function toLines(items) {
     if (ln) ln.items.push(it); else lines.push({ y: it.y, h: it.h, items: [it] });
   }
   lines.sort((a, b) => a.y - b.y);
+  // título grande na mesma altura de um texto, mas longe dele (“US terms used…      Part 2”): vira linha própria
+  for (let i = 0; i < lines.length; i++) {
+    const l = lines[i]; l.items.sort((a, b) => a.x - b.x);
+    for (let k = 1; k < l.items.length; k++) {
+      const a = l.items.slice(0, k), b = l.items.slice(k), gap = b[0].x - (a[a.length - 1].x + a[a.length - 1].w);
+      const ha = Math.max(...a.map(x => x.h)), hb = Math.max(...b.map(x => x.h));
+      if (gap > Math.max(ha, hb) * 3 && (ha > hb * 1.25 || hb > ha * 1.25)) {
+        l.items = a; l.h = ha;
+        lines.splice(i + 1, 0, { y: l.y + 0.01, h: hb, items: b });
+        break;
+      }
+    }
+  }
   for (const l of lines) {
     l.items.sort((a, b) => a.x - b.x);
-    let s = '', end = null;
+    let s = '', end = null, prev = null;
     for (const it of l.items) {
+      const one = prev && prev.s.trim().length === 1 && it.s.trim().length === 1 && !/[,.;:!?)\]]$/.test(prev.s); prev = it;
       const sup = it.h < l.h * 0.85 && /^(st|nd|rd|th|º|ª|o|a|er|e|ème)$/i.test(it.s.trim());
-      if (end != null && !sup && it.x - end > l.h * 0.15 && !/\s$/.test(s) && !/^\s/.test(it.s)) s += ' ';
+      if (end != null && !sup && it.x - end > l.h * (one ? 0.3 : 0.15) && !/\s$/.test(s) && !/^\s/.test(it.s)) s += ' ';
       if (sup) { s = s.replace(/\s+$/, ''); s += it.s.trim(); end = it.x + it.w; continue; }
       s += it.s; end = it.x + it.w;
     }
-    l.x2 = end ?? l.items[0].x;
-    l.s = s.replace(/[\u00AD\u2010\u2011]/g, '-').replace(/\s+/g, ' ').trim(); l.x = l.items[0].x; delete l.items;
+    l.x2 = end ?? l.items[0].x; l.b = l.items.every(x => x.b);
+    l.s = s.replace(/(\p{L}[\p{L}\d ]{4,})\1+/gu, '$1').replace(/[\u00AD\u2010\u2011]/g, '-').replace(/\s+/g, ' ').trim(); l.x = l.items[0].x; delete l.items;
   }
   return lines.filter(l => l.s).sort((a, b) => a.y - b.y);
 }
@@ -100,11 +119,12 @@ async function images(L, pg, vp, lines = []) {
 /* ---------- montagem do texto ---------- */
 const W = 'rounds?|rnds?|rows?|r|carreiras?|carr\\.?|c|voltas?|vueltas?|vta\\.?|v|filas?|hileras?';
 const ROW = new RegExp(`^(${W})\\s*\\.?\\s*(\\d+)(?:\\s*(?:[-–—]|a|al|ao|até|to|thru|through)\\s*(?:(?:${W})\\s*\\.?\\s*)?(\\d+))?\\s*(?:[:.)\\-–—]\\s*|\\s+(?=\\S))(.*)$`, 'i');
-const NUM = /^(\d+)\s*[.)]\s+(.*)$/;
+const NUM = /^(\d+)\s*[.)](?:\s+|(?=[\p{Lu}*(\[]))(.*)$/u;
 const CAPTION = new RegExp(`^(?:(?:${W})\\s*\\.?\\s*\\d+\\s*[.:]?\\s*)+$`, 'i');
 const PAGENUM = /^(?:page|página|pagina|pág\.?|pag\.?|p\.)?\s*\d+(?:\s*(?:of|de|\/)\s*\d+)?$/i;
 const MEAS = /(?<!\p{L})(?:até|ate|until|till|hasta|bis)(?!\p{L})[^.;]{0,40}?\d+(?:[.,]\d+)?\s*cm(?!\p{L})/iu;
-const keyOf = s => s.toLowerCase().replace(/\d+/g, '#').replace(/\s+/g, '');
+const GLOSS = /^(?:abbreviations?|special stitch(?:es)?|stitch(?:es)?(?: (?:and|&) (?:abbreviations|terms))?|terms|materials?|notes?|legend|key|abrevia(?:ções|turas)|pontos(?: especiais)?|materia(?:is|les)|notas|legenda|puntos(?: especiales)?)$/i;
+const keyOf = s => s.toLowerCase().replace(/\d+/g, '#').replace(/[^\p{L}#]/gu, '');
 const wordOf = w => { w = w.toLowerCase().replace(/\.$/, ''); return /^ro?u?nds?$|^rounds?$|^rnds?$/.test(w) ? 'Rnd' : /^rows?$/.test(w) ? 'Row' : w === 'r' ? 'R' : /^(c|carr|carreiras?)$/.test(w) ? 'C' : /^(v|vta|voltas?|vueltas?)$/.test(w) ? 'V' : /^(filas?|hileras?)$/.test(w) ? 'Row' : 'R'; };
 
 export function langOf(text) {
@@ -121,14 +141,20 @@ export function parse(src) {
   const cnt = new Map();
   for (const p of pages) for (const k of new Set(p.lines.map(l => keyOf(l.s)))) cnt.set(k, (cnt.get(k) || 0) + 1);
   const rep = k => np >= 3 && cnt.get(k) >= Math.max(2, np * 0.5);
+  // na borda da página (10% de cima ou de baixo), basta repetir em algumas páginas
+  const edge = (l, p) => np >= 3 && (l.y < p.h * 0.1 || l.y > p.h * 0.9) && !ROW.test(l.s) && !NUM.test(l.s) && cnt.get(keyOf(l.s)) >= Math.max(3, np * 0.05);
+  // rodapé que aparece colado ou dobrado em outra linha (“© … © …”): tira o pedaço repetido
+  const reps = [...new Set(pages.flatMap(p => p.lines.filter(l => l.s.length >= 15 && rep(keyOf(l.s))).map(l => l.s)))]
+    .map(t => new RegExp(t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/\d+/g, '\\d+').replace(/\s+/g, '\\s*'), 'g'));
+  if (reps.length) for (const p of pages) for (const l of p.lines) if (!rep(keyOf(l.s))) { let t = l.s; for (const r of reps) t = t.replace(r, ' '); t = t.replace(/\s+/g, ' ').trim(); if (t !== l.s) l.s = t || l.s; }
   const seq = [];
-  pages.forEach((p, pi) => { for (const l of p.lines) if (!rep(keyOf(l.s)) && !PAGENUM.test(l.s)) seq.push({ ...l, pg: pi }); });
+  pages.forEach((p, pi) => { for (const l of p.lines) if (!rep(keyOf(l.s)) && !edge(l, p) && !PAGENUM.test(l.s)) seq.push({ ...l, pg: pi }); });
   const hs = seq.map(l => l.h).sort((a, b) => a - b), med = hs[Math.floor(hs.length / 2)] || 10;
   const lang = langOf(seq.map(l => l.s).join(' '));
   const enRow = (seq.map(l => l.s).join(' ').match(/\brows?\b/gi) || []).length, enRnd = (seq.map(l => l.s).join(' ').match(/\b(rounds?|rnds?)\b/gi) || []).length;
   const defWord = lang === 'pt' ? 'C' : lang === 'es' ? 'V' : enRow > enRnd ? 'Row' : 'Rnd';
 
-  const secs = [{ title: '', blocks: [] }]; let sec = secs[0], cur = null, last = null, lastN = 0;
+  const secs = [{ title: '', blocks: [] }]; let sec = secs[0], cur = null, last = null, lastN = 0, gN = 0, main = null;
   const caps = [];
   const push = (b) => { sec.blocks.push(b); cur = b; };
   for (const l0 of seq) {
@@ -138,23 +164,34 @@ export function parse(src) {
     if (CAPTION.test(l.s) && l.s.length < 40) { caps.push({ pg: l.pg, y: l.y, x: l.x, nums: [...l.s.matchAll(/(\d+)/g)].map(m => +m[1]) }); last = l; continue; }
     let m = l.s.match(ROW), num = null;
     if (m && /^[a-z]$/i.test(m[1]) && !/^[cvr]$/i.test(m[1])) m = null;
-    if (!m) { const k = l.s.match(NUM); if (k && (+k[1] === 1 || +k[1] === lastN + 1) && +k[1] < 400) num = k; }
-    const heading = !m && !num && l.s.length <= 60 && /\p{L}{3}/u.test(l.s) && (l.h > med * 1.25 || (l.s === l.s.toUpperCase() && /\p{Lu}/u.test(l.s)) || /^[\p{L}][\p{L} &'’/-]{2,28}:$/u.test(l.s));
+    // “Rounds 64-68 are continuous…” / “…in Round 65 when working…” são explicação, não carreira
+    if (m && m[1].length > 3 && /^\p{Ll}/u.test(m[4]) && !/\d\s*[:.)\-–—]\s*$/.test(l.s.slice(0, l.s.length - m[4].length))) m = null;
+    if (m && /^(?:are|is|will|were|should|have|has|use|uses|são|é|serão|vão|son|es|serán)\b/i.test(m[4])) m = null;
+    if (!m) { const k = l.s.match(NUM); if (k && (+k[1] === 1 || +k[1] === lastN + 1 || +k[1] === gN + 1) && +k[1] < 400) num = k; }
+    const heading = !m && !num && l.s.length <= 60 && !/[,;]$/.test(l.s) && !/^[\p{Ll})}\]]/u.test(l.s) && /\p{L}{3}/u.test(l.s) && (l.h > med * 1.25 || (l.s === l.s.toUpperCase() && /\p{Lu}/u.test(l.s)) || /^[\p{L}][\p{L} &'’/-]{2,28}:$/u.test(l.s) || (l.b && l.s.length <= 40 && /^[\p{Lu}\d«“"]/u.test(l.s) && !/[.,;—–-]$/.test(l.s) && !/[()}{]/.test(l.s)) || /^(?:part|parte|section|seção|sección|step|etapa|paso)\s*\d+$/i.test(l.s) || GLOSS.test(l.s.replace(/[:\s]+$/, '')));
     if (heading) {
       const t = l.s.replace(/[:\s]+$/, '');
       if (sec.blocks.some(b => b.t === 'row')) { sec = { title: t, blocks: [] }; secs.push(sec); lastN = 0; }
       else if (!sec.title && !sec.blocks.length) sec.title = t;
       else { sec = { title: t, blocks: [] }; secs.push(sec); lastN = 0; }
+      if (!GLOSS.test(t)) main = sec;
       cur = null; last = l; continue;
     }
     if (m || num) {
       const n = +(m ? m[2] : num[1]), n2 = m && m[3] ? +m[3] : 0;
       if (n === 1 && lastN > 1 && sec.blocks.some(b => b.t === 'row')) { sec = { title: '', blocks: [] }; secs.push(sec); }
+      // carreiras depois de “Abreviações” / “Pontos especiais” pertencem à parte anterior (“Part 4”)
+      if (GLOSS.test(sec.title) && !sec.blocks.some(b => b.t === 'row') && main && main !== sec) {
+        // a parte (com a introdução dela) passa para depois das abreviações, e as carreiras entram nela
+        secs.splice(secs.indexOf(main), 1); secs.push(main); sec = main;
+      }
+      gN = n2 || n;
       push({ t: 'row', n, n2, word: m ? wordOf(m[1]) : defWord, text: (m ? m[4] : num[2]).trim(), pg: l.pg, y0: l.y, y1: l.y, sec });
       lastN = n2 || n; last = l; continue;
     }
     // continuação da carreira ou do parágrafo
-    const cont = cur && !bul && /[\p{L}\d,;(]$/u.test(cur.text) && /^\p{Ll}/u.test(l.s) && (last?.pg !== l.pg || gap < med * 4);
+    const tail = cur?.t === 'row' && !bul && /^(?:repeat|stitch count|total|join|fasten|turn|continue|repita|repetir|arremat|feche|vire|continue|une|cierra|repite)/i.test(l.s);
+    const cont = cur && !bul && (tail || /[\p{L}\d,;(]$/u.test(cur.text) && /^\p{Ll}/u.test(l.s) && (last?.pg !== l.pg || gap < med * 4));
     if (cur && !bul && (cont || gap < Math.max(l.h, med) * 1.9)) {
       cur.text = /[-‐]$/.test(cur.text) && /^\p{Ll}/u.test(l.s) ? cur.text.replace(/[-‐]$/, '') + l.s : cur.text + ' ' + l.s;
       if (cur.t === 'row' && cur.pg === l.pg) cur.y1 = l.y;
@@ -163,12 +200,25 @@ export function parse(src) {
   }
 
   // texto final
-  const out = [];
+  // frase solta repetida em toda parte (“US terms used throughout.”): fica só a primeira
+  const pc = new Map(); for (const s of secs) for (const b of s.blocks) if (b.t === 'p' && b.text.length < 90) pc.set(b.text, (pc.get(b.text) || 0) + 1);
+  const pSeen = new Set();
+  for (const s of secs) s.blocks = s.blocks.filter(b => !(b.t === 'p' && pc.get(b.text) >= 3 && (pSeen.has(b.text) || !pSeen.add(b.text))));
+  const out = [], seen = new Set();
   for (const s of secs) {
     if (!s.title && !s.blocks.length) continue;
+    // a mesma lista de abreviações repetida em cada parte entra uma vez só
+    if (!s.blocks.some(b => b.t === 'row') && s.blocks.length) { const k = s.title + '\n' + s.blocks.map(b => b.text).join('\n'); if (seen.has(k)) continue; seen.add(k); }
     if (out.length) out.push('');
     if (s.title) out.push(`### ${s.title}`);
-    for (const b of s.blocks) out.push(b.t === 'row' ? `${lab(b.word, b.n)}${b.n2 ? `-${b.n2}` : MEAS.test(b.text) ? '-?' : ''}: ${b.text}` : b.text);
+    for (const b of s.blocks) {
+      if (b.t !== 'row') { out.push(b.text); continue; }
+      // dica no fim da carreira (“… Hint: …”) vai para a linha de baixo, a carreira fica curta
+      const cut = b.text.slice(20).search(/\s(?:Hint|Tip|Note|Dica|Nota|Obs\.?|Consejo)\s*:/i);
+      const main = cut < 0 ? b.text : b.text.slice(0, cut + 20), tip = cut < 0 ? '' : b.text.slice(cut + 21).trim();
+      out.push(`${lab(b.word, b.n)}${b.n2 ? `-${b.n2}` : MEAS.test(main) ? '-?' : ''}: ${main}`);
+      if (tip) out.push(tip.replace(/\s+(?=(?:Hint|Tip|Note|Dica|Nota)\s*:)/gi, '\n'));
+    }
   }
 
   // fotos: legenda ("Row 5") perto da foto; senão, a carreira mais perto na mesma página
