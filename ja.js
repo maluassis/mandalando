@@ -1052,6 +1052,16 @@ const textos = {
   'Esconder a aba Contador nos projetos com receita escrita': '文字レシピのあるプロジェクトでは「カウンター」タブを隠す',
   'Nesses projetos a contagem já acontece na aba Trabalhar, marcando as carreiras.': 'これらのプロジェクトでは「作業」タブで段に印をつければカウントされます。',
   'Nova aba Notas no projeto: escreva o que aprendeu (ex.: “fiz 70 cm de correntinha e mediu 64”), salva sozinha. Com “Levar para as notas da receita”, a anotação fica na receita e aparece no alto dela, em “📝 Suas notas”, sempre que você usar de novo. E em Ajustes → Contador e leitor dá para esconder a aba Contador nos projetos com receita escrita.': 'プロジェクトに「メモ」タブを追加：わかったこと（例：「くさり70cm編んだら64cmに」）を書くと自動保存。「レシピのメモに移す」でメモがレシピに残り、次に使うとき上部の「📝 あなたのメモ」に表示されます。設定 → カウンターと閲覧で、文字レシピのあるプロジェクトの「カウンター」タブを隠すこともできます。',
+  'Toque para digitar': 'タップして入力',
+  'Digite o número': '数字を入力',
+  'Contar pontos': '目を数える',
+  'Para mudar, vá até essa carreira': '変更するにはその段へ移動してください',
+  'Número guardado nesta carreira': 'この段に数を保存しました',
+  'Pontos contados': '数えた目数',
+  'Tirar a aba': 'タブを外す',
+  'Adicionar aba': 'タブを追加',
+  'Arraste as abas para mudar a ordem. × tira, + devolve.': 'タブをドラッグして順番を変更。× で外し、+ で戻します。',
+  'Contador de pontos dentro da receita: na carreira em que você está, toque em “🔢 Contar pontos” para contar com +, +5, +10, +20 ou tocando no número para digitar. “Salvar” guarda o número na carreira (ex.: “🔢 200 pontos”) e ele aparece sozinho na aba Notas, indo junto quando você leva as notas para a receita. Na aba Contador também dá para tocar no número para digitar, e os pontos ganharam +5, +10 e +20. E as abas do projeto agora são suas: segure uma aba para editar, arraste para mudar a ordem, × para tirar e + para devolver.': 'レシピ内の目数カウンター：いまの段で「🔢 目を数える」をタップし、+・+5・+10・+20 で数えるか、数字をタップして入力。「保存」でその段に数が残り（例：「🔢 200目」）、「メモ」タブにも自動で表示され、メモをレシピに移すときも一緒に移ります。「カウンター」タブでも数字をタップして入力でき、目数に +5・+10・+20 が付きました。さらにプロジェクトのタブを自由に：タブを長押しで編集、ドラッグで並べ替え、× で外し、+ で戻します。',
 };
 
 const padroes = [

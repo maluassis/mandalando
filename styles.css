@@ -1102,3 +1102,34 @@ body.wmode .wfnavbtns{display:none}
 .wnotes[open] summary .muted{display:none}
 .wnotes h3{margin:12px 0 4px;font-size:.95em}
 .wnotes .notes{white-space:pre-wrap;margin:0 0 6px}
+
+/* contador: número tocável e somas rápidas */
+.tapnum{cursor:pointer;border-radius:12px;text-decoration:underline dotted color-mix(in srgb,currentColor 35%,transparent);text-underline-offset:8px;text-decoration-thickness:2px}
+.tapnum:active{background:color-mix(in srgb,var(--acc) 15%,transparent)}
+.cquick{display:flex;gap:8px;justify-content:center;margin-top:12px}
+.cquick .chip{min-width:3.6em;justify-content:center;font-weight:800}
+
+/* contador de pontos dentro da carreira */
+.wr .frow .wcnt{grid-column:1/-1;margin-top:6px}
+.wrcb{border:1.5px dashed color-mix(in srgb,var(--acc) 50%,transparent);background:transparent;color:inherit;border-radius:99px;padding:3px 12px;font:inherit;font-size:.85em;font-weight:700;cursor:pointer}
+.wrcb:not(.add){border-style:solid;background:color-mix(in srgb,var(--acc) 16%,var(--card))}
+.rcbox{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;padding:8px 10px;border-radius:14px;background:var(--card);border:1.5px solid color-mix(in srgb,var(--acc) 35%,transparent)}
+.rcnum{font:800 1.8em/1 Comfortaa,Nunito,system-ui,sans-serif;min-width:2.2em;padding:4px 8px;border:0;border-bottom:2px dotted color-mix(in srgb,currentColor 35%,transparent);background:none;color:var(--ink);cursor:pointer}
+.rclbl{font-weight:700;color:var(--muted);margin-right:auto}
+.rcbtns,.rcact{display:flex;gap:6px;flex-wrap:wrap}
+.rcbtns{flex-basis:100%}
+.rcbtns .chip{min-width:2.8em;justify-content:center;font-weight:800}
+.rcbtns .chip.plus{background:color-mix(in srgb,var(--acc) 30%,var(--card));min-width:4em}
+.rclist{margin:4px 0 10px;padding-left:1.2em}
+
+/* abas do projeto: modo de edição */
+.tabs.tedit{flex-wrap:wrap;gap:6px;padding-block:8px;overflow:visible}
+.tabs.tedit a{position:relative;touch-action:none;-webkit-user-drag:none;user-select:none;-webkit-user-select:none;border:1.5px dashed color-mix(in srgb,var(--acc) 55%,transparent);border-radius:12px;padding:10px 26px 10px 14px;animation:tabwig .35s ease-in-out infinite alternate;cursor:grab}
+.tabs.tedit a.tdrag{opacity:.6;animation:none;background:color-mix(in srgb,var(--acc) 18%,var(--card))}
+@keyframes tabwig{from{transform:rotate(-1deg)}to{transform:rotate(1deg)}}
+.tabx{position:absolute;top:-8px;right:-8px;width:24px;height:24px;border-radius:50%;border:0;background:#d64545;color:#fff;font:900 16px/1 Nunito,system-ui,sans-serif;display:grid;place-items:center;cursor:pointer}
+.tabadd,.tabdone{border-radius:12px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);font:800 1em Nunito,system-ui,sans-serif;padding:8px 14px;cursor:pointer}
+.tabadd{font-size:1.3em;padding:4px 14px;background:color-mix(in srgb,var(--acc) 22%,var(--card))}
+.tabdone{margin-left:auto;background:var(--acc);color:var(--acc-ink,#fff);border-color:transparent}
+.tabhint{margin:6px max(16px,calc((100% - 900px)/2)) 0}
+@media (prefers-reduced-motion:reduce){.tabs.tedit a{animation:none}}

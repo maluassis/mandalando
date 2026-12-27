@@ -1,5 +1,8 @@
 // Novidades de cada versão, da mais nova para a mais antiga. Ao lançar uma versão, acrescente uma entrada no topo.
 export const NEWS = [
+  { v: '0.54.0', d: '2026-12-27', items: [
+    'Contador de pontos dentro da receita: na carreira em que você está, toque em “🔢 Contar pontos” para contar com +, +5, +10, +20 ou tocando no número para digitar. “Salvar” guarda o número na carreira (ex.: “🔢 200 pontos”) e ele aparece sozinho na aba Notas, indo junto quando você leva as notas para a receita. Na aba Contador também dá para tocar no número para digitar, e os pontos ganharam +5, +10 e +20. E as abas do projeto agora são suas: segure uma aba para editar, arraste para mudar a ordem, × para tirar e + para devolver.',
+  ] },
   { v: '0.53.0', d: '2026-12-27', items: [
     'Nova aba Notas no projeto: escreva o que aprendeu (ex.: “fiz 70 cm de correntinha e mediu 64”), salva sozinha. Com “Levar para as notas da receita”, a anotação fica na receita e aparece no alto dela, em “📝 Suas notas”, sempre que você usar de novo. E em Ajustes → Contador e leitor dá para esconder a aba Contador nos projetos com receita escrita.',
   ] },

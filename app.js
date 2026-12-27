@@ -9,7 +9,7 @@ import { createStock, ICON_SCAN } from './stock.js';
 import { createMeasures } from './measures.js';
 import { createCatalog } from './catalog.js';
 import { createWriter } from './writer.js';
-const APP_VERSION = '0.53.0';
+const APP_VERSION = '0.54.0';
 
 /* ---------- utilidades ---------- */
 const $ = (s, r = document) => r.querySelector(s);
@@ -1038,16 +1038,70 @@ function vProject(id, tab) {
   const ss = sessionsOf(id), min = minutesOf(id);
   const metaLine = [p.startDate && `Início ${fmtDate(p.startDate)}`, p.endDate && `fim ${fmtDate(p.endDate)}`, min && fmtMin(min)].filter(Boolean).join(' · ');
   const wr = workRec(p); if (tab === 'trabalhar' && !wr) tab = 'contador';
-  const cntOff = wr && prefs().cntTabOff && tab !== 'contador';
-  const tabs = { ...(wr ? { trabalhar: 'Trabalhar' } : {}), ...(cntOff ? {} : { contador: 'Contador' }), notas: `Notas${p.notes || recipe(p.recipeId)?.note ? ' •' : ''}`, diario: `Diário${ss.length ? ` (${ss.length})` : ''}`, fotos: `Fotos${photosOf(id).length ? ` (${photosOf(id).length})` : ''}`, resumo: 'Receita' };
+  const allTabs = { ...(wr ? { trabalhar: 'Trabalhar' } : {}), contador: 'Contador', notas: `Notas${p.notes || recipe(p.recipeId)?.note ? ' •' : ''}`, diario: `Diário${ss.length ? ` (${ss.length})` : ''}`, fotos: `Fotos${photosOf(id).length ? ` (${photosOf(id).length})` : ''}`, resumo: 'Receita' };
+  const { keys, off } = tabSet(allTabs, !!wr);
+  const vis = keys.filter(k => !off.has(k) || (k === tab && !tabEdit));
+  const tabs = Object.fromEntries(vis.map(k => [k, allTabs[k]]));
+  const hidden = keys.filter(k => off.has(k));
   const body = { trabalhar: () => writer.followView(wr.id, p.id, true), contador: tCounter, notas: tNotes, diario: tDiary, fotos: tPhotos, resumo: tSummary }[tab] || tSummary;
   const hasCover = !!coverOf(p);
   return `<header class="phead${hasCover ? '' : ' nophoto'}">${hasCover ? coverHtml(p) : ''}
     <div class="top"><a class="icon-btn" href="#projetos" aria-label="Voltar"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></a><a class="icon-btn" href="#editar-${id}" aria-label="Editar projeto">✎</a></div>
     <div class="txt"><span class="pill ${p.status}">${STATUS[p.status] || ''}</span><h1>${esc(p.name)}</h1>${metaLine ? `<p class="meta">${metaLine}</p>` : ''}${BIZ ? bizCall('projectChip', p) : ''}</div></header>
-  <nav class="tabs scroll">${Object.entries(tabs).map(([k, l]) => `<a href="#p-${id}-${k}" ${k === tab ? 'aria-current="page"' : ''}>${l}</a>`).join('')}</nav>
+  <nav class="tabs scroll${tabEdit ? ' tedit' : ''}" data-pid="${id}">${Object.entries(tabs).map(([k, l]) => `<a href="#p-${id}-${k}" data-tab="${k}" draggable="false" ${k === tab ? 'aria-current="page"' : ''}>${l}${tabEdit && vis.length > 1 ? `<button type="button" class="tabx" data-act="tabx" data-k="${k}" aria-label="${esc(tr('Tirar a aba'))}">×</button>` : ''}</a>`).join('')}${tabEdit ? `${hidden.length ? `<button type="button" class="tabadd" data-act="tabadd" aria-label="${esc(tr('Adicionar aba'))}">+</button>` : ''}<button type="button" class="tabdone" data-act="tabdone">${esc(tr('Pronto'))}</button>` : ''}</nav>
+  ${tabEdit ? `<p class="hint tabhint">${esc(tr('Arraste as abas para mudar a ordem. × tira, + devolve.'))}</p>` : ''}
   ${body(p)}`;
 }
+
+// abas do projeto: ordem e quais aparecem (segure uma aba para editar)
+let tabEdit = false;
+const TAB_DEF = ['trabalhar', 'contador', 'notas', 'diario', 'fotos', 'resumo'];
+function tabSet(allTabs, wr) {
+  const T = prefs().ptabs || {}, order = T.order || [], off = new Set(T.off || []);
+  if (wr && prefs().cntTabOff) off.add('contador');
+  const pos = k => { const i = order.indexOf(k); return i >= 0 ? i : 50 + TAB_DEF.indexOf(k); };
+  const keys = Object.keys(allTabs).sort((a, b) => pos(a) - pos(b));
+  if (keys.every(k => off.has(k))) off.delete(keys[0]);
+  return { keys, off };
+}
+async function tabSave(fn) { const T = prefs().ptabs || {}; const nx = fn({ order: [...(T.order || [])], off: [...(T.off || [])] }); await setPref('ptabs', nx); }
+addEventListener('hashchange', () => { if (tabEdit && !/^#p-/.test(location.hash)) tabEdit = false; });
+(() => { // segurar uma aba entra no modo de edição; no modo de edição, arrastar muda a ordem
+  let lt = 0, sx = 0, sy = 0, drag = null, fired = false;
+  document.addEventListener('pointerdown', e => {
+    const a = e.target.closest?.('nav.tabs[data-pid] a[data-tab]'); if (!a) return;
+    fired = false; if (e.target.closest('.tabx')) return;
+    sx = e.clientX; sy = e.clientY;
+    if (tabEdit) { drag = { a, moved: false, id: e.pointerId }; return; }
+    clearTimeout(lt); lt = setTimeout(() => { fired = true; navigator.vibrate?.(20); tabEdit = true; render(); }, 500);
+  });
+  document.addEventListener('pointermove', e => {
+    if (lt && Math.hypot(e.clientX - sx, e.clientY - sy) > 10) { clearTimeout(lt); lt = 0; }
+    if (!drag) return;
+    if (!drag.moved && Math.hypot(e.clientX - sx, e.clientY - sy) < 6) return;
+    if (!drag.moved) { drag.moved = true; drag.a.classList.add('tdrag'); }
+    const nav = drag.a.parentElement, over = document.elementFromPoint(e.clientX, e.clientY)?.closest('a[data-tab]');
+    if (over && over !== drag.a && over.parentElement === nav) {
+      const r = over.getBoundingClientRect(), after = e.clientX > r.left + r.width / 2;
+      nav.insertBefore(drag.a, after ? over.nextSibling : over);
+    }
+  });
+  const end = async () => {
+    clearTimeout(lt); lt = 0;
+    if (!drag) return; const d = drag; drag = null;
+    if (!d.moved) return; d.a.classList.remove('tdrag'); fired = true;
+    const vis = [...d.a.parentElement.querySelectorAll('a[data-tab]')].map(x => x.dataset.tab);
+    await tabSave(T => { const rest = T.order.filter(k => !vis.includes(k)); return { ...T, order: [...vis, ...rest, ...TAB_DEF.filter(k => !vis.includes(k) && !rest.includes(k))] }; });
+    render();
+  };
+  document.addEventListener('pointerup', end); document.addEventListener('pointercancel', end);
+  document.addEventListener('contextmenu', e => { if (e.target.closest?.('nav.tabs[data-pid] a')) e.preventDefault(); });
+  document.addEventListener('dragstart', e => { if (e.target.closest?.('nav.tabs[data-pid]')) e.preventDefault(); });
+  document.addEventListener('click', e => {
+    const a = e.target.closest?.('nav.tabs[data-pid] a[data-tab]'); if (!a) return;
+    if (fired || (tabEdit && !e.target.closest('.tabx'))) { e.preventDefault(); e.stopPropagation(); fired = false; }
+  }, true);
+})();
 
 // botão Contador: último projeto aberto (se não terminou); senão o projeto em andamento mais recente; senão o contador livre
 function counterTarget() {
@@ -1058,8 +1112,8 @@ function counterTarget() {
 const freeCnt = () => ({ rows: 0, stitches: 0, autoReset: true, ...(S.meta.freecnt || {}) });
 function vFreeCounter() {
   const c = freeCnt();
-  const box = (k, label, cls) => `<div class="cbox ${cls}"><span class="lbl">${label}</span><output class="big" id="v-${k}">${c[k]}</output>
-      <div class="cbtns"><button class="minus" data-act="fcnt" data-k="${k}" data-d="-1" aria-label="Diminuir ${label.toLowerCase()}">−</button><button class="plus" data-act="fcnt" data-k="${k}" data-d="1" aria-label="Aumentar ${label.toLowerCase()}">+</button></div></div>`;
+  const box = (k, label, cls) => `<div class="cbox ${cls}"><span class="lbl">${label}</span><output class="big tapnum" id="v-${k}" data-act="cset" data-k="${k}" data-free="1" role="button" tabindex="0" title="Toque para digitar">${c[k]}</output>
+      <div class="cbtns"><button class="minus" data-act="fcnt" data-k="${k}" data-d="-1" aria-label="Diminuir ${label.toLowerCase()}">−</button><button class="plus" data-act="fcnt" data-k="${k}" data-d="1" aria-label="Aumentar ${label.toLowerCase()}">+</button>${k === 'stitches' ? `<div class="cquick">${[5, 10, 20].map(n => `<button type="button" class="chip" data-act="fcnt" data-k="${k}" data-d="${n}">+${n}</button>`).join('')}</div>` : ''}</div></div>`;
   const open = S.projects.filter(p => !p.deleted && p.status !== 'finalizado').sort((a, b) => (b.updatedAt || b.createdAt || 0) - (a.updatedAt || a.createdAt || 0));
   return `<header class="sethead band"><div><h1>Contador livre</h1><p class="muted" style="margin:6px 0 0">Para contar rápido, sem projeto.</p></div>${mandalaSvg('spin')}</header>
   <section class="band counter">
@@ -1084,10 +1138,10 @@ function tCounter(p) {
   else timer = `<div class="card timer"><p class="muted">Cronometre o tempo; as carreiras feitas entram no diário.</p><button class="btn plum" data-act="tstart">Iniciar sessão</button></div>`;
   const box = (k, label, goalK, cls) => {
     const goal = c[goalK], v = c[k];
-    return `<div class="cbox ${cls}"><span class="lbl">${label}</span><output class="big" id="v-${k}">${v}</output>
+    return `<div class="cbox ${cls}"><span class="lbl">${label}</span><output class="big tapnum" id="v-${k}" data-act="cset" data-k="${k}" role="button" tabindex="0" title="Toque para digitar">${v}</output>
       <span class="goal" id="g-${k}">${goal ? `de ${goal}` : ''}</span>
       ${goal ? `<div class="bar"><i id="b-${k}" style="width:${Math.min(100, v / goal * 100)}%"></i></div>` : ''}
-      <div class="cbtns"><button class="minus" data-act="cnt" data-k="${k}" data-d="-1" aria-label="Diminuir ${label.toLowerCase()}">−</button><button class="plus" data-act="cnt" data-k="${k}" data-d="1" aria-label="Aumentar ${label.toLowerCase()}">+</button></div></div>`;
+      <div class="cbtns"><button class="minus" data-act="cnt" data-k="${k}" data-d="-1" aria-label="Diminuir ${label.toLowerCase()}">−</button><button class="plus" data-act="cnt" data-k="${k}" data-d="1" aria-label="Aumentar ${label.toLowerCase()}">+</button></div>${k === 'stitches' ? `<div class="cquick">${[5, 10, 20].map(n => `<button type="button" class="chip" data-act="cnt" data-k="${k}" data-d="${n}">+${n}</button>`).join('')}</div>` : ''}</div>`;
   };
   return `<section class="band counter">
     ${rec ? rec.written && !recipeParts(rec).length ? `<a class="btn primary readbtn" href="#seguir-${rec.id}-${p.id}">Seguir a receita com o contador</a>` : `<a class="btn primary readbtn" href="#ler-${rec.id}-${p.id}">Abrir a receita com o contador</a>` : ''}
@@ -1109,6 +1163,7 @@ function tNotes(p) {
     <div class="card"><h2>${esc(tr('Notas deste projeto'))}</h2>
       <textarea class="notearea" data-note="p" data-id="${p.id}" rows="8" placeholder="${esc(tr('Ex.: fiz 70 cm de correntinha, mas depois dos primeiros pontos mediu 64 cm. Com a linha Anne e a agulha 3,5 mm preciso de uns 78 cm.'))}">${esc(p.notes || '')}</textarea>
       <p class="hint nsaved" aria-live="polite">${esc(tr('Salva sozinha enquanto você escreve.'))}</p>
+      ${rcLines(p).length ? `<h3>🔢 ${esc(tr('Pontos contados'))}</h3><ul class="rclist">${rcLines(p).map(x => `<li translate="no">${esc(x)}</li>`).join('')}</ul>` : ''}
       ${r ? `<button type="button" class="btn small" data-act="note2rec" data-id="${p.id}">↓ ${esc(tr('Levar para as notas da receita'))}</button>` : ''}</div>
     ${r ? `<div class="card"><h2>${esc(tr('Notas da receita'))} <small class="muted" translate="no">${esc(r.title || '')}</small></h2>
       <p class="muted">${esc(tr('Ficam na receita: aparecem no alto dela toda vez que você usar, em qualquer projeto. Bom para “da próxima vez…”.'))}</p>
@@ -1116,6 +1171,7 @@ function tNotes(p) {
       <p class="hint nsaved" aria-live="polite"></p></div>` : ''}
   </section>`;
 }
+const rcLines = p => Object.values(p.rowCnt || {}).filter(x => x.s && x.n).map(x => `${x.lab || '?'}: ${x.n}${x.t ? ` (${x.t.length > 40 ? x.t.slice(0, 40) + '…' : x.t})` : ''}`);
 let noteT = 0;
 async function saveNote(t) {
   const v = t.value, id = t.dataset.id;
@@ -2568,9 +2624,37 @@ function photoView(id) {
 
 /* ---------- ações (cliques) ---------- */
 const ACT = {
+  tabx: async (el, e) => {
+    e?.preventDefault?.(); const k = el.dataset.k, id = el.closest('nav')?.dataset.pid;
+    await tabSave(T => ({ ...T, off: [...new Set([...T.off, k])] }));
+    if (location.hash === `#p-${id}-${k}` || (el.closest('a')?.getAttribute('aria-current'))) { const first = el.closest('nav').querySelector(`a[data-tab]:not([data-tab="${k}"])`); if (first) { location.hash = `p-${id}-${first.dataset.tab}`; return; } }
+    render();
+  },
+  tabadd: el => {
+    const id = el.closest('nav')?.dataset.pid, p = proj(id); if (!p) return;
+    const names = { trabalhar: 'Trabalhar', contador: 'Contador', notas: 'Notas', diario: 'Diário', fotos: 'Fotos', resumo: 'Receita' };
+    const { keys, off } = tabSet(Object.fromEntries(TAB_DEF.filter(k => k !== 'trabalhar' || workRec(p)).map(k => [k, 1])), !!workRec(p));
+    const hid = keys.filter(k => off.has(k)); if (!hid.length) return;
+    openDlg(`<div class="dform"><h2>${esc(tr('Adicionar aba'))}</h2><div class="chips wrap">${hid.map(k => `<button type="button" class="chip" data-act="tabput" data-k="${k}">+ ${esc(tr(names[k]))}</button>`).join('')}</div>
+      <div class="actions end"><button type="button" class="btn ghost" data-close>${esc(tr('Fechar'))}</button></div></div>`);
+  },
+  tabput: async el => {
+    const k = el.dataset.k;
+    if (k === 'contador' && prefs().cntTabOff) await setPref('cntTabOff', false);
+    await tabSave(T => ({ ...T, off: T.off.filter(x => x !== k), order: [...T.order.filter(x => x !== k), k] }));
+    document.querySelector('#dlg')?.close(); render();
+  },
+  tabdone: () => { tabEdit = false; render(); },
+  cset: el => {
+    const k = el.dataset.k, free = !!el.dataset.free, cur = +el.textContent || 0, lbl = k === 'rows' ? tr('Carreira') : tr('Pontos');
+    openDlg(`<form class="dform"><h2>${esc(lbl)}</h2><label class="f">${esc(tr('Digite o número'))}<input name="v" type="number" inputmode="numeric" min="0" step="1" value="${cur}" autofocus></label>
+      <div class="actions end"><button type="button" class="btn ghost" data-close>${esc(tr('Cancelar'))}</button><button class="btn primary">${esc(tr('Salvar'))}</button></div></form>`,
+      async fd => { const v = Math.max(0, Math.round(+fd.get('v') || 0)), d = v - cur; if (!d) return; const fake = { dataset: { k, d: String(d) } }; await (free ? ACT.fcnt(fake) : ACT.cnt(fake)); });
+    setTimeout(() => { const i = document.querySelector('#dlg [name=v]'); i?.focus(); i?.select(); }, 60);
+  },
   note2rec: async el => {
     const p = proj(el.dataset.id), r = p && recipe(p.recipeId); if (!r) return;
-    const ta = document.querySelector('textarea[data-note="p"]'), txt = (ta?.value ?? p.notes ?? '').trim(); if (!txt) { toast(tr('Escreva alguma nota primeiro')); return; }
+    const ta = document.querySelector('textarea[data-note="p"]'), rl = rcLines(p), txt = [(ta?.value ?? p.notes ?? '').trim(), rl.length ? `${tr('Pontos contados')}:\n${rl.join('\n')}` : ''].filter(Boolean).join('\n'); if (!txt) { toast(tr('Escreva alguma nota primeiro')); return; }
     const head = `${p.name} (${new Date().toLocaleDateString(LOCALE, { month: 'short', year: 'numeric' })}):`;
     const note = [(r.note || '').trim(), `${head}\n${txt}`].filter(Boolean).join('\n\n');
     await save('recipes', { ...r, note }); const rt = document.querySelector('textarea[data-note="r"]'); if (rt) rt.value = note;

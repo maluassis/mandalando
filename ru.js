@@ -1061,6 +1061,16 @@ const textos = {
   'Esconder a aba Contador nos projetos com receita escrita': 'Скрывать вкладку «Счётчик» в проектах с текстовой схемой',
   'Nesses projetos a contagem já acontece na aba Trabalhar, marcando as carreiras.': 'В этих проектах счёт уже идёт во вкладке «Работа», когда вы отмечаете ряды.',
   'Nova aba Notas no projeto: escreva o que aprendeu (ex.: “fiz 70 cm de correntinha e mediu 64”), salva sozinha. Com “Levar para as notas da receita”, a anotação fica na receita e aparece no alto dela, em “📝 Suas notas”, sempre que você usar de novo. E em Ajustes → Contador e leitor dá para esconder a aba Contador nos projetos com receita escrita.': 'Новая вкладка «Заметки» в проекте: запишите, что узнали (напр., «связала 70 см цепочки, вышло 64»), сохраняется сама. Кнопка «Перенести в заметки к схеме» оставляет запись в схеме, и она показывается вверху в «📝 Ваши заметки» при каждом использовании. А в Настройки → Счётчик и чтение можно скрыть вкладку «Счётчик» в проектах с текстовой схемой.',
+  'Toque para digitar': 'Нажмите, чтобы ввести',
+  'Digite o número': 'Введите число',
+  'Contar pontos': 'Считать петли',
+  'Para mudar, vá até essa carreira': 'Чтобы изменить, перейдите к этому ряду',
+  'Número guardado nesta carreira': 'Число сохранено в этом ряду',
+  'Pontos contados': 'Подсчитанные петли',
+  'Tirar a aba': 'Убрать вкладку',
+  'Adicionar aba': 'Добавить вкладку',
+  'Arraste as abas para mudar a ordem. × tira, + devolve.': 'Перетаскивайте вкладки, чтобы изменить порядок. × убирает, + возвращает.',
+  'Contador de pontos dentro da receita: na carreira em que você está, toque em “🔢 Contar pontos” para contar com +, +5, +10, +20 ou tocando no número para digitar. “Salvar” guarda o número na carreira (ex.: “🔢 200 pontos”) e ele aparece sozinho na aba Notas, indo junto quando você leva as notas para a receita. Na aba Contador também dá para tocar no número para digitar, e os pontos ganharam +5, +10 e +20. E as abas do projeto agora são suas: segure uma aba para editar, arraste para mudar a ordem, × para tirar e + para devolver.': 'Счётчик петель прямо в схеме: в текущем ряду нажмите «🔢 Считать петли» и считайте кнопками +, +5, +10, +20 или нажмите на число, чтобы ввести его. «Сохранить» записывает число в ряд (напр., «🔢 200 петель»), оно само появляется во вкладке «Заметки» и переносится вместе с заметками в схему. Во вкладке «Счётчик» тоже можно нажать на число и ввести его, а для петель появились +5, +10 и +20. И вкладки проекта теперь настраиваются: удерживайте вкладку, чтобы редактировать, перетаскивайте для порядка, × убирает, + возвращает.',
 };
 
 const padroes = [

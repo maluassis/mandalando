@@ -1095,6 +1095,16 @@ const textos = {
   'Esconder a aba Contador nos projetos com receita escrita': 'Hide the Counter tab in projects with a written recipe',
   'Nesses projetos a contagem já acontece na aba Trabalhar, marcando as carreiras.': 'In those projects counting already happens in the Work tab, by marking rows.',
   'Nova aba Notas no projeto: escreva o que aprendeu (ex.: “fiz 70 cm de correntinha e mediu 64”), salva sozinha. Com “Levar para as notas da receita”, a anotação fica na receita e aparece no alto dela, em “📝 Suas notas”, sempre que você usar de novo. E em Ajustes → Contador e leitor dá para esconder a aba Contador nos projetos com receita escrita.': 'New Notes tab in the project: write what you learned (e.g. “I made 70 cm of chain and it measured 64”), it saves by itself. With “Copy to the recipe notes”, the note stays with the recipe and shows at its top, in “📝 Your notes”, whenever you use it again. And in Settings → Counter and reader you can hide the Counter tab in projects with a written recipe.',
+  'Toque para digitar': 'Tap to type',
+  'Digite o número': 'Type the number',
+  'Contar pontos': 'Count stitches',
+  'Para mudar, vá até essa carreira': 'To change it, go to that row',
+  'Número guardado nesta carreira': 'Number saved on this row',
+  'Pontos contados': 'Counted stitches',
+  'Tirar a aba': 'Remove the tab',
+  'Adicionar aba': 'Add tab',
+  'Arraste as abas para mudar a ordem. × tira, + devolve.': 'Drag the tabs to change the order. × removes, + brings back.',
+  'Contador de pontos dentro da receita: na carreira em que você está, toque em “🔢 Contar pontos” para contar com +, +5, +10, +20 ou tocando no número para digitar. “Salvar” guarda o número na carreira (ex.: “🔢 200 pontos”) e ele aparece sozinho na aba Notas, indo junto quando você leva as notas para a receita. Na aba Contador também dá para tocar no número para digitar, e os pontos ganharam +5, +10 e +20. E as abas do projeto agora são suas: segure uma aba para editar, arraste para mudar a ordem, × para tirar e + para devolver.': 'Stitch counter inside the recipe: on the row you are on, tap “🔢 Count stitches” to count with +, +5, +10, +20 or by tapping the number to type it. “Save” keeps the number on the row (e.g. “🔢 200 stitches”) and it shows up by itself in the Notes tab, going along when you copy notes to the recipe. In the Counter tab you can also tap the number to type, and stitches got +5, +10 and +20. And the project tabs are now yours: hold a tab to edit, drag to reorder, × to remove and + to bring back.',
 };
 
 const padroes = [

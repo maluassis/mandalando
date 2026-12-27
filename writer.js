@@ -1015,6 +1015,35 @@ ${o.forPdf ? '' : `<button class="pdf" onclick="print()">${esc(T('Salvar como PD
   // texto da carreira original (para não precisar rolar até ela)
   const rowText = (g, k) => { for (const el of $$(`.frow[data-g="${g}"]:not([data-open])`)) { const a = +el.dataset.a, n = +el.dataset.n || 1; if (k >= a && k < a + n) return el; } return null; };
   const n1 = v => String(v).replace('.', ',');
+  // contador de pontos dentro da carreira: p.rowCnt[chave] = { n, s (salvo), lab, t }
+  const rcKey = el => `${el.dataset.g}:${el.dataset.a}`;
+  function rcFillAll(p) {
+    if (!p) return;
+    for (const el of $$('.frow')) {
+      const key = rcKey(el), rc = p.rowCnt?.[key], cur = el.classList.contains('cur') && !el.dataset.open;
+      let box = el.querySelector(':scope > .wcnt');
+      if (!cur && !rc?.s) { if (box) box.outerHTML = ''; continue; }
+      if (!box) { box = document.createElement('div'); box.className = 'wcnt'; el.appendChild(box); }
+      box.dataset.key = key;
+      const n = rc?.n || 0, open = cur && (el.dataset.rco === '1' || (rc && !rc.s));
+      if (!open) {
+        box.innerHTML = rc?.s ? `<button type="button" class="wrcb" data-act="rcopen">🔢 <b>${n}</b> ${esc(tr(n === 1 ? 'ponto' : 'pontos'))}</button>` : `<button type="button" class="wrcb add" data-act="rcopen">🔢 ${esc(tr('Contar pontos'))}</button>`;
+        continue;
+      }
+      box.innerHTML = `<div class="rcbox"><button type="button" class="rcnum" data-act="rcset" aria-label="${esc(tr('Digite o número'))}">${n}</button><span class="rclbl">${esc(tr('pontos'))}</span>
+        <div class="rcbtns"><button type="button" class="chip" data-act="rcstep" data-d="-1" aria-label="−1">−</button><button type="button" class="chip plus" data-act="rcstep" data-d="1" aria-label="+1">+</button>${[5, 10, 20].map(d => `<button type="button" class="chip" data-act="rcstep" data-d="${d}">+${d}</button>`).join('')}</div>
+        <div class="rcact"><button type="button" class="btn small primary" data-act="rcsave">✓ ${esc(tr('Salvar'))}</button><button type="button" class="btn small ghost" data-act="rcclear">${esc(tr('Apagar'))}</button></div></div>`;
+    }
+  }
+  async function rcPut(el, f) {
+    const r = recipe(follow?.rid), p = r && readerProject(r.id, follow.pid); if (!p) return;
+    const row = el.closest('.frow'), key = row && rcKey(row); if (!key) return;
+    const all = { ...(p.rowCnt || {}) }, cur = all[key] || { n: 0 };
+    const nx = f(cur, row);
+    if (nx === null) delete all[key];
+    else all[key] = { ...nx, lab: row.querySelector('.rlt')?.textContent || row.querySelector('.rnum')?.textContent || '', t: (row.querySelector('.ln')?.textContent || '').trim().slice(0, 60) };
+    await save('projects', { ...p, rowCnt: all }); rcFillAll(readerProject(r.id, follow.pid));
+  }
   function openFill(el, p, v) {
     const key = openKey(el, v), log = logOf(p, key), a = +el.dataset.a + (+el.dataset.sh || 0), w = el.dataset.word, goal = +el.dataset.goal || 0, est = +el.dataset.est || 0;
     const box = el.querySelector('.wopen'); if (!box) return;
@@ -1080,6 +1109,7 @@ ${o.forPdf ? '' : `<button class="pdf" onclick="print()">${esc(T('Salvar como PD
       if (s) for (const b of el.querySelectorAll('.rdots button')) { const k = +b.dataset.k; b.setAttribute('aria-label', a + k); b.textContent = a + k; }
       if (el.dataset.open) { openFill(el, p, gv(el)); sh[g] = s + Math.max(0, logOf(p, openKey(el, gv(el))).length - 1); }
     }
+    rcFillAll(p);
     for (const x of $$('.frow.wcycnow')) x.classList.remove('wcycnow');
     const oc = $('.frow.cur[data-cyc]'); if (oc) { const cy = cycOf(oc), len = logOf(p, openKey(oc, gv(oc))).length; rowText(oc.dataset.g, cy.f + len % cy.L)?.classList.add('wcycnow'); }
   }
@@ -1337,6 +1367,17 @@ ${o.forPdf ? '' : `<button class="pdf" onclick="print()">${esc(T('Salvar como PD
         setPos(curPos() + 1);
       },
       // medida opcional: fica na última carreira feita (ou edita uma anotada; vazio apaga)
+      rcopen: el => { const row = el.closest('.frow'); if (!row) return; if (!row.classList.contains('cur')) { toast(tr('Para mudar, vá até essa carreira')); return; } row.dataset.rco = '1'; rcFillAll(readerProject(follow.rid, follow.pid)); },
+      rcstep: el => { if (prefs().vibrate) navigator.vibrate?.(12); rcPut(el, c => ({ ...c, n: Math.max(0, (c.n || 0) + +el.dataset.d), s: 0 })); },
+      rcset: el => {
+        const cur = +el.textContent || 0;
+        openDlg(`<form class="dform"><h2>🔢 ${esc(tr('Pontos'))}</h2><label class="f">${esc(tr('Digite o número'))}<input name="v" type="number" inputmode="numeric" min="0" step="1" value="${cur}"></label>
+          <div class="actions end"><button type="button" class="btn ghost" data-close>${esc(tr('Cancelar'))}</button><button class="btn primary">${esc(tr('Salvar'))}</button></div></form>`,
+          async fd => { const v = Math.max(0, Math.round(+fd.get('v') || 0)); await rcPut(el, c => ({ ...c, n: v, s: 0 })); });
+        setTimeout(() => { const i = document.querySelector('#dlg [name=v]'); i?.focus(); i?.select(); }, 60);
+      },
+      rcsave: el => { const row = el.closest('.frow'); if (row) delete row.dataset.rco; rcPut(el, c => (c.n ? { ...c, s: 1 } : null)).then(() => toast(tr('Número guardado nesta carreira'))); },
+      rcclear: el => { const row = el.closest('.frow'); if (row) delete row.dataset.rco; rcPut(el, () => null); },
       womeas: async el => {
         const r = recipe(follow?.rid), p = r && readerProject(r.id, follow.pid), s = r && stepsOf(r)[curPos()];
         const row = el.closest('.frow'), key = row?.querySelector('.wopen')?.dataset.key || el.closest('.wodlg')?.dataset.key || s?.open; if (!p || !key) return;

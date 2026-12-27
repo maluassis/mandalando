@@ -1052,6 +1052,16 @@ const textos = {
   'Esconder a aba Contador nos projetos com receita escrita': '在有文字图解的作品中隐藏“计数器”标签',
   'Nesses projetos a contagem já acontece na aba Trabalhar, marcando as carreiras.': '这些作品在“开工”标签里标记行时就已经在计数了。',
   'Nova aba Notas no projeto: escreva o que aprendeu (ex.: “fiz 70 cm de correntinha e mediu 64”), salva sozinha. Com “Levar para as notas da receita”, a anotação fica na receita e aparece no alto dela, em “📝 Suas notas”, sempre que você usar de novo. E em Ajustes → Contador e leitor dá para esconder a aba Contador nos projetos com receita escrita.': '作品里新增“笔记”标签：写下你的心得（例如“钩了 70 厘米锁针，量出来 64”），自动保存。点“复制到图解笔记”，笔记会留在图解里，以后再用时显示在顶部“📝 你的笔记”中。在“设置 → 计数器和阅读器”里还可以在有文字图解的作品中隐藏“计数器”标签。',
+  'Toque para digitar': '点按输入',
+  'Digite o número': '输入数字',
+  'Contar pontos': '数针',
+  'Para mudar, vá até essa carreira': '要修改，请先到那一行',
+  'Número guardado nesta carreira': '数字已保存在这一行',
+  'Pontos contados': '已数的针数',
+  'Tirar a aba': '移除标签',
+  'Adicionar aba': '添加标签',
+  'Arraste as abas para mudar a ordem. × tira, + devolve.': '拖动标签改变顺序。× 移除，+ 恢复。',
+  'Contador de pontos dentro da receita: na carreira em que você está, toque em “🔢 Contar pontos” para contar com +, +5, +10, +20 ou tocando no número para digitar. “Salvar” guarda o número na carreira (ex.: “🔢 200 pontos”) e ele aparece sozinho na aba Notas, indo junto quando você leva as notas para a receita. Na aba Contador também dá para tocar no número para digitar, e os pontos ganharam +5, +10 e +20. E as abas do projeto agora são suas: segure uma aba para editar, arraste para mudar a ordem, × para tirar e + para devolver.': '图解里的数针器：在你当前的那一行点“🔢 数针”，用 +、+5、+10、+20 计数，或点数字直接输入。“保存”会把数字记在这一行（例如“🔢 200 针”），并自动出现在“笔记”标签里，复制笔记到图解时也会带上。“计数器”标签里也可以点数字输入，针数增加了 +5、+10、+20。作品的标签现在可以自定义：按住一个标签进入编辑，拖动改顺序，× 移除，+ 恢复。',
 };
 
 const padroes = [
