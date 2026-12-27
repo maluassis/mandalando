@@ -1,5 +1,8 @@
 // Novidades de cada versão, da mais nova para a mais antiga. Ao lançar uma versão, acrescente uma entrada no topo.
 export const NEWS = [
+  { v: '0.53.0', d: '2026-12-27', items: [
+    'Nova aba Notas no projeto: escreva o que aprendeu (ex.: “fiz 70 cm de correntinha e mediu 64”), salva sozinha. Com “Levar para as notas da receita”, a anotação fica na receita e aparece no alto dela, em “📝 Suas notas”, sempre que você usar de novo. E em Ajustes → Contador e leitor dá para esconder a aba Contador nos projetos com receita escrita.',
+  ] },
   { v: '0.52.4', d: '2026-12-27', items: [
     'Ajustes mais enxutos: “Nuvem e sincronização” e “Backup e dados” viraram uma seção só, “Dados, backup e nuvem”, com o OneDrive em cima e o backup logo abaixo.',
   ] },

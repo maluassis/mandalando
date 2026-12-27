@@ -1038,6 +1038,20 @@ const textos = {
   'Dados, backup e nuvem': '数据、备份和云端',
   'só neste aparelho': '仅在本设备',
   'Ajustes mais enxutos: “Nuvem e sincronização” e “Backup e dados” viraram uma seção só, “Dados, backup e nuvem”, com o OneDrive em cima e o backup logo abaixo.': '设置更简洁：“云端和同步”和“备份和数据”合并成一个部分“数据、备份和云端”，OneDrive 在上面，备份在下面。',
+  'Notas deste projeto': '本作品的笔记',
+  'Ex.: fiz 70 cm de correntinha, mas depois dos primeiros pontos mediu 64 cm. Com a linha Anne e a agulha 3,5 mm preciso de uns 78 cm.': '例如：我钩了 70 厘米锁针，钩完前几针后只有 64 厘米。用这种线和 3.5 毫米钩针大约需要 78 厘米。',
+  'Salva sozinha enquanto você escreve.': '边写边自动保存。',
+  'Levar para as notas da receita': '复制到图解笔记',
+  'Notas da receita': '图解笔记',
+  'Ficam na receita: aparecem no alto dela toda vez que você usar, em qualquer projeto. Bom para “da próxima vez…”.': '保存在图解里：以后在任何作品中用这个图解时都会显示在顶部。适合写“下次……”。',
+  'Ex.: a correntinha encolhe uns 8%: faça mais do que a medida pede.': '例如：锁针会缩约 8%，要比尺寸多钩一些。',
+  'Escreva alguma nota primeiro': '先写点笔记',
+  'Levei para as notas da receita': '已复制到图解笔记',
+  'Suas notas': '你的笔记',
+  'Editar notas': '编辑笔记',
+  'Esconder a aba Contador nos projetos com receita escrita': '在有文字图解的作品中隐藏“计数器”标签',
+  'Nesses projetos a contagem já acontece na aba Trabalhar, marcando as carreiras.': '这些作品在“开工”标签里标记行时就已经在计数了。',
+  'Nova aba Notas no projeto: escreva o que aprendeu (ex.: “fiz 70 cm de correntinha e mediu 64”), salva sozinha. Com “Levar para as notas da receita”, a anotação fica na receita e aparece no alto dela, em “📝 Suas notas”, sempre que você usar de novo. E em Ajustes → Contador e leitor dá para esconder a aba Contador nos projetos com receita escrita.': '作品里新增“笔记”标签：写下你的心得（例如“钩了 70 厘米锁针，量出来 64”），自动保存。点“复制到图解笔记”，笔记会留在图解里，以后再用时显示在顶部“📝 你的笔记”中。在“设置 → 计数器和阅读器”里还可以在有文字图解的作品中隐藏“计数器”标签。',
 };
 
 const padroes = [

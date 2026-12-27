@@ -9,7 +9,7 @@ import { createStock, ICON_SCAN } from './stock.js';
 import { createMeasures } from './measures.js';
 import { createCatalog } from './catalog.js';
 import { createWriter } from './writer.js';
-const APP_VERSION = '0.52.4';
+const APP_VERSION = '0.53.0';
 
 /* ---------- utilidades ---------- */
 const $ = (s, r = document) => r.querySelector(s);
@@ -246,6 +246,8 @@ const SET_PAGES = {
       <button class="btn" data-act="palnew" style="margin-top:12px">+ Criar minha paleta</button></div>`,
   contador: () => `<div class="card"><h2>Contador</h2>
       <label class="switch"><input type="checkbox" data-pref="vibrate" ${prefs().vibrate ? 'checked' : ''}> Vibrar a cada toque no contador</label>
+      <label class="switch"><input type="checkbox" data-pref="cntTabOff" ${prefs().cntTabOff ? 'checked' : ''}> Esconder a aba Contador nos projetos com receita escrita</label>
+      <p class="hint" style="margin-top:4px">Nesses projetos a contagem já acontece na aba Trabalhar, marcando as carreiras.</p>
       <p class="hint" style="margin-top:8px">“Manter tela ligada” e “zerar pontos ao passar de carreira” ficam no próprio contador, em cada projeto.</p></div>
     <div class="card"><h2>Aviso de pausa</h2>
       <label class="switch"><input type="checkbox" data-pref="brkOn" ${brk().on ? 'checked' : ''}> Avisar durante a sessão para fazer uma pausa</label>
@@ -1036,8 +1038,9 @@ function vProject(id, tab) {
   const ss = sessionsOf(id), min = minutesOf(id);
   const metaLine = [p.startDate && `Início ${fmtDate(p.startDate)}`, p.endDate && `fim ${fmtDate(p.endDate)}`, min && fmtMin(min)].filter(Boolean).join(' · ');
   const wr = workRec(p); if (tab === 'trabalhar' && !wr) tab = 'contador';
-  const tabs = { ...(wr ? { trabalhar: 'Trabalhar' } : {}), contador: 'Contador', diario: `Diário${ss.length ? ` (${ss.length})` : ''}`, fotos: `Fotos${photosOf(id).length ? ` (${photosOf(id).length})` : ''}`, resumo: 'Receita' };
-  const body = { trabalhar: () => writer.followView(wr.id, p.id, true), contador: tCounter, diario: tDiary, fotos: tPhotos, resumo: tSummary }[tab] || tSummary;
+  const cntOff = wr && prefs().cntTabOff && tab !== 'contador';
+  const tabs = { ...(wr ? { trabalhar: 'Trabalhar' } : {}), ...(cntOff ? {} : { contador: 'Contador' }), notas: `Notas${p.notes || recipe(p.recipeId)?.note ? ' •' : ''}`, diario: `Diário${ss.length ? ` (${ss.length})` : ''}`, fotos: `Fotos${photosOf(id).length ? ` (${photosOf(id).length})` : ''}`, resumo: 'Receita' };
+  const body = { trabalhar: () => writer.followView(wr.id, p.id, true), contador: tCounter, notas: tNotes, diario: tDiary, fotos: tPhotos, resumo: tSummary }[tab] || tSummary;
   const hasCover = !!coverOf(p);
   return `<header class="phead${hasCover ? '' : ' nophoto'}">${hasCover ? coverHtml(p) : ''}
     <div class="top"><a class="icon-btn" href="#projetos" aria-label="Voltar"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></a><a class="icon-btn" href="#editar-${id}" aria-label="Editar projeto">✎</a></div>
@@ -1099,6 +1102,29 @@ function tCounter(p) {
   </section>`;
 }
 
+// aba Notas: as do projeto e as da receita (estas aparecem sempre que a receita for usada); salvam sozinhas
+function tNotes(p) {
+  const r = recipe(p.recipeId);
+  return `<section class="band pnotes">
+    <div class="card"><h2>${esc(tr('Notas deste projeto'))}</h2>
+      <textarea class="notearea" data-note="p" data-id="${p.id}" rows="8" placeholder="${esc(tr('Ex.: fiz 70 cm de correntinha, mas depois dos primeiros pontos mediu 64 cm. Com a linha Anne e a agulha 3,5 mm preciso de uns 78 cm.'))}">${esc(p.notes || '')}</textarea>
+      <p class="hint nsaved" aria-live="polite">${esc(tr('Salva sozinha enquanto você escreve.'))}</p>
+      ${r ? `<button type="button" class="btn small" data-act="note2rec" data-id="${p.id}">↓ ${esc(tr('Levar para as notas da receita'))}</button>` : ''}</div>
+    ${r ? `<div class="card"><h2>${esc(tr('Notas da receita'))} <small class="muted" translate="no">${esc(r.title || '')}</small></h2>
+      <p class="muted">${esc(tr('Ficam na receita: aparecem no alto dela toda vez que você usar, em qualquer projeto. Bom para “da próxima vez…”.'))}</p>
+      <textarea class="notearea" data-note="r" data-id="${r.id}" rows="6" placeholder="${esc(tr('Ex.: a correntinha encolhe uns 8%: faça mais do que a medida pede.'))}">${esc(r.note || '')}</textarea>
+      <p class="hint nsaved" aria-live="polite"></p></div>` : ''}
+  </section>`;
+}
+let noteT = 0;
+async function saveNote(t) {
+  const v = t.value, id = t.dataset.id;
+  if (t.dataset.note === 'p') { const p = proj(id); if (!p || (p.notes || '') === v) return; await save('projects', { ...p, notes: v }); }
+  else { const r = recipe(id); if (!r || (r.note || '') === v) return; await save('recipes', { ...r, note: v }); }
+  const h = t.parentElement.querySelector('.nsaved'); if (h) h.textContent = '✓ ' + tr('Salvo');
+}
+document.addEventListener('input', e => { const t = e.target.closest?.('textarea[data-note]'); if (!t) return; clearTimeout(noteT); noteT = setTimeout(() => saveNote(t), 700); });
+document.addEventListener('focusout', e => { const t = e.target.closest?.('textarea[data-note]'); if (t) { clearTimeout(noteT); saveNote(t); } });
 function tDiary(p) {
   const ss = sessionsOf(p.id), min = minutesOf(p.id);
   const rows = ss.map(s => {
@@ -2542,6 +2568,14 @@ function photoView(id) {
 
 /* ---------- ações (cliques) ---------- */
 const ACT = {
+  note2rec: async el => {
+    const p = proj(el.dataset.id), r = p && recipe(p.recipeId); if (!r) return;
+    const ta = document.querySelector('textarea[data-note="p"]'), txt = (ta?.value ?? p.notes ?? '').trim(); if (!txt) { toast(tr('Escreva alguma nota primeiro')); return; }
+    const head = `${p.name} (${new Date().toLocaleDateString(LOCALE, { month: 'short', year: 'numeric' })}):`;
+    const note = [(r.note || '').trim(), `${head}\n${txt}`].filter(Boolean).join('\n\n');
+    await save('recipes', { ...r, note }); const rt = document.querySelector('textarea[data-note="r"]'); if (rt) rt.value = note;
+    toast(tr('Levei para as notas da receita'));
+  },
   homeedit: () => hedStart(),
   hedone: () => hedStop(),
   hemore: () => homeEdit(),

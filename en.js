@@ -1081,6 +1081,20 @@ const textos = {
   'Dados, backup e nuvem': 'Data, backup and cloud',
   'só neste aparelho': 'only on this device',
   'Ajustes mais enxutos: “Nuvem e sincronização” e “Backup e dados” viraram uma seção só, “Dados, backup e nuvem”, com o OneDrive em cima e o backup logo abaixo.': 'Leaner Settings: “Cloud and sync” and “Backup and data” are now one section, “Data, backup and cloud”, with OneDrive on top and backup right below.',
+  'Notas deste projeto': 'Notes for this project',
+  'Ex.: fiz 70 cm de correntinha, mas depois dos primeiros pontos mediu 64 cm. Com a linha Anne e a agulha 3,5 mm preciso de uns 78 cm.': 'E.g.: I made 70 cm of chain, but after the first stitches it measured 64 cm. With this yarn and a 3.5 mm hook I need about 78 cm.',
+  'Salva sozinha enquanto você escreve.': 'Saves by itself as you type.',
+  'Levar para as notas da receita': 'Copy to the recipe notes',
+  'Notas da receita': 'Recipe notes',
+  'Ficam na receita: aparecem no alto dela toda vez que você usar, em qualquer projeto. Bom para “da próxima vez…”.': 'They stay with the recipe: they show at its top every time you use it, in any project. Good for “next time…”.',
+  'Ex.: a correntinha encolhe uns 8%: faça mais do que a medida pede.': 'E.g.: the chain shrinks about 8%: make more than the measurement asks.',
+  'Escreva alguma nota primeiro': 'Write a note first',
+  'Levei para as notas da receita': 'Copied to the recipe notes',
+  'Suas notas': 'Your notes',
+  'Editar notas': 'Edit notes',
+  'Esconder a aba Contador nos projetos com receita escrita': 'Hide the Counter tab in projects with a written recipe',
+  'Nesses projetos a contagem já acontece na aba Trabalhar, marcando as carreiras.': 'In those projects counting already happens in the Work tab, by marking rows.',
+  'Nova aba Notas no projeto: escreva o que aprendeu (ex.: “fiz 70 cm de correntinha e mediu 64”), salva sozinha. Com “Levar para as notas da receita”, a anotação fica na receita e aparece no alto dela, em “📝 Suas notas”, sempre que você usar de novo. E em Ajustes → Contador e leitor dá para esconder a aba Contador nos projetos com receita escrita.': 'New Notes tab in the project: write what you learned (e.g. “I made 70 cm of chain and it measured 64”), it saves by itself. With “Copy to the recipe notes”, the note stays with the recipe and shows at its top, in “📝 Your notes”, whenever you use it again. And in Settings → Counter and reader you can hide the Counter tab in projects with a written recipe.',
 };
 
 const padroes = [

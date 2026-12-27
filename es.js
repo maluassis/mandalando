@@ -1039,6 +1039,20 @@ const textos = {
   'Dados, backup e nuvem': 'Datos, copia de seguridad y nube',
   'só neste aparelho': 'solo en este dispositivo',
   'Ajustes mais enxutos: “Nuvem e sincronização” e “Backup e dados” viraram uma seção só, “Dados, backup e nuvem”, com o OneDrive em cima e o backup logo abaixo.': 'Ajustes más compactos: “Nube y sincronización” y “Copia de seguridad y datos” ahora son una sola sección, “Datos, copia de seguridad y nube”, con OneDrive arriba y la copia justo debajo.',
+  'Notas deste projeto': 'Notas de este proyecto',
+  'Ex.: fiz 70 cm de correntinha, mas depois dos primeiros pontos mediu 64 cm. Com a linha Anne e a agulha 3,5 mm preciso de uns 78 cm.': 'Ej.: hice 70 cm de cadeneta, pero después de los primeros puntos midió 64 cm. Con este hilo y la aguja de 3,5 mm necesito unos 78 cm.',
+  'Salva sozinha enquanto você escreve.': 'Se guarda sola mientras escribes.',
+  'Levar para as notas da receita': 'Llevar a las notas de la receta',
+  'Notas da receita': 'Notas de la receta',
+  'Ficam na receita: aparecem no alto dela toda vez que você usar, em qualquer projeto. Bom para “da próxima vez…”.': 'Quedan en la receta: aparecen arriba cada vez que la uses, en cualquier proyecto. Bueno para “la próxima vez…”.',
+  'Ex.: a correntinha encolhe uns 8%: faça mais do que a medida pede.': 'Ej.: la cadeneta encoge un 8%: haz más de lo que pide la medida.',
+  'Escreva alguma nota primeiro': 'Escribe alguna nota primero',
+  'Levei para as notas da receita': 'Llevado a las notas de la receta',
+  'Suas notas': 'Tus notas',
+  'Editar notas': 'Editar notas',
+  'Esconder a aba Contador nos projetos com receita escrita': 'Ocultar la pestaña Contador en los proyectos con receta escrita',
+  'Nesses projetos a contagem já acontece na aba Trabalhar, marcando as carreiras.': 'En esos proyectos el conteo ya ocurre en la pestaña Trabajar, marcando las vueltas.',
+  'Nova aba Notas no projeto: escreva o que aprendeu (ex.: “fiz 70 cm de correntinha e mediu 64”), salva sozinha. Com “Levar para as notas da receita”, a anotação fica na receita e aparece no alto dela, em “📝 Suas notas”, sempre que você usar de novo. E em Ajustes → Contador e leitor dá para esconder a aba Contador nos projetos com receita escrita.': 'Nueva pestaña Notas en el proyecto: escribe lo que aprendiste (ej.: “hice 70 cm de cadeneta y midió 64”), se guarda sola. Con “Llevar a las notas de la receta”, la nota queda en la receta y aparece arriba, en “📝 Tus notas”, cada vez que la uses. Y en Ajustes → Contador y lector puedes ocultar la pestaña Contador en los proyectos con receta escrita.',
 };
 
 const padroes = [

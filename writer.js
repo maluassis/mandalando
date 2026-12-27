@@ -1149,6 +1149,13 @@ ${o.forPdf ? '' : `<button class="pdf" onclick="print()">${esc(T('Salvar como PD
           return `<nav class="wfnav" aria-label="Partes da receita"><button type="button" class="chip small" data-act="wjump" data-g="cur">📍 Onde parei</button>${G.map(g => `<button type="button" class="chip small${PV.A?.key === g.key ? ' on' : ''}" data-act="wjump" data-g="${g.gs}" translate="no">${done(g) ? '✓ ' : ''}${esc(g.title)}</button>`).join('')}</nav>`;
         })()}</div>
       <div id="ytbox" hidden></div>
+      ${(() => { // notas: as da receita (para a próxima vez) e as deste projeto, no alto da receita
+        const rn = (r.note || '').trim(), pn0 = (p.notes || '').trim(), pn = rn.includes(pn0) ? '' : pn0; if (!rn && !pn) return '';
+        const first = (rn || pn).split('\n').find(l => l.trim() && !/\):\s*$/.test(l)) || '';
+        return `<details class="wnotes"><summary>📝 <b>${esc(tr('Suas notas'))}</b> <span class="muted">${esc(first.slice(0, 60))}${first.length > 60 ? '…' : ''}</span></summary>
+          ${rn ? `<h3>${esc(tr('Notas da receita'))}</h3><p class="notes">${esc(rn)}</p>` : ''}${pn ? `<h3>${esc(tr('Notas deste projeto'))}</h3><p class="notes">${esc(pn)}</p>` : ''}
+          <a class="chip small" href="#p-${p.id}-notas">✎ ${esc(tr('Editar notas'))}</a></details>`;
+      })()}
       ${n ? '' : '<p class="hint">Esta receita ainda não tem carreiras numeradas. Use “+ Rnd” no editor para que o app acompanhe onde você está.</p>'}
       <p class="hint">${PV.A ? 'Toque numa carreira para dizer que você está nela. Cada parte guarda o seu progresso: dá para ir de uma parte para outra.' : 'Toque numa carreira para dizer que você está nela.'}</p>
       ${textHtml(r, cur, PV.gcur ? { gcur: PV.gcur } : {})}

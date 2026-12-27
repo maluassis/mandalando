@@ -1038,6 +1038,20 @@ const textos = {
   'Dados, backup e nuvem': 'データ・バックアップ・クラウド',
   'só neste aparelho': 'この端末のみ',
   'Ajustes mais enxutos: “Nuvem e sincronização” e “Backup e dados” viraram uma seção só, “Dados, backup e nuvem”, com o OneDrive em cima e o backup logo abaixo.': '設定をすっきり：「クラウドと同期」と「バックアップとデータ」を1つのセクション「データ・バックアップ・クラウド」にまとめました。上が OneDrive、その下がバックアップです。',
+  'Notas deste projeto': 'このプロジェクトのメモ',
+  'Ex.: fiz 70 cm de correntinha, mas depois dos primeiros pontos mediu 64 cm. Com a linha Anne e a agulha 3,5 mm preciso de uns 78 cm.': '例：くさり編みを70cm編んだが、最初の数段で64cmに。この糸と3.5mmのかぎ針なら約78cm必要。',
+  'Salva sozinha enquanto você escreve.': '書くそばから自動で保存されます。',
+  'Levar para as notas da receita': 'レシピのメモに移す',
+  'Notas da receita': 'レシピのメモ',
+  'Ficam na receita: aparecem no alto dela toda vez que você usar, em qualquer projeto. Bom para “da próxima vez…”.': 'レシピに残り、どのプロジェクトで使っても上に表示されます。「次は…」のメモに。',
+  'Ex.: a correntinha encolhe uns 8%: faça mais do que a medida pede.': '例：くさりは約8%縮むので、寸法より多めに。',
+  'Escreva alguma nota primeiro': '先にメモを書いてください',
+  'Levei para as notas da receita': 'レシピのメモに移しました',
+  'Suas notas': 'あなたのメモ',
+  'Editar notas': 'メモを編集',
+  'Esconder a aba Contador nos projetos com receita escrita': '文字レシピのあるプロジェクトでは「カウンター」タブを隠す',
+  'Nesses projetos a contagem já acontece na aba Trabalhar, marcando as carreiras.': 'これらのプロジェクトでは「作業」タブで段に印をつければカウントされます。',
+  'Nova aba Notas no projeto: escreva o que aprendeu (ex.: “fiz 70 cm de correntinha e mediu 64”), salva sozinha. Com “Levar para as notas da receita”, a anotação fica na receita e aparece no alto dela, em “📝 Suas notas”, sempre que você usar de novo. E em Ajustes → Contador e leitor dá para esconder a aba Contador nos projetos com receita escrita.': 'プロジェクトに「メモ」タブを追加：わかったこと（例：「くさり70cm編んだら64cmに」）を書くと自動保存。「レシピのメモに移す」でメモがレシピに残り、次に使うとき上部の「📝 あなたのメモ」に表示されます。設定 → カウンターと閲覧で、文字レシピのあるプロジェクトの「カウンター」タブを隠すこともできます。',
 };
 
 const padroes = [

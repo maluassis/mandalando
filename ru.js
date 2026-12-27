@@ -1047,6 +1047,20 @@ const textos = {
   'Dados, backup e nuvem': 'Данные, резервная копия и облако',
   'só neste aparelho': 'только на этом устройстве',
   'Ajustes mais enxutos: “Nuvem e sincronização” e “Backup e dados” viraram uma seção só, “Dados, backup e nuvem”, com o OneDrive em cima e o backup logo abaixo.': 'Настройки стали проще: «Облако и синхронизация» и «Резервная копия и данные» объединены в один раздел «Данные, резервная копия и облако»: OneDrive сверху, резервная копия под ним.',
+  'Notas deste projeto': 'Заметки к этому проекту',
+  'Ex.: fiz 70 cm de correntinha, mas depois dos primeiros pontos mediu 64 cm. Com a linha Anne e a agulha 3,5 mm preciso de uns 78 cm.': 'Напр.: связала 70 см цепочки, а после первых столбиков вышло 64 см. С этой пряжей и крючком 3,5 мм нужно около 78 см.',
+  'Salva sozinha enquanto você escreve.': 'Сохраняется сама, пока вы пишете.',
+  'Levar para as notas da receita': 'Перенести в заметки к схеме',
+  'Notas da receita': 'Заметки к схеме',
+  'Ficam na receita: aparecem no alto dela toda vez que você usar, em qualquer projeto. Bom para “da próxima vez…”.': 'Хранятся в схеме: показываются вверху каждый раз, когда вы её используете, в любом проекте. Удобно для «в следующий раз…».',
+  'Ex.: a correntinha encolhe uns 8%: faça mais do que a medida pede.': 'Напр.: цепочка садится примерно на 8%: вяжите больше, чем по мерке.',
+  'Escreva alguma nota primeiro': 'Сначала напишите заметку',
+  'Levei para as notas da receita': 'Перенесено в заметки к схеме',
+  'Suas notas': 'Ваши заметки',
+  'Editar notas': 'Изменить заметки',
+  'Esconder a aba Contador nos projetos com receita escrita': 'Скрывать вкладку «Счётчик» в проектах с текстовой схемой',
+  'Nesses projetos a contagem já acontece na aba Trabalhar, marcando as carreiras.': 'В этих проектах счёт уже идёт во вкладке «Работа», когда вы отмечаете ряды.',
+  'Nova aba Notas no projeto: escreva o que aprendeu (ex.: “fiz 70 cm de correntinha e mediu 64”), salva sozinha. Com “Levar para as notas da receita”, a anotação fica na receita e aparece no alto dela, em “📝 Suas notas”, sempre que você usar de novo. E em Ajustes → Contador e leitor dá para esconder a aba Contador nos projetos com receita escrita.': 'Новая вкладка «Заметки» в проекте: запишите, что узнали (напр., «связала 70 см цепочки, вышло 64»), сохраняется сама. Кнопка «Перенести в заметки к схеме» оставляет запись в схеме, и она показывается вверху в «📝 Ваши заметки» при каждом использовании. А в Настройки → Счётчик и чтение можно скрыть вкладку «Счётчик» в проектах с текстовой схемой.',
 };
 
 const padroes = [

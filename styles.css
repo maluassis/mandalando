@@ -1092,3 +1092,13 @@ body.wmode .wfnavbtns{display:none}
 .wfnavbtns{display:flex;gap:6px;margin-left:auto;flex:none}
 .wfnavbtns .chip{display:grid;place-items:center}
 .wfnavbtns svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+
+/* notas do projeto e da receita */
+.notearea{width:100%;min-height:9em;font:inherit;line-height:1.5;padding:10px 12px;border-radius:12px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);resize:vertical}
+.pnotes .card h2 small{font-size:.6em;font-weight:700;margin-left:4px}
+.pnotes .nsaved{margin:6px 0 10px}
+.wnotes{margin:0 0 12px;padding:10px 14px;border-radius:14px;background:color-mix(in srgb,#ffd54f 22%,var(--card));border:1px solid color-mix(in srgb,#ffd54f 55%,transparent)}
+.wnotes summary{cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.wnotes[open] summary .muted{display:none}
+.wnotes h3{margin:12px 0 4px;font-size:.95em}
+.wnotes .notes{white-space:pre-wrap;margin:0 0 6px}
