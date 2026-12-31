@@ -1,5 +1,8 @@
 // Novidades de cada versão, da mais nova para a mais antiga. Ao lançar uma versão, acrescente uma entrada no topo.
 export const NEWS = [
+  { v: '0.57.0', d: '2026-12-31', items: [
+    'Vários contadores na mesma carreira: no 🔢 Contar, toque em “+ Outro contador”. Cada um conta Pontos, Repetições ou, para o crochê filé, ▢ Abertos e ■ Fechados. Para tirar um contador a mais, toque no ✕ ao lado dele. O resumo de contagens do projeto mostra todos.',
+  ] },
   { v: '0.56.5', d: '2026-12-31', items: [
     'No trecho “até a medida”, novo botão − Carreira ao lado do + Carreira: cada toque desfaz a última carreira marcada. Se ela tiver medida anotada, o app pergunta antes.',
   ] },

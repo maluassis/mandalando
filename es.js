@@ -1121,6 +1121,14 @@ const textos = {
   'Voltar até aqui apaga as medidas anotadas nas carreiras depois dela. Continuar?': 'Volver hasta aquí borra las medidas anotadas en las vueltas siguientes. ¿Continuar?',
   'Desfazer a última carreira': 'Deshacer la última vuelta',
   'Desfazer a última carreira apaga a medida anotada nela. Continuar?': 'Deshacer la última vuelta borra la medida anotada en ella. ¿Continuar?',
+  'Abertos': 'Abiertos',
+  'Fechados': 'Rellenos',
+  'aberto': 'abierto',
+  'abertos': 'abiertos',
+  'fechado': 'relleno',
+  'fechados': 'rellenos',
+  'Outro contador': 'Otro contador',
+  'Tirar este contador': 'Quitar este contador',
 };
 
 const padroes = [

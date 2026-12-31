@@ -1120,6 +1120,14 @@ const textos = {
   'Voltar até aqui apaga as medidas anotadas nas carreiras depois dela. Continuar?': 'ここまで戻ると、その後の段に記録した寸法が消えます。続けますか？',
   'Desfazer a última carreira': '最後の段を取り消す',
   'Desfazer a última carreira apaga a medida anotada nela. Continuar?': '最後の段を取り消すと、その段に記録した寸法が消えます。続けますか？',
+  'Abertos': '空きマス',
+  'Fechados': '埋めマス',
+  'aberto': '空きマス',
+  'abertos': '空きマス',
+  'fechado': '埋めマス',
+  'fechados': '埋めマス',
+  'Outro contador': 'カウンターを追加',
+  'Tirar este contador': 'このカウンターを外す',
 };
 
 const padroes = [

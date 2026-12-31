@@ -9,7 +9,7 @@ import { createStock, ICON_SCAN } from './stock.js';
 import { createMeasures } from './measures.js';
 import { createCatalog } from './catalog.js';
 import { createWriter } from './writer.js';
-const APP_VERSION = '0.56.5';
+const APP_VERSION = '0.57.0';
 
 /* ---------- utilidades ---------- */
 const $ = (s, r = document) => r.querySelector(s);
@@ -1234,7 +1234,8 @@ function tNotes(p) {
       <p class="hint nsaved" aria-live="polite"></p></div>` : ''}
   </section>`;
 }
-const rcLines = p => Object.values(p.rowCnt || {}).filter(x => x.s && x.n).map(x => `${x.lab || '?'}: ${x.n}${x.u === 'r' ? ' ' + tr(x.n === 1 ? 'repetição' : 'repetições') : ''}${x.t ? ` (${x.t.length > 40 ? x.t.slice(0, 40) + '…' : x.t})` : ''}`);
+const RCW = { r: ['repetição', 'repetições'], a: ['aberto', 'abertos'], f: ['fechado', 'fechados'] };
+const rcLines = p => Object.values(p.rowCnt || {}).filter(x => x.s && (x.n || x.x?.some(o => o.n))).map(x => `${x.lab || '?'}: ${[{ n: x.n || 0, u: x.u }, ...(x.x || [])].filter((o, i) => o.n || !i).map(o => `${o.n || 0}${RCW[o.u] ? ' ' + tr(RCW[o.u][o.n === 1 ? 0 : 1]) : ''}`).join(' · ')}${x.t ? ` (${x.t.length > 40 ? x.t.slice(0, 40) + '…' : x.t})` : ''}`);
 let noteT = 0;
 async function saveNote(t) {
   const v = t.value, id = t.dataset.id;

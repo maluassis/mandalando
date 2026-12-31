@@ -1021,9 +1021,12 @@ ${o.forPdf ? '' : `<button class="pdf" onclick="print()">${esc(T('Salvar como PD
   // texto da carreira original (para não precisar rolar até ela)
   const rowText = (g, k) => { for (const el of $$(`.frow[data-g="${g}"]:not([data-open])`)) { const a = +el.dataset.a, n = +el.dataset.n || 1; if (k >= a && k < a + n) return el; } return null; };
   const n1 = v => String(v).replace('.', ',');
-  // contador de pontos dentro da carreira: p.rowCnt[chave] = { n, s (salvo), lab, t }
+  // contadores dentro da carreira: p.rowCnt[chave] = { n, u, s (salvo), lab, t, x: [{ n, u }] (contadores a mais) }
   const rcKey = el => `${el.dataset.g}:${el.dataset.a}`;
-  const rcWord = (u, n) => tr(u === 'r' ? (n === 1 ? 'repetição' : 'repetições') : (n === 1 ? 'ponto' : 'pontos'));
+  const RCU = { p: ['🔢', 'Pontos', 'ponto', 'pontos'], r: ['🔁', 'Repetições', 'repetição', 'repetições'], a: ['▢', 'Abertos', 'aberto', 'abertos'], f: ['■', 'Fechados', 'fechado', 'fechados'] };
+  const rcU = u => RCU[u] ? u : 'p';
+  const rcWord = (u, n) => tr(RCU[rcU(u)][n === 1 ? 2 : 3]);
+  const rcList = (rc, el) => [{ n: rc?.n || 0, u: rcU(rc?.u || el?.dataset.rcu) }, ...(rc?.x || []).map(c => ({ n: c.n || 0, u: rcU(c.u) }))];
   function rcFillAll(p) {
     if (!p) return;
     for (const el of $$('.frow')) {
@@ -1032,18 +1035,21 @@ ${o.forPdf ? '' : `<button class="pdf" onclick="print()">${esc(T('Salvar como PD
       if (!cur && !rc?.s) { if (box) box.outerHTML = ''; continue; }
       if (!box) { box = document.createElement('div'); box.className = 'wcnt'; el.appendChild(box); }
       box.dataset.key = key;
-      const n = rc?.n || 0, open = cur && (el.dataset.rco === '1' || (rc && !rc.s)), u = rc?.u || el.dataset.rcu || 'p';
-      const word = rcWord(u, n), ic = u === 'r' ? '🔁' : '🔢';
+      const cs = rcList(rc, el), open = cur && (el.dataset.rco === '1' || (rc && !rc.s));
       if (!open) {
-        box.innerHTML = rc?.s ? `<button type="button" class="wrcb" data-act="rcopen">${ic} <b>${n}</b> ${esc(word)}</button>` : `<button type="button" class="wrcb add" data-act="rcopen">🔢 ${esc(tr('Contar'))}</button>`;
+        box.innerHTML = rc?.s ? `<button type="button" class="wrcb" data-act="rcopen">${cs.map(c => `${RCU[c.u][0]} <b>${c.n}</b> ${esc(rcWord(c.u, c.n))}`).join(' · ')}</button>` : `<button type="button" class="wrcb add" data-act="rcopen">🔢 ${esc(tr('Contar'))}</button>`;
         continue;
       }
-      box.innerHTML = `<div class="rcbox"><div class="rcunit" role="group" aria-label="${esc(tr('O que contar'))}"><button type="button" class="chip small" data-act="rcunit" data-u="p" aria-pressed="${u === 'p'}">🔢 ${esc(tr('Pontos'))}</button><button type="button" class="chip small" data-act="rcunit" data-u="r" aria-pressed="${u === 'r'}">🔁 ${esc(tr('Repetições'))}</button></div>
-        <button type="button" class="rcnum" data-act="rcset" aria-label="${esc(tr('Digite o número'))}">${n}</button><span class="rclbl">${esc(word)}</span>
-        <div class="rcbtns"><button type="button" class="chip" data-act="rcstep" data-d="-1" aria-label="−1">−</button><button type="button" class="chip plus" data-act="rcstep" data-d="1" aria-label="+1">+</button>${[5, 10, 20].map(d => `<button type="button" class="chip" data-act="rcstep" data-d="${d}">+${d}</button>`).join('')}</div>
+      box.innerHTML = `<div class="rcbox">${cs.map((c, i) => `<div class="rcone" data-i="${i}"><div class="rcunit" role="group" aria-label="${esc(tr('O que contar'))}">${Object.entries(RCU).map(([k, d]) => `<button type="button" class="chip small" data-act="rcunit" data-u="${k}" aria-pressed="${c.u === k}">${d[0]} ${esc(tr(d[1]))}</button>`).join('')}</div>
+        <button type="button" class="rcnum" data-act="rcset" aria-label="${esc(tr('Digite o número'))}">${c.n}</button><span class="rclbl">${esc(rcWord(c.u, c.n))}</span>${i ? `<button type="button" class="chip small" data-act="rcdel" aria-label="${esc(tr('Tirar este contador'))}">✕</button>` : ''}
+        <div class="rcbtns"><button type="button" class="chip" data-act="rcstep" data-d="-1" aria-label="−1">−</button><button type="button" class="chip plus" data-act="rcstep" data-d="1" aria-label="+1">+</button>${[5, 10, 20].map(d => `<button type="button" class="chip" data-act="rcstep" data-d="${d}">+${d}</button>`).join('')}</div></div>`).join('')}
+        <button type="button" class="chip small rcmore" data-act="rcmore">+ ${esc(tr('Outro contador'))}</button>
         <div class="rcact"><button type="button" class="btn small primary" data-act="rcsave">✓ ${esc(tr('Salvar'))}</button><button type="button" class="btn small ghost" data-act="rcclear">${esc(tr('Apagar'))}</button></div></div>`;
     }
   }
+  // muda o contador de índice i (0 = o principal, 1… = os a mais)
+  const rcAt = (c, i, f) => { if (!i) { const o = f({ n: c.n || 0, u: c.u }); return { ...c, n: o.n, u: o.u, s: 0 }; } const x = [...(c.x || [])]; x[i - 1] = f({ ...x[i - 1] }); return { ...c, x, s: 0 }; };
+  const rcIdx = el => +(el.closest('.rcone')?.dataset.i || 0);
   async function rcPut(el, f) {
     const r = recipe(follow?.rid), p = r && readerProject(r.id, follow.pid); if (!p) return;
     const row = el.closest('.frow'), key = row && rcKey(row); if (!key) return;
@@ -1520,17 +1526,20 @@ ${o.forPdf ? '' : `<button class="pdf" onclick="print()">${esc(T('Salvar como PD
       },
       // medida opcional: fica na última carreira feita (ou edita uma anotada; vazio apaga)
       rcopen: el => { const row = el.closest('.frow'); if (!row) return; if (!row.classList.contains('cur')) { toast(tr('Para mudar, vá até essa carreira')); return; } row.dataset.rco = '1'; rcFillAll(readerProject(follow.rid, follow.pid)); },
-      rcunit: el => { const row = el.closest('.frow'); if (row) row.dataset.rcu = el.dataset.u; rcPut(el, c => ({ ...c, u: el.dataset.u, s: 0 })); },
-      rcstep: el => { if (prefs().vibrate) navigator.vibrate?.(12); rcPut(el, c => ({ ...c, n: Math.max(0, (c.n || 0) + +el.dataset.d), s: 0 })); },
+      rcunit: el => { const row = el.closest('.frow'), i = rcIdx(el), u = el.dataset.u; if (row && !i) row.dataset.rcu = u; rcPut(el, (c, rw) => rcAt({ ...c, u: c.u || rw.dataset.rcu }, i, o => ({ ...o, u }))); },
+      rcstep: el => { if (prefs().vibrate) navigator.vibrate?.(12); const i = rcIdx(el); rcPut(el, (c, rw) => rcAt({ ...c, u: c.u || rw.dataset.rcu }, i, o => ({ ...o, n: Math.max(0, (o.n || 0) + +el.dataset.d) }))); },
       rcset: el => {
-        const cur = +el.textContent || 0;
-        const u = el.closest('.frow')?.querySelector('.rcunit [aria-pressed=true]')?.dataset.u || 'p';
-        openDlg(`<form class="dform"><h2>${u === 'r' ? `🔁 ${esc(tr('Repetições'))}` : `🔢 ${esc(tr('Pontos'))}`}</h2><label class="f">${esc(tr('Digite o número'))}<input name="v" type="number" inputmode="numeric" min="0" step="1" value="${cur}"></label>
+        const cur = +el.textContent || 0, i = rcIdx(el);
+        const u = rcU(el.closest('.rcone')?.querySelector('.rcunit [aria-pressed=true]')?.dataset.u);
+        openDlg(`<form class="dform"><h2>${RCU[u][0]} ${esc(tr(RCU[u][1]))}</h2><label class="f">${esc(tr('Digite o número'))}<input name="v" type="number" inputmode="numeric" min="0" step="1" value="${cur}"></label>
           <div class="actions end"><button type="button" class="btn ghost" data-close>${esc(tr('Cancelar'))}</button><button class="btn primary">${esc(tr('Salvar'))}</button></div></form>`,
-          async fd => { const v = Math.max(0, Math.round(+fd.get('v') || 0)); await rcPut(el, c => ({ ...c, n: v, s: 0 })); });
+          async fd => { const v = Math.max(0, Math.round(+fd.get('v') || 0)); await rcPut(el, (c, rw) => rcAt({ ...c, u: c.u || rw.dataset.rcu }, i, o => ({ ...o, n: v }))); });
         setTimeout(() => { const i = document.querySelector('#dlg [name=v]'); i?.focus(); i?.select(); }, 60);
       },
-      rcsave: el => { const row = el.closest('.frow'); if (row) delete row.dataset.rco; rcPut(el, c => (c.n ? { ...c, s: 1 } : null)).then(() => toast(tr('Número guardado nesta carreira'))); },
+      // mais um contador na mesma carreira (no filé: abertos e fechados)
+      rcmore: el => rcPut(el, (c, rw) => { const u = rcU(c.u || rw.dataset.rcu), x = c.x || [], used = [u, ...x.map(o => o.u)], nu = u === 'a' && !used.includes('f') ? 'f' : u === 'f' && !used.includes('a') ? 'a' : 'p'; return { ...c, n: c.n || 0, u, x: [...x, { n: 0, u: nu }], s: 0 }; }),
+      rcdel: el => { const i = rcIdx(el); if (i) rcPut(el, c => ({ ...c, x: (c.x || []).filter((_, k) => k !== i - 1), s: 0 })); },
+      rcsave: el => { const row = el.closest('.frow'); if (row) delete row.dataset.rco; rcPut(el, c => (c.n || c.x?.some(o => o.n) ? { ...c, s: 1 } : null)).then(() => toast(tr('Número guardado nesta carreira'))); },
       rcclear: el => { const row = el.closest('.frow'); if (row) delete row.dataset.rco; rcPut(el, () => null); },
       woplan: async el => {
         const r = recipe(follow?.rid), p = r && readerProject(r.id, follow.pid), key = el.closest('.wopen')?.dataset.key; if (!p || !key) return;

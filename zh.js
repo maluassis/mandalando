@@ -1120,6 +1120,14 @@ const textos = {
   'Voltar até aqui apaga as medidas anotadas nas carreiras depois dela. Continuar?': '回到这里会删除之后各行记录的尺寸。继续吗？',
   'Desfazer a última carreira': '撤销最后一行',
   'Desfazer a última carreira apaga a medida anotada nela. Continuar?': '撤销最后一行会删除这一行记录的尺寸。继续吗？',
+  'Abertos': '空格',
+  'Fechados': '实格',
+  'aberto': '空格',
+  'abertos': '空格',
+  'fechado': '实格',
+  'fechados': '实格',
+  'Outro contador': '另一个计数器',
+  'Tirar este contador': '移除这个计数器',
 };
 
 const padroes = [

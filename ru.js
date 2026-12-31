@@ -1129,6 +1129,14 @@ const textos = {
   'Voltar até aqui apaga as medidas anotadas nas carreiras depois dela. Continuar?': 'Возврат сюда удалит мерки, записанные в следующих рядах. Продолжить?',
   'Desfazer a última carreira': 'Отменить последний ряд',
   'Desfazer a última carreira apaga a medida anotada nela. Continuar?': 'Отмена последнего ряда удалит записанную в нём мерку. Продолжить?',
+  'Abertos': 'Пустые',
+  'Fechados': 'Заполненные',
+  'aberto': 'пустая',
+  'abertos': 'пустых',
+  'fechado': 'заполненная',
+  'fechados': 'заполненных',
+  'Outro contador': 'Ещё счётчик',
+  'Tirar este contador': 'Убрать этот счётчик',
 };
 
 const padroes = [

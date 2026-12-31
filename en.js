@@ -1163,6 +1163,14 @@ const textos = {
   'Voltar até aqui apaga as medidas anotadas nas carreiras depois dela. Continuar?': 'Going back here deletes the measurements noted on the rows after it. Continue?',
   'Desfazer a última carreira': 'Undo the last row',
   'Desfazer a última carreira apaga a medida anotada nela. Continuar?': 'Undoing the last row deletes the measurement noted on it. Continue?',
+  'Abertos': 'Open',
+  'Fechados': 'Filled',
+  'aberto': 'open',
+  'abertos': 'open',
+  'fechado': 'filled',
+  'fechados': 'filled',
+  'Outro contador': 'Another counter',
+  'Tirar este contador': 'Remove this counter',
 };
 
 const padroes = [
