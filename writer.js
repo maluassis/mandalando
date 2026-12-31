@@ -1026,7 +1026,7 @@ ${o.forPdf ? '' : `<button class="pdf" onclick="print()">${esc(T('Salvar como PD
   const RCU = { p: ['🔢', 'Pontos', 'ponto', 'pontos'], r: ['🔁', 'Repetições', 'repetição', 'repetições'], a: ['▢', 'Abertos', 'aberto', 'abertos'], f: ['■', 'Fechados', 'fechado', 'fechados'] };
   const rcU = u => RCU[u] ? u : 'p';
   const rcWord = (u, n) => tr(RCU[rcU(u)][n === 1 ? 2 : 3]);
-  const rcList = (rc, el) => [{ n: rc?.n || 0, u: rcU(rc?.u || el?.dataset.rcu) }, ...(rc?.x || []).map(c => ({ n: c.n || 0, u: rcU(c.u) }))];
+  const rcList = (rc, el) => [{ n: rc?.n || 0, u: rcU(rc?.u || el?.dataset.rcu), m: !!rc?.m }, ...(rc?.x || []).map(c => ({ n: c.n || 0, u: rcU(c.u), m: !!c.m }))];
   function rcFillAll(p) {
     if (!p) return;
     for (const el of $$('.frow')) {
@@ -1040,8 +1040,8 @@ ${o.forPdf ? '' : `<button class="pdf" onclick="print()">${esc(T('Salvar como PD
         box.innerHTML = rc?.s ? `<button type="button" class="wrcb" data-act="rcopen">${cs.map(c => `${RCU[c.u][0]} <b>${c.n}</b> ${esc(rcWord(c.u, c.n))}`).join(' · ')}</button>` : `<button type="button" class="wrcb add" data-act="rcopen">🔢 ${esc(tr('Contar'))}</button>`;
         continue;
       }
-      box.innerHTML = `<div class="rcbox">${cs.map((c, i) => `<div class="rcone" data-i="${i}"><div class="rcunit" role="group" aria-label="${esc(tr('O que contar'))}">${Object.entries(RCU).map(([k, d]) => `<button type="button" class="chip small" data-act="rcunit" data-u="${k}" aria-pressed="${c.u === k}">${d[0]} ${esc(tr(d[1]))}</button>`).join('')}</div>
-        <button type="button" class="rcnum" data-act="rcset" aria-label="${esc(tr('Digite o número'))}">${c.n}</button><span class="rclbl">${esc(rcWord(c.u, c.n))}</span>${i ? `<button type="button" class="chip small" data-act="rcdel" aria-label="${esc(tr('Tirar este contador'))}">✕</button>` : ''}
+      box.innerHTML = `<div class="rcbox">${cs.map((c, i) => c.m ? `<div class="rcone mini" data-i="${i}"><button type="button" class="chip small rcmin" data-act="rcmin" aria-label="${esc(tr('Abrir contador'))}" aria-expanded="false">▸</button><span class="rcic">${RCU[c.u][0]}</span><button type="button" class="rcnum" data-act="rcset" aria-label="${esc(tr('Digite o número'))}">${c.n}</button><span class="rclbl">${esc(rcWord(c.u, c.n))}</span><button type="button" class="chip" data-act="rcstep" data-d="-1" aria-label="−1">−</button><button type="button" class="chip plus" data-act="rcstep" data-d="1" aria-label="+1">+</button></div>` : `<div class="rcone" data-i="${i}"><div class="rcunit" role="group" aria-label="${esc(tr('O que contar'))}">${Object.entries(RCU).map(([k, d]) => `<button type="button" class="chip small" data-act="rcunit" data-u="${k}" aria-pressed="${c.u === k}">${d[0]} ${esc(tr(d[1]))}</button>`).join('')}</div>
+        <button type="button" class="rcnum" data-act="rcset" aria-label="${esc(tr('Digite o número'))}">${c.n}</button><span class="rclbl">${esc(rcWord(c.u, c.n))}</span><button type="button" class="chip small rcmin" data-act="rcmin" aria-label="${esc(tr('Encolher contador'))}" aria-expanded="true">▾</button>${i ? `<button type="button" class="chip small" data-act="rcdel" aria-label="${esc(tr('Tirar este contador'))}">✕</button>` : ''}
         <div class="rcbtns"><button type="button" class="chip" data-act="rcstep" data-d="-1" aria-label="−1">−</button><button type="button" class="chip plus" data-act="rcstep" data-d="1" aria-label="+1">+</button>${[5, 10, 20].map(d => `<button type="button" class="chip" data-act="rcstep" data-d="${d}">+${d}</button>`).join('')}</div></div>`).join('')}
         <button type="button" class="chip small rcmore" data-act="rcmore">+ ${esc(tr('Outro contador'))}</button>
         <div class="rcact"><button type="button" class="btn small primary" data-act="rcsave">✓ ${esc(tr('Salvar'))}</button><button type="button" class="btn small ghost" data-act="rcclear">${esc(tr('Apagar'))}</button><button type="button" class="btn small ghost" data-act="rnote">📝 ${esc(tr('Observação'))}</button></div></div>`;
@@ -1572,6 +1572,7 @@ ${o.forPdf ? '' : `<button class="pdf" onclick="print()">${esc(T('Salvar como PD
       },
       // mais um contador na mesma carreira (no filé: abertos e fechados)
       rcmore: el => rcPut(el, (c, rw) => { const u = rcU(c.u || rw.dataset.rcu), x = c.x || [], used = [u, ...x.map(o => o.u)], nu = u === 'a' && !used.includes('f') ? 'f' : u === 'f' && !used.includes('a') ? 'a' : 'p'; return { ...c, n: c.n || 0, u, x: [...x, { n: 0, u: nu }], s: 0 }; }),
+      rcmin: el => { const i = rcIdx(el); rcPut(el, (c, rw) => { if (!i) return { ...c, n: c.n || 0, u: c.u || rw.dataset.rcu, m: !c.m }; const x = [...(c.x || [])]; x[i - 1] = { ...x[i - 1], m: !x[i - 1]?.m }; return { ...c, x }; }); },
       rcdel: el => { const i = rcIdx(el); if (i) rcPut(el, c => ({ ...c, x: (c.x || []).filter((_, k) => k !== i - 1), s: 0 })); },
       rcsave: el => { const row = el.closest('.frow'); if (row) delete row.dataset.rco; rcPut(el, c => (c.n || c.x?.some(o => o.n) ? { ...c, s: 1 } : null)).then(() => toast(tr('Número guardado nesta carreira'))); },
       rcclear: el => { const row = el.closest('.frow'); if (row) delete row.dataset.rco; rcPut(el, () => null); },

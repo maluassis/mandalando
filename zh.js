@@ -1136,6 +1136,8 @@ const textos = {
   'na receita': '图解中',
   'Observação guardada na receita': '备注已存到图解',
   'Observação guardada neste projeto': '备注已存到此项目',
+  'Encolher contador': '收起计数器',
+  'Abrir contador': '展开计数器',
 };
 
 const padroes = [

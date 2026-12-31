@@ -1141,6 +1141,15 @@ body.wmode .wfnavbtns{display:none}
 .rcone{flex-basis:100%;display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px}
 .rcone+.rcone{border-top:1.5px dashed color-mix(in srgb,var(--acc) 35%,transparent);padding-top:8px}
 .rcmore{border-style:dashed}
+.rcone .rcmin{margin-left:auto;min-width:2.4em;justify-content:center}
+.rcone .rcmin+.chip{margin-left:0}
+.rcone.mini{gap:8px}
+.rcone.mini .rcmin{margin-left:0}
+.rcone.mini .rcnum{font-size:1.3em;min-width:1.6em}
+.rcone.mini .rclbl{margin-right:auto}
+.rcone.mini .chip{min-width:2.6em;justify-content:center;font-weight:800}
+.rcone.mini .chip.plus{background:color-mix(in srgb,var(--acc) 30%,var(--card))}
+.rcic{font-size:1.1em}
 .rcunit .chip[aria-pressed=true]{background:color-mix(in srgb,var(--acc) 30%,var(--card));border-color:var(--acc);color:var(--ink)}
 @media (min-width:700px){.rcbtns{flex-basis:auto}.rclbl{margin-right:12px}.rcact{margin-left:auto}}
 

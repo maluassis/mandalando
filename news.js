@@ -1,5 +1,8 @@
 // Novidades de cada versão, da mais nova para a mais antiga. Ao lançar uma versão, acrescente uma entrada no topo.
 export const NEWS = [
+  { v: '0.57.2', d: '2026-12-31', items: [
+    'Contadores da carreira: cada um tem um botão ▾ para encolher. Encolhido, ele fica numa linha só, com o número e os botões − e +, e dá para continuar contando. O ▸ abre de novo.',
+  ] },
   { v: '0.57.1', d: '2026-12-31', items: [
     'No 🔢 Contar da carreira, novo botão 📝 Observação: escreva o que mudou (ex.: “fiz 2 pontos a mais”) e escolha se fica só neste projeto ou na receita. A observação aparece num balãozinho embaixo da carreira; toque nele para editar ou apagar.',
   ] },

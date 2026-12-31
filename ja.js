@@ -1136,6 +1136,8 @@ const textos = {
   'na receita': 'レシピ',
   'Observação guardada na receita': 'メモをレシピに保存しました',
   'Observação guardada neste projeto': 'メモをこのプロジェクトに保存しました',
+  'Encolher contador': 'カウンターを小さくする',
+  'Abrir contador': 'カウンターを開く',
 };
 
 const padroes = [

@@ -1179,6 +1179,8 @@ const textos = {
   'na receita': 'in the recipe',
   'Observação guardada na receita': 'Note saved in the recipe',
   'Observação guardada neste projeto': 'Note saved in this project',
+  'Encolher contador': 'Shrink counter',
+  'Abrir contador': 'Open counter',
 };
 
 const padroes = [

@@ -1145,6 +1145,8 @@ const textos = {
   'na receita': 'в схеме',
   'Observação guardada na receita': 'Заметка сохранена в схеме',
   'Observação guardada neste projeto': 'Заметка сохранена в этом проекте',
+  'Encolher contador': 'Свернуть счётчик',
+  'Abrir contador': 'Развернуть счётчик',
 };
 
 const padroes = [

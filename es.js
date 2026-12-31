@@ -1137,6 +1137,8 @@ const textos = {
   'na receita': 'en la receta',
   'Observação guardada na receita': 'Observación guardada en la receta',
   'Observação guardada neste projeto': 'Observación guardada en este proyecto',
+  'Encolher contador': 'Encoger contador',
+  'Abrir contador': 'Abrir contador',
 };
 
 const padroes = [
