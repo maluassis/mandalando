@@ -1128,6 +1128,14 @@ const textos = {
   'fechados': '埋めマス',
   'Outro contador': 'カウンターを追加',
   'Tirar este contador': 'このカウンターを外す',
+  'Observação': 'メモ',
+  'Observação ou modificação': 'メモまたは変更',
+  'Ex.: fiz 2 pontos a mais; troquei pad por pa': '例：2目多く編んだ、長々編みを長編みに変えた',
+  'Só neste projeto': 'このプロジェクトだけ',
+  'Na receita': 'レシピに',
+  'na receita': 'レシピ',
+  'Observação guardada na receita': 'メモをレシピに保存しました',
+  'Observação guardada neste projeto': 'メモをこのプロジェクトに保存しました',
 };
 
 const padroes = [

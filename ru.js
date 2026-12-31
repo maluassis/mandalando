@@ -1137,6 +1137,14 @@ const textos = {
   'fechados': 'заполненных',
   'Outro contador': 'Ещё счётчик',
   'Tirar este contador': 'Убрать этот счётчик',
+  'Observação': 'Заметка',
+  'Observação ou modificação': 'Заметка или изменение',
+  'Ex.: fiz 2 pontos a mais; troquei pad por pa': 'Напр.: связала на 2 петли больше; заменила ст2н на ст1н',
+  'Só neste projeto': 'Только в этом проекте',
+  'Na receita': 'В схеме',
+  'na receita': 'в схеме',
+  'Observação guardada na receita': 'Заметка сохранена в схеме',
+  'Observação guardada neste projeto': 'Заметка сохранена в этом проекте',
 };
 
 const padroes = [

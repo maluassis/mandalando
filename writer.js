@@ -1044,12 +1044,34 @@ ${o.forPdf ? '' : `<button class="pdf" onclick="print()">${esc(T('Salvar como PD
         <button type="button" class="rcnum" data-act="rcset" aria-label="${esc(tr('Digite o número'))}">${c.n}</button><span class="rclbl">${esc(rcWord(c.u, c.n))}</span>${i ? `<button type="button" class="chip small" data-act="rcdel" aria-label="${esc(tr('Tirar este contador'))}">✕</button>` : ''}
         <div class="rcbtns"><button type="button" class="chip" data-act="rcstep" data-d="-1" aria-label="−1">−</button><button type="button" class="chip plus" data-act="rcstep" data-d="1" aria-label="+1">+</button>${[5, 10, 20].map(d => `<button type="button" class="chip" data-act="rcstep" data-d="${d}">+${d}</button>`).join('')}</div></div>`).join('')}
         <button type="button" class="chip small rcmore" data-act="rcmore">+ ${esc(tr('Outro contador'))}</button>
-        <div class="rcact"><button type="button" class="btn small primary" data-act="rcsave">✓ ${esc(tr('Salvar'))}</button><button type="button" class="btn small ghost" data-act="rcclear">${esc(tr('Apagar'))}</button></div></div>`;
+        <div class="rcact"><button type="button" class="btn small primary" data-act="rcsave">✓ ${esc(tr('Salvar'))}</button><button type="button" class="btn small ghost" data-act="rcclear">${esc(tr('Apagar'))}</button><button type="button" class="btn small ghost" data-act="rnote">📝 ${esc(tr('Observação'))}</button></div></div>`;
+    }
+  }
+  // observações da carreira: p.rowNote[chave] (só neste projeto) e r.rowNote[chave] (na receita) = { t, lab }
+  function rnFillAll(r, p) {
+    for (const el of $$('.frow')) {
+      const key = rcKey(el), a = r?.rowNote?.[key]?.t, b = p?.rowNote?.[key]?.t;
+      let box = el.querySelector(':scope > .wrnote');
+      if (!a && !b) { if (box) box.outerHTML = ''; continue; }
+      if (!box) { box = document.createElement('div'); box.className = 'wrnote'; }
+      el.appendChild(box); // sempre por último, depois do contador
+      box.innerHTML = [[a, 'r'], [b, 'p']].filter(x => x[0]).map(([t, w]) => `<button type="button" class="wrn" data-act="rnote" data-w="${w}">📝 ${esc(t)}${w === 'r' ? ` <small>${esc(tr('na receita'))}</small>` : ''}</button>`).join('');
     }
   }
   // muda o contador de índice i (0 = o principal, 1… = os a mais)
   const rcAt = (c, i, f) => { if (!i) { const o = f({ n: c.n || 0, u: c.u }); return { ...c, n: o.n, u: o.u, s: 0 }; } const x = [...(c.x || [])]; x[i - 1] = f({ ...x[i - 1] }); return { ...c, x, s: 0 }; };
   const rcIdx = el => +(el.closest('.rcone')?.dataset.i || 0);
+  // grava a observação no lugar escolhido (w: 'p' projeto, 'r' receita); se mudou de lugar, tira do antigo
+  async function rnSave(rid, key, lab, w, t, w0) {
+    const put = async (where, val) => {
+      if (where === 'r') { const r = recipe(rid); if (!r) return; const all = { ...(r.rowNote || {}) }; if (val) all[key] = { t: val, lab }; else delete all[key]; await save('recipes', { ...r, rowNote: all }); }
+      else { const p = readerProject(rid, follow?.pid); if (!p) return; const all = { ...(p.rowNote || {}) }; if (val) all[key] = { t: val, lab }; else delete all[key]; await save('projects', { ...p, rowNote: all }); }
+    };
+    if (w0 && w0 !== w) await put(w0, '');
+    await put(w, t);
+    rnFillAll(recipe(rid), readerProject(rid, follow?.pid));
+    if (t) toast(tr(w === 'r' ? 'Observação guardada na receita' : 'Observação guardada neste projeto'));
+  }
   async function rcPut(el, f) {
     const r = recipe(follow?.rid), p = r && readerProject(r.id, follow.pid); if (!p) return;
     const row = el.closest('.frow'), key = row && rcKey(row); if (!key) return;
@@ -1057,7 +1079,7 @@ ${o.forPdf ? '' : `<button class="pdf" onclick="print()">${esc(T('Salvar como PD
     const nx = f(cur, row);
     if (nx === null) delete all[key];
     else all[key] = { ...nx, lab: row.querySelector('.rlt')?.textContent || row.querySelector('.rnum')?.textContent || '', t: (row.querySelector('.ln')?.textContent || '').trim().slice(0, 60) };
-    await save('projects', { ...p, rowCnt: all }); rcFillAll(readerProject(r.id, follow.pid));
+    await save('projects', { ...p, rowCnt: all }); const p2 = readerProject(r.id, follow.pid); rcFillAll(p2); rnFillAll(r, p2);
   }
   function openFill(el, p, v) {
     const key = openKey(el, v), log = logOf(p, key), a = +el.dataset.a + (+el.dataset.sh || 0), w = el.dataset.word, goal = +el.dataset.goal || 0, est = +el.dataset.est || 0;
@@ -1140,7 +1162,7 @@ ${o.forPdf ? '' : `<button class="pdf" onclick="print()">${esc(T('Salvar como PD
       if (s) for (const b of el.querySelectorAll('.rdots button')) { const k = +b.dataset.k; b.setAttribute('aria-label', a + k); b.textContent = a + k; }
       if (el.dataset.open) { openFill(el, p, gv(el)); sh[g] = s + Math.max(0, logOf(p, openKey(el, gv(el))).length - 1); }
     }
-    rcFillAll(p);
+    rcFillAll(p); rnFillAll(r, p);
     for (const x of $$('.frow.wcycnow')) x.classList.remove('wcycnow');
     const oc = $('.frow.cur[data-cyc]'); if (oc) { const cy = cycOf(oc), len = logOf(p, openKey(oc, gv(oc))).length; rowText(oc.dataset.g, cy.f + len % cy.L)?.classList.add('wcycnow'); }
   }
@@ -1535,6 +1557,18 @@ ${o.forPdf ? '' : `<button class="pdf" onclick="print()">${esc(T('Salvar como PD
           <div class="actions end"><button type="button" class="btn ghost" data-close>${esc(tr('Cancelar'))}</button><button class="btn primary">${esc(tr('Salvar'))}</button></div></form>`,
           async fd => { const v = Math.max(0, Math.round(+fd.get('v') || 0)); await rcPut(el, (c, rw) => rcAt({ ...c, u: c.u || rw.dataset.rcu }, i, o => ({ ...o, n: v }))); });
         setTimeout(() => { const i = document.querySelector('#dlg [name=v]'); i?.focus(); i?.select(); }, 60);
+      },
+      // observação da carreira: ao salvar, escolhe se fica só neste projeto ou na receita
+      rnote: el => {
+        const r = recipe(follow?.rid), p = r && readerProject(r.id, follow.pid), row = el.closest('.frow'); if (!r || !row) return;
+        const key = rcKey(row), w0 = el.dataset.w || (p?.rowNote?.[key] ? 'p' : r.rowNote?.[key] ? 'r' : ''), cur = (w0 === 'r' ? r.rowNote?.[key]?.t : p?.rowNote?.[key]?.t) || '';
+        const lab = row.querySelector('.rlt')?.textContent || row.querySelector('.rnum')?.textContent || '';
+        openDlg(`<form class="dform"><h2>📝 ${esc(tr('Observação'))} <span translate="no">${esc(lab)}</span></h2><label class="f">${esc(tr('Observação ou modificação'))}<textarea name="t" rows="4" placeholder="${esc(tr('Ex.: fiz 2 pontos a mais; troquei pad por pa'))}">${esc(cur)}</textarea></label>
+          <div class="actions end">${cur ? `<button type="button" class="btn ghost" id="rnDel">${esc(tr('Apagar'))}</button>` : `<button type="button" class="btn ghost" data-close>${esc(tr('Cancelar'))}</button>`}<button type="button" class="btn${w0 === 'r' ? '' : ' primary'}" data-w="p"${p ? '' : ' disabled'}>${esc(tr('Só neste projeto'))}</button><button type="button" class="btn${w0 === 'r' ? ' primary' : ''}" data-w="r">${esc(tr('Na receita'))}</button></div></form>`);
+        const dl = document.getElementById('dlg');
+        for (const b of dl.querySelectorAll('.actions [data-w]')) b.onclick = async () => { const t = String(dl.querySelector('[name=t]')?.value || '').trim(); dl.close(); await rnSave(r.id, key, lab, b.dataset.w, t, w0); };
+        const d = document.getElementById('rnDel'); if (d) d.onclick = async () => { dl.close(); await rnSave(r.id, key, lab, w0, '', w0); };
+        setTimeout(() => { const t = document.querySelector('#dlg [name=t]'); t?.focus(); }, 60);
       },
       // mais um contador na mesma carreira (no filé: abertos e fechados)
       rcmore: el => rcPut(el, (c, rw) => { const u = rcU(c.u || rw.dataset.rcu), x = c.x || [], used = [u, ...x.map(o => o.u)], nu = u === 'a' && !used.includes('f') ? 'f' : u === 'f' && !used.includes('a') ? 'a' : 'p'; return { ...c, n: c.n || 0, u, x: [...x, { n: 0, u: nu }], s: 0 }; }),

@@ -1171,6 +1171,14 @@ const textos = {
   'fechados': 'filled',
   'Outro contador': 'Another counter',
   'Tirar este contador': 'Remove this counter',
+  'Observação': 'Note',
+  'Observação ou modificação': 'Note or change',
+  'Ex.: fiz 2 pontos a mais; troquei pad por pa': 'E.g.: made 2 extra stitches; swapped tr for dc',
+  'Só neste projeto': 'This project only',
+  'Na receita': 'In the recipe',
+  'na receita': 'in the recipe',
+  'Observação guardada na receita': 'Note saved in the recipe',
+  'Observação guardada neste projeto': 'Note saved in this project',
 };
 
 const padroes = [

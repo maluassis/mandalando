@@ -1128,6 +1128,14 @@ const textos = {
   'fechados': '实格',
   'Outro contador': '另一个计数器',
   'Tirar este contador': '移除这个计数器',
+  'Observação': '备注',
+  'Observação ou modificação': '备注或修改',
+  'Ex.: fiz 2 pontos a mais; troquei pad por pa': '例如：多钩了2针；把长长针换成长针',
+  'Só neste projeto': '仅此项目',
+  'Na receita': '存到图解',
+  'na receita': '图解中',
+  'Observação guardada na receita': '备注已存到图解',
+  'Observação guardada neste projeto': '备注已存到此项目',
 };
 
 const padroes = [

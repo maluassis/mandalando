@@ -1,5 +1,8 @@
 // Novidades de cada versão, da mais nova para a mais antiga. Ao lançar uma versão, acrescente uma entrada no topo.
 export const NEWS = [
+  { v: '0.57.1', d: '2026-12-31', items: [
+    'No 🔢 Contar da carreira, novo botão 📝 Observação: escreva o que mudou (ex.: “fiz 2 pontos a mais”) e escolha se fica só neste projeto ou na receita. A observação aparece num balãozinho embaixo da carreira; toque nele para editar ou apagar.',
+  ] },
   { v: '0.57.0', d: '2026-12-31', items: [
     'Vários contadores na mesma carreira: no 🔢 Contar, toque em “+ Outro contador”. Cada um conta Pontos, Repetições ou, para o crochê filé, ▢ Abertos e ■ Fechados. Para tirar um contador a mais, toque no ✕ ao lado dele. O resumo de contagens do projeto mostra todos.',
   ] },

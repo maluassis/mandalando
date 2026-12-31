@@ -1129,6 +1129,14 @@ const textos = {
   'fechados': 'rellenos',
   'Outro contador': 'Otro contador',
   'Tirar este contador': 'Quitar este contador',
+  'Observação': 'Observación',
+  'Observação ou modificação': 'Observación o cambio',
+  'Ex.: fiz 2 pontos a mais; troquei pad por pa': 'Ej.: hice 2 puntos de más; cambié pad por pa',
+  'Só neste projeto': 'Solo en este proyecto',
+  'Na receita': 'En la receta',
+  'na receita': 'en la receta',
+  'Observação guardada na receita': 'Observación guardada en la receta',
+  'Observação guardada neste projeto': 'Observación guardada en este proyecto',
 };
 
 const padroes = [
