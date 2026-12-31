@@ -1161,6 +1161,8 @@ const textos = {
   'Mude se você quiser fazer mais ou menos; os quadradinhos acompanham.': 'Change it if you want to make more or fewer; the squares follow.',
   'Usar a previsão': 'Use the forecast',
   'Voltar até aqui apaga as medidas anotadas nas carreiras depois dela. Continuar?': 'Going back here deletes the measurements noted on the rows after it. Continue?',
+  'Desfazer a última carreira': 'Undo the last row',
+  'Desfazer a última carreira apaga a medida anotada nela. Continuar?': 'Undoing the last row deletes the measurement noted on it. Continue?',
 };
 
 const padroes = [

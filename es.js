@@ -1119,6 +1119,8 @@ const textos = {
   'Mude se você quiser fazer mais ou menos; os quadradinhos acompanham.': 'Cámbialo si quieres hacer más o menos; los cuadritos te acompañan.',
   'Usar a previsão': 'Usar la previsión',
   'Voltar até aqui apaga as medidas anotadas nas carreiras depois dela. Continuar?': 'Volver hasta aquí borra las medidas anotadas en las vueltas siguientes. ¿Continuar?',
+  'Desfazer a última carreira': 'Deshacer la última vuelta',
+  'Desfazer a última carreira apaga a medida anotada nela. Continuar?': 'Deshacer la última vuelta borra la medida anotada en ella. ¿Continuar?',
 };
 
 const padroes = [

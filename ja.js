@@ -1118,6 +1118,8 @@ const textos = {
   'Mude se você quiser fazer mais ou menos; os quadradinhos acompanham.': '多く・少なく編みたいときは変えてください。四角も合わせて変わります。',
   'Usar a previsão': '予定を使う',
   'Voltar até aqui apaga as medidas anotadas nas carreiras depois dela. Continuar?': 'ここまで戻ると、その後の段に記録した寸法が消えます。続けますか？',
+  'Desfazer a última carreira': '最後の段を取り消す',
+  'Desfazer a última carreira apaga a medida anotada nela. Continuar?': '最後の段を取り消すと、その段に記録した寸法が消えます。続けますか？',
 };
 
 const padroes = [
