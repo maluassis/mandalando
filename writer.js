@@ -1055,6 +1055,11 @@ ${o.forPdf ? '' : `<button class="pdf" onclick="print()">${esc(T('Salvar como PD
   const rowNum = el => +(el.querySelector('.rdots .at')?.textContent || el.dataset.a);
   const fbKey = el => `${el.dataset.g}:${rowNum(el)}`;
   // progresso nos blocos: p.rowBlk[chave] = { d: blocos prontos, n: quadrados no bloco atual } (antes era só o número)
+  // cronômetro automático: ao contar ou concluir algo no Trabalhar, inicia a sessão se nenhuma estiver correndo
+  const autoT = () => {
+    if (prefs().autoTimer === false || S.meta.timer || !follow?.pid || !api.startTimer) return;
+    const pid = follow.pid; setTimeout(() => { if (!S.meta.timer) { api.startTimer(pid); toast('⏱ ' + tr('Sessão iniciada')); } }, 350);
+  };
   const fbSt = (p, el) => { const v = p?.rowBlk?.[fbKey(el)]; return typeof v === 'number' ? { d: v, n: 0 } : { d: v?.d || 0, n: v?.n || 0 }; };
   const rowRuns = el => { const runs = FL.runsOf([...el.querySelectorAll('.rb > .ln')].map(x => x.textContent).join(' ')); return runs.reduce((s, [, n]) => s + n, 0) >= 3 ? runs : []; };
   function fbFill(p) {
@@ -1571,6 +1576,7 @@ ${o.forPdf ? '' : `<button class="pdf" onclick="print()">${esc(T('Salvar como PD
         t?.scrollIntoView({ behavior: 'smooth', block: el.dataset.g === 'cur' ? 'center' : 'start' });
       },
       wstep: async el => {
+        if (+el.dataset.d > 0) autoT();
         if (prefs().vibrate) navigator.vibrate?.(12); navigator.vibrate?.(+el.dataset.d > 0 ? 18 : [8, 40, 8]);
         if (isOpenNow()) {
           if (+el.dataset.d > 0) { await openLog(log => { log.push({ n: '', t: Date.now() }); }); return; }
@@ -1612,7 +1618,7 @@ ${o.forPdf ? '' : `<button class="pdf" onclick="print()">${esc(T('Salvar como PD
         const row = el.closest('.frow'), p = readerProject(follow.rid, follow.pid); if (!row || !p) { toast(tr('Abra pelo projeto para marcar os blocos')); return; }
         const key = fbKey(row), i = +el.dataset.i, d0 = fbSt(p, row).d, d = d0 === i + 1 ? i : i + 1;
         const all = { ...(p.rowBlk || {}) }; if (d) all[key] = { d, n: 0 }; else delete all[key];
-        await save('projects', { ...p, rowBlk: all }); fbFill(readerProject(follow.rid, follow.pid));
+        await save('projects', { ...p, rowBlk: all }); fbFill(readerProject(follow.rid, follow.pid)); if (d > d0) autoT();
       },
       fbstep: async el => {
         const row = el.closest('.frow'), p = readerProject(follow.rid, follow.pid); if (!row || !p) { toast(tr('Abra pelo projeto para marcar os blocos')); return; }
@@ -1620,14 +1626,14 @@ ${o.forPdf ? '' : `<button class="pdf" onclick="print()">${esc(T('Salvar como PD
         if (+el.dataset.d > 0) { if (d >= runs.length) return; n++; if (n >= runs[d][1]) { d++; n = 0; try { navigator.vibrate?.(d >= runs.length ? [40, 60, 40] : 30); } catch { /* */ } } }
         else if (n > 0) n--; else if (d > 0) { d--; n = runs[d][1] - 1; }
         const all = { ...(p.rowBlk || {}) }; if (d || n) all[key] = { d, n }; else delete all[key];
-        await save('projects', { ...p, rowBlk: all }); fbFill(readerProject(follow.rid, follow.pid));
+        await save('projects', { ...p, rowBlk: all }); fbFill(readerProject(follow.rid, follow.pid)); if (+el.dataset.d > 0) autoT();
       },
       fmtoggle: async () => { await setPref('wfMini', !prefs().wfMini); fmFill(recipe(follow.rid)); },
       fmflip: async () => { await setPref('filFlip', !prefs().filFlip); fmFill(recipe(follow.rid)); },
       fmbig: async () => { await setPref('wfMiniBig', !prefs().wfMiniBig); fmFill(recipe(follow.rid)); },
       rcopen: el => { const row = el.closest('.frow'); if (!row) return; if (!row.classList.contains('cur')) { toast(tr('Para mudar, vá até essa carreira')); return; } row.dataset.rco = '1'; rcFillAll(readerProject(follow.rid, follow.pid)); },
       rcunit: el => { const row = el.closest('.frow'), i = rcIdx(el), u = el.dataset.u; if (row && !i) row.dataset.rcu = u; rcPut(el, (c, rw) => rcAt({ ...c, u: c.u || rw.dataset.rcu }, i, o => ({ ...o, u }))); },
-      rcstep: el => { if (prefs().vibrate) navigator.vibrate?.(12); const i = rcIdx(el); rcPut(el, (c, rw) => rcAt({ ...c, u: c.u || rw.dataset.rcu }, i, o => ({ ...o, n: Math.max(0, (o.n || 0) + +el.dataset.d) }))); },
+      rcstep: el => { if (+el.dataset.d > 0) autoT(); if (prefs().vibrate) navigator.vibrate?.(12); const i = rcIdx(el); rcPut(el, (c, rw) => rcAt({ ...c, u: c.u || rw.dataset.rcu }, i, o => ({ ...o, n: Math.max(0, (o.n || 0) + +el.dataset.d) }))); },
       rcset: el => {
         const cur = +el.textContent || 0, i = rcIdx(el);
         const u = rcU(el.closest('.rcone')?.querySelector('.rcunit [aria-pressed=true]')?.dataset.u);
@@ -1711,6 +1717,7 @@ ${o.forPdf ? '' : `<button class="pdf" onclick="print()">${esc(T('Salvar como PD
       },
       // bolinha de uma faixa (C6-10): vazia marca até ela; marcada desmarca dela em diante (na volta atual da parte)
       wrdot: el => {
+        autoT();
         const row = el.closest('.frow'); if (!row) return;
         const r = recipe(follow?.rid), p = r && readerProject(r.id, follow.pid), PV = partView(r, p), gs = +row.dataset.g, key = PV.G?.find(g => g.gs === gs)?.key;
         const d = { ps: +row.dataset.ps, L: +row.dataset.l, m: +row.dataset.m || 1, rel: +row.dataset.rel || 0, n: +row.dataset.n || 1 }, cur = PV.gcur ? PV.gcur(gs).v : curPos(), k = +el.dataset.k;

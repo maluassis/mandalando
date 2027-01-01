@@ -1221,6 +1221,8 @@ const textos = {
   'Abra pelo projeto para marcar os blocos': 'ブロックを記録するにはプロジェクトから開いてください',
   'Carreira completa': '段が完成',
   'Próxima': '次へ',
+  'Sessão iniciada': 'セッション開始',
+  'Iniciar o cronômetro sozinho ao contar no Trabalhar': '作業モードでカウントしたら自動でタイマー開始',
 };
 
 const padroes = [

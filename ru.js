@@ -1230,6 +1230,8 @@ const textos = {
   'Abra pelo projeto para marcar os blocos': 'Откройте из проекта, чтобы отмечать блоки',
   'Carreira completa': 'Ряд готов',
   'Próxima': 'Дальше',
+  'Sessão iniciada': 'Сессия начата',
+  'Iniciar o cronômetro sozinho ao contar no Trabalhar': 'Запускать таймер при счёте в режиме работы',
 };
 
 const padroes = [

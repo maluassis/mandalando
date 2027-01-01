@@ -1264,6 +1264,8 @@ const textos = {
   'Abra pelo projeto para marcar os blocos': 'Open it from the project to mark the blocks',
   'Carreira completa': 'Row complete',
   'Próxima': 'Next',
+  'Sessão iniciada': 'Session started',
+  'Iniciar o cronômetro sozinho ao contar no Trabalhar': 'Start the timer automatically when counting in Work mode',
 };
 
 const padroes = [

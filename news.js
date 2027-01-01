@@ -1,5 +1,8 @@
 // Novidades de cada versão, da mais nova para a mais antiga. Ao lançar uma versão, acrescente uma entrada no topo.
 export const NEWS = [
+  { v: '0.62.0', d: '2027-01-01', items: [
+    'Cronômetro automático: no Trabalhar, ao tocar + (carreira, contador ou bloco de filé) ou concluir uma carreira, a ▶ Sessão começa sozinha se ainda não estiver correndo. Dá para desligar em Ajustes › Contador e leitor.',
+  ] },
   { v: '0.61.1', d: '2027-01-01', items: [
     'Filé: embaixo dos blocos da carreira agora tem um contador (− ▢ 3 de 9 +). Ao chegar no número do bloco, ele ganha ✓ sozinho, o celular vibra de leve e o contador passa para o próximo bloco. No fim aparece “Carreira completa · Próxima ›”.',
   ] },

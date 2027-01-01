@@ -1222,6 +1222,8 @@ const textos = {
   'Abra pelo projeto para marcar os blocos': 'Ábrelo desde el proyecto para marcar los bloques',
   'Carreira completa': 'Vuelta completa',
   'Próxima': 'Siguiente',
+  'Sessão iniciada': 'Sesión iniciada',
+  'Iniciar o cronômetro sozinho ao contar no Trabalhar': 'Iniciar el cronómetro solo al contar en Trabajar',
 };
 
 const padroes = [

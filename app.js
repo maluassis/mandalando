@@ -10,7 +10,7 @@ import { createMeasures } from './measures.js';
 import { createCatalog } from './catalog.js';
 import { createWriter } from './writer.js';
 import { createFilet } from './filet.js';
-const APP_VERSION = '0.61.1';
+const APP_VERSION = '0.62.0';
 
 /* ---------- utilidades ---------- */
 const $ = (s, r = document) => r.querySelector(s);
@@ -247,6 +247,7 @@ const SET_PAGES = {
       <button class="btn" data-act="palnew" style="margin-top:12px">+ Criar minha paleta</button></div>`,
   contador: () => `<div class="card"><h2>Contador</h2>
       <label class="switch"><input type="checkbox" data-pref="vibrate" ${prefs().vibrate ? 'checked' : ''}> Vibrar a cada toque no contador</label>
+      <label class="switch"><input type="checkbox" data-pref="autoTimer" ${prefs().autoTimer !== false ? 'checked' : ''}> Iniciar o cronômetro sozinho ao contar no Trabalhar</label>
       <label class="switch"><input type="checkbox" data-pref="cntTabOff" ${prefs().cntTabOff ? 'checked' : ''}> Esconder a aba Contador nos projetos com receita escrita</label>
       <p class="hint" style="margin-top:4px">Nesses projetos a contagem já acontece na aba Trabalhar, marcando as carreiras.</p>
       <p class="hint" style="margin-top:8px">“Manter tela ligada” e “zerar pontos ao passar de carreira” ficam no próprio contador, em cada projeto.</p></div>
@@ -3190,7 +3191,7 @@ const catalog = createCatalog({ pdfReady: f => writer.pdfReady(f), S, save, setM
 Object.assign(ACT, catalog.acts);
 const notationNow = () => ['us', 'uk', 'pt'].includes(prefs().notation) ? prefs().notation : (document.documentElement.lang || 'pt').startsWith('pt') ? 'pt' : 'us';
 const filet = createFilet({ save, esc, toast, openDlg, go, uid, $, prefs, setPref, recipe, ask, notation: notationNow, labelWord: () => notationNow() === 'pt' ? 'C' : 'R' });
-const writer = createWriter({ openFilet: rid => filet.pick(rid), hasFilet: r => filet.hasFilet(r), S, save, esc, toast, toastUndo, readerStyle, rulerDim, openDlg, go, render, uid, $, $$, prefs, setPref, setMeta, safeUrl, recipe, ask, shrink, today, proj, counters, readerProject, fmtDate,
+const writer = createWriter({ startTimer: pid => ACT.tstart({ dataset: { pid } }), openFilet: rid => filet.pick(rid), hasFilet: r => filet.hasFilet(r), S, save, esc, toast, toastUndo, readerStyle, rulerDim, openDlg, go, render, uid, $, $$, prefs, setPref, setMeta, safeUrl, recipe, ask, shrink, today, proj, counters, readerProject, fmtDate,
   timerBtn, wake: { on: () => !!wakeLock, set: on => setWake(on, true) },
   setRows: async (p, v) => { const c = counters(p); if (v > c.rows && c.autoReset) c.stitches = 0; c.rows = v; if (p.status !== 'andamento' || !p.startDate) await touchProject(p); else await save('projects', p); },
   toImage, isImg,

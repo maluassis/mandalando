@@ -1221,6 +1221,8 @@ const textos = {
   'Abra pelo projeto para marcar os blocos': '从项目中打开才能标记色块',
   'Carreira completa': '本行完成',
   'Próxima': '下一行',
+  'Sessão iniciada': '计时已开始',
+  'Iniciar o cronômetro sozinho ao contar no Trabalhar': '在工作模式计数时自动开始计时',
 };
 
 const padroes = [
