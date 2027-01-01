@@ -10,7 +10,7 @@ import { createMeasures } from './measures.js';
 import { createCatalog } from './catalog.js';
 import { createWriter } from './writer.js';
 import { createFilet } from './filet.js';
-const APP_VERSION = '0.59.1';
+const APP_VERSION = '0.59.2';
 
 /* ---------- utilidades ---------- */
 const $ = (s, r = document) => r.querySelector(s);
@@ -3190,7 +3190,7 @@ const catalog = createCatalog({ pdfReady: f => writer.pdfReady(f), S, save, setM
 Object.assign(ACT, catalog.acts);
 const notationNow = () => ['us', 'uk', 'pt'].includes(prefs().notation) ? prefs().notation : (document.documentElement.lang || 'pt').startsWith('pt') ? 'pt' : 'us';
 const filet = createFilet({ save, esc, toast, openDlg, go, uid, $, prefs, setPref, recipe, ask, notation: notationNow, labelWord: () => notationNow() === 'pt' ? 'C' : 'R' });
-const writer = createWriter({ openFilet: rid => filet.pick(rid), S, save, esc, toast, toastUndo, readerStyle, rulerDim, openDlg, go, render, uid, $, $$, prefs, setPref, setMeta, safeUrl, recipe, ask, shrink, today, proj, counters, readerProject, fmtDate,
+const writer = createWriter({ openFilet: rid => filet.pick(rid), hasFilet: r => filet.hasFilet(r), S, save, esc, toast, toastUndo, readerStyle, rulerDim, openDlg, go, render, uid, $, $$, prefs, setPref, setMeta, safeUrl, recipe, ask, shrink, today, proj, counters, readerProject, fmtDate,
   timerBtn, wake: { on: () => !!wakeLock, set: on => setWake(on, true) },
   setRows: async (p, v) => { const c = counters(p); if (v > c.rows && c.autoReset) c.stitches = 0; c.rows = v; if (p.status !== 'andamento' || !p.startDate) await touchProject(p); else await save('projects', p); },
   toImage, isImg,

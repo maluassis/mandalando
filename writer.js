@@ -1227,6 +1227,7 @@ ${o.forPdf ? '' : `<button class="pdf" onclick="print()">${esc(T('Salvar como PD
         <button type="button" class="chip small icon${E ? ' on' : ''}" data-act="wedit" data-id="${rid}" aria-pressed="${E}" aria-label="${esc(tr('Editar a receita'))}" title="${esc(tr('Editar a receita'))}">✎</button>
         <button type="button" class="chip small icon" data-act="wlook" aria-label="Aparência" title="Aparência">Aa</button>
         <button type="button" class="chip small icon" data-act="wruler" aria-pressed="${!!prefs().wfRuler}" aria-label="Régua de leitura" title="Régua de leitura">📏</button>
+        ${api.hasFilet?.(r) ? `<button type="button" class="chip small icon" data-act="filcheck" data-id="${rid}" aria-label="${esc(tr('Conferir filé'))}" title="${esc(tr('Conferir filé'))}">🔍</button>` : ''}
         <button type="button" class="chip small icon" data-act="wfs" data-d="-1" aria-label="Letra menor">A−</button><button type="button" class="chip small icon" data-act="wfs" data-d="1" aria-label="Letra maior">A+</button>
         ${`<span class="wfnavbtns"><button type="button" class="chip small icon" data-act="wfmenu" aria-label="Menu" title="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button><a class="chip small icon" href="#inicio" aria-label="Início" title="Início"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10.5 12 4l8 6.5V20h-5.5v-5.5h-5V20H4z"/></svg></a></span>`}
         ${(() => { // atalhos: onde parei + cada parte, para navegar pela receita inteira

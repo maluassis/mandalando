@@ -1,5 +1,8 @@
 // Novidades de cada versão, da mais nova para a mais antiga. Ao lançar uma versão, acrescente uma entrada no topo.
 export const NEWS = [
+  { v: '0.59.2', d: '2027-01-01', items: [
+    'A lupinha 🔍 Conferir filé agora também aparece no Trabalhar, na barra de cima (ao lado da régua 📏), em receitas com carreiras de filé.',
+  ] },
   { v: '0.59.1', d: '2027-01-01', items: [
     'Modificar a receita original: abra o filé pelo 🔍 Conferir filé → “Abrir como desenho”, mude o que quiser (ex.: quadradinhos a mais no começo e no fim) e toque em “Atualizar a receita original”. O app troca só as contagens de cada carreira; seus comentários e os tempos do vídeo ficam.',
     'Em 📐 Tamanho, dá para escolher onde aumentar a largura (nos dois lados, só à direita ou só à esquerda) e a altura (no começo ou no fim).',
