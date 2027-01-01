@@ -1,5 +1,8 @@
 // Novidades de cada versão, da mais nova para a mais antiga. Ao lançar uma versão, acrescente uma entrada no topo.
 export const NEWS = [
+  { v: '0.61.1', d: '2027-01-01', items: [
+    'Filé: embaixo dos blocos da carreira agora tem um contador (− ▢ 3 de 9 +). Ao chegar no número do bloco, ele ganha ✓ sozinho, o celular vibra de leve e o contador passa para o próximo bloco. No fim aparece “Carreira completa · Próxima ›”.',
+  ] },
   { v: '0.61.0', d: '2027-01-01', items: [
     'Filé no Trabalhar: nas carreiras de filé aparecem os blocos da carreira (ex.: ▢ 14 › ■ 9 › ▢ 14). Toque em cada um conforme terminar; o ✓ fica guardado. O 🔢 Contar já abre em “Abertos”.',
     'Novo botão ▦ na barra de cima: mostra uma miniatura do desenho com a carreira atual destacada, as feitas mais clarinhas e uma setinha no lado em que a carreira começa. ↕ vira de cabeça para baixo e ⤢ aumenta.',

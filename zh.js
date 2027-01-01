@@ -1219,6 +1219,8 @@ const textos = {
   'Miniatura do desenho': '图案缩略图',
   'Virar de cabeça para baixo': '上下翻转',
   'Abra pelo projeto para marcar os blocos': '从项目中打开才能标记色块',
+  'Carreira completa': '本行完成',
+  'Próxima': '下一行',
 };
 
 const padroes = [

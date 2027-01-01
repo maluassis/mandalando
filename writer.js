@@ -1054,6 +1054,8 @@ ${o.forPdf ? '' : `<button class="pdf" onclick="print()">${esc(T('Salvar como PD
   const FBI = { o: '▢', f: '■', l: '⋈', b: '═' };
   const rowNum = el => +(el.querySelector('.rdots .at')?.textContent || el.dataset.a);
   const fbKey = el => `${el.dataset.g}:${rowNum(el)}`;
+  // progresso nos blocos: p.rowBlk[chave] = { d: blocos prontos, n: quadrados no bloco atual } (antes era só o número)
+  const fbSt = (p, el) => { const v = p?.rowBlk?.[fbKey(el)]; return typeof v === 'number' ? { d: v, n: 0 } : { d: v?.d || 0, n: v?.n || 0 }; };
   const rowRuns = el => { const runs = FL.runsOf([...el.querySelectorAll('.rb > .ln')].map(x => x.textContent).join(' ')); return runs.reduce((s, [, n]) => s + n, 0) >= 3 ? runs : []; };
   function fbFill(p) {
     for (const el of $$('.frow')) {
@@ -1061,9 +1063,11 @@ ${o.forPdf ? '' : `<button class="pdf" onclick="print()">${esc(T('Salvar como PD
       if (!el.classList.contains('cur') || el.dataset.open) continue;
       const runs = rowRuns(el); if (!runs.length) continue;
       if (!el.dataset.rcu) el.dataset.rcu = 'a';
-      const d = Math.min(runs.length, p?.rowBlk?.[fbKey(el)] || 0);
+      const st = fbSt(p, el), d = Math.min(runs.length, st.d), cur = runs[d];
       const box = document.createElement('div'); box.className = 'wfblk';
-      box.innerHTML = runs.map(([k, n], i) => `<button type="button" class="fbk${i < d ? ' on' : ''}" data-act="fbk" data-i="${i}" aria-pressed="${i < d}">${i < d ? '✓ ' : ''}${FBI[k]} ${n}</button>`).join('<span class="fbsep" aria-hidden="true">›</span>');
+      box.innerHTML = `<div class="fbks">${runs.map(([k, n], i) => `<button type="button" class="fbk${i < d ? ' on' : i === d ? ' at' : ''}" data-act="fbk" data-i="${i}" aria-pressed="${i < d}">${i < d ? '✓ ' : ''}${FBI[k]} ${n}</button>`).join('<span class="fbsep" aria-hidden="true">›</span>')}</div>`
+        + (cur ? `<div class="fbcnt"><button type="button" class="chip" data-act="fbstep" data-d="-1" aria-label="−1"${st.n || d ? '' : ' disabled'}>−</button><span class="fbnow"><b>${FBI[cur[0]]} ${st.n}</b> ${esc(tr('de'))} ${cur[1]} <small>${esc(rcWord(cur[0] === 'o' ? 'a' : cur[0] === 'f' ? 'f' : 'p', cur[1]))}</small></span><button type="button" class="chip plus" data-act="fbstep" data-d="1" aria-label="+1">+</button></div>`
+          : `<div class="fbcnt done"><span>✓ ${esc(tr('Carreira completa'))}</span><button type="button" class="btn small primary" data-act="wstep" data-d="1">${esc(tr('Próxima'))} ›</button></div>`);
       const rb = el.querySelector(':scope > .rb'); if (rb) rb.after(box); else el.append(box);
     }
   }
@@ -1606,8 +1610,16 @@ ${o.forPdf ? '' : `<button class="pdf" onclick="print()">${esc(T('Salvar como PD
       // medida opcional: fica na última carreira feita (ou edita uma anotada; vazio apaga)
       fbk: async el => {
         const row = el.closest('.frow'), p = readerProject(follow.rid, follow.pid); if (!row || !p) { toast(tr('Abra pelo projeto para marcar os blocos')); return; }
-        const key = fbKey(row), i = +el.dataset.i, d0 = p.rowBlk?.[key] || 0, d = d0 === i + 1 ? i : i + 1;
-        const all = { ...(p.rowBlk || {}) }; if (d) all[key] = d; else delete all[key];
+        const key = fbKey(row), i = +el.dataset.i, d0 = fbSt(p, row).d, d = d0 === i + 1 ? i : i + 1;
+        const all = { ...(p.rowBlk || {}) }; if (d) all[key] = { d, n: 0 }; else delete all[key];
+        await save('projects', { ...p, rowBlk: all }); fbFill(readerProject(follow.rid, follow.pid));
+      },
+      fbstep: async el => {
+        const row = el.closest('.frow'), p = readerProject(follow.rid, follow.pid); if (!row || !p) { toast(tr('Abra pelo projeto para marcar os blocos')); return; }
+        const runs = rowRuns(row), key = fbKey(row); let { d, n } = fbSt(p, row);
+        if (+el.dataset.d > 0) { if (d >= runs.length) return; n++; if (n >= runs[d][1]) { d++; n = 0; try { navigator.vibrate?.(d >= runs.length ? [40, 60, 40] : 30); } catch { /* */ } } }
+        else if (n > 0) n--; else if (d > 0) { d--; n = runs[d][1] - 1; }
+        const all = { ...(p.rowBlk || {}) }; if (d || n) all[key] = { d, n }; else delete all[key];
         await save('projects', { ...p, rowBlk: all }); fbFill(readerProject(follow.rid, follow.pid));
       },
       fmtoggle: async () => { await setPref('wfMini', !prefs().wfMini); fmFill(recipe(follow.rid)); },

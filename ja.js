@@ -1219,6 +1219,8 @@ const textos = {
   'Miniatura do desenho': '図のミニ表示',
   'Virar de cabeça para baixo': '上下を反転',
   'Abra pelo projeto para marcar os blocos': 'ブロックを記録するにはプロジェクトから開いてください',
+  'Carreira completa': '段が完成',
+  'Próxima': '次へ',
 };
 
 const padroes = [

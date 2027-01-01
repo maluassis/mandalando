@@ -1220,6 +1220,8 @@ const textos = {
   'Miniatura do desenho': 'Miniatura del gráfico',
   'Virar de cabeça para baixo': 'Poner al revés',
   'Abra pelo projeto para marcar os blocos': 'Ábrelo desde el proyecto para marcar los bloques',
+  'Carreira completa': 'Vuelta completa',
+  'Próxima': 'Siguiente',
 };
 
 const padroes = [

@@ -1228,6 +1228,8 @@ const textos = {
   'Miniatura do desenho': 'Миниатюра схемы',
   'Virar de cabeça para baixo': 'Перевернуть',
   'Abra pelo projeto para marcar os blocos': 'Откройте из проекта, чтобы отмечать блоки',
+  'Carreira completa': 'Ряд готов',
+  'Próxima': 'Дальше',
 };
 
 const padroes = [

@@ -1262,6 +1262,8 @@ const textos = {
   'Miniatura do desenho': 'Chart thumbnail',
   'Virar de cabeça para baixo': 'Turn upside down',
   'Abra pelo projeto para marcar os blocos': 'Open it from the project to mark the blocks',
+  'Carreira completa': 'Row complete',
+  'Próxima': 'Next',
 };
 
 const padroes = [
