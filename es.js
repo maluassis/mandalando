@@ -1187,6 +1187,16 @@ const textos = {
   'Ver de cabeça para baixo (peça feita de cima para baixo)': 'Ver al revés (pieza tejida de arriba abajo)',
   'Conferir o filé desta receita': 'Revisar el filet de esta receta',
   'Conferir filé': 'Revisar filet',
+  'Atualizar a receita original': 'Actualizar la receta original',
+  'Este desenho veio das carreiras da receita. Atualizar troca só as contagens de cada carreira; comentários e tempos do vídeo ficam. Se mudar a largura, confira a corrente inicial.': 'Este gráfico salió de las vueltas de la receta. Actualizar solo cambia los números de cada vuelta; los comentarios y tiempos del video se quedan. Si cambias el ancho, revisa la cadena inicial.',
+  'Receita original atualizada': 'Receta original actualizada',
+  'Mudar a largura': 'Cambiar el ancho',
+  'nos dois lados': 'en los dos lados',
+  'só à direita': 'solo a la derecha',
+  'só à esquerda': 'solo a la izquierda',
+  'Mudar a altura': 'Cambiar el alto',
+  'no fim (em cima)': 'al final (arriba)',
+  'no começo (embaixo)': 'al principio (abajo)',
 };
 
 const padroes = [

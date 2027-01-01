@@ -1186,6 +1186,16 @@ const textos = {
   'Ver de cabeça para baixo (peça feita de cima para baixo)': '倒过来看（从上往下钩的作品）',
   'Conferir o filé desta receita': '检查这个图解的方眼钩',
   'Conferir filé': '检查方眼钩',
+  'Atualizar a receita original': '更新原始图解',
+  'Este desenho veio das carreiras da receita. Atualizar troca só as contagens de cada carreira; comentários e tempos do vídeo ficam. Se mudar a largura, confira a corrente inicial.': '这个图案来自图解中的行。更新只改每行的数量，备注和视频时间会保留。如果改了宽度，请检查起针锁针。',
+  'Receita original atualizada': '原始图解已更新',
+  'Mudar a largura': '改宽度',
+  'nos dois lados': '两边',
+  'só à direita': '只在右边',
+  'só à esquerda': '只在左边',
+  'Mudar a altura': '改高度',
+  'no fim (em cima)': '在结尾（上方）',
+  'no começo (embaixo)': '在开头（下方）',
 };
 
 const padroes = [

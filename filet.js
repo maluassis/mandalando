@@ -49,6 +49,52 @@ export function filetRows(f, o = {}) {
   }
   return rows.map(r => ({ label: r.a === r.b ? WR.lab(L, r.a) : `${WR.lab(L, r.a)}-${r.b}`, text: r.text }));
 }
+export function rowText(f, k, o = {}) {
+  const Wd = WORDS[o.nota] || WORDS.pt, w = f.w, y = f.h - 1 - k, fromRight = (f.dir !== 'l') === (k % 2 === 0);
+  let s = f.c.slice(y * w, y * w + w); if (fromRight) s = [...s].reverse().join('');
+  const out = [];
+  for (let x = 0; x < s.length;) {
+    const kd = KIND[s[x]] || 'o'; let cells = 0;
+    while (x < s.length && (KIND[s[x]] || 'o') === kd) { cells++; x++; }
+    const n = kd === 'l' || kd === 'b' ? Math.ceil(cells / 2) : cells;
+    out.push(`${n} ${Wd[kd][n === 1 ? 0 : 1]}`);
+  }
+  return out.join(', ');
+}
+// reescreve as carreiras originais da receita: troca só as contagens e guarda comentários e tempos do vídeo
+export function rewriteSrc(text, f, o = {}) {
+  const lines = String(text || '').split('\n'), src = f.src;
+  const idx = []; let from = 0;
+  for (const l of src.lines) { let i = from; while (i < lines.length && lines[i].trim() !== l) i++; if (i >= lines.length) return null; idx.push(i); from = i + 1; }
+  const info = src.lines.map(l => {
+    const m = l.match(WR.LABEL), body = l.slice(m[0].length);
+    const cut = body.search(/\s*(\([^)]*[A-Za-zÀ-ú?][^)]*\)|\[|\{)/);
+    return { word: m[2], sep: m[5] || ': ', a: +m[3], b: Math.max(+m[3], +(m[4] || m[3])), extra: cut < 0 ? '' : body.slice(cut).trim(), indent: m[1] || '' };
+  });
+  const off = +f.srcOff || 0, start = Math.max(1, +f.start || 1), word = info[0].word;
+  // cada carreira da grade: número novo e a linha original de onde veio (ou nova)
+  const rows = [];
+  for (let k = 0; k < f.h; k++) {
+    const orig = start + k - off, j = info.findIndex(x => orig >= x.a && orig <= x.b);
+    rows.push({ num: start + k, j, text: rowText(f, k, o) });
+  }
+  const out = [];
+  for (let i = 0; i < rows.length;) {
+    let z = i; while (z + 1 < rows.length && rows[z + 1].j === rows[i].j && rows[z + 1].text === rows[i].text) z++;
+    const x = info[rows[i].j], first = rows[i].j >= 0 && !out.some(o2 => o2.j === rows[i].j);
+    const lab = rows[i].num === rows[z].num ? WR.lab(word, rows[i].num) : `${WR.lab(word, rows[i].num)}-${rows[z].num}`;
+    out.push({ j: rows[i].j, line: `${x?.indent || ''}${lab}${x ? x.sep : ': '}${rows[i].text}${first && x.extra ? ' ' + x.extra : ''}` });
+    i = z + 1;
+  }
+  // as linhas entre as carreiras (notas, cores…) ficam onde estavam
+  const between = idx.slice(0, -1).map((i, q) => lines.slice(i + 1, idx[q + 1]));
+  const firstOrig = out.findIndex(o2 => o2.j >= 0);
+  const res = out.filter((o2, q) => o2.j < 0 && (firstOrig < 0 || q < firstOrig)).map(o2 => o2.line);
+  for (let j = 0; j < info.length; j++) { res.push(...out.filter(o2 => o2.j === j).map(o2 => o2.line)); if (j < between.length) res.push(...between[j]); }
+  res.push(...out.filter((o2, q) => o2.j < 0 && firstOrig >= 0 && q > firstOrig).map(o2 => o2.line));
+  const newLines = out.map(o2 => o2.line.trim());
+  return { text: [...lines.slice(0, idx[0]), ...res, ...lines.slice(idx[idx.length - 1] + 1)].join('\n'), lines: newLines };
+}
 export function filetText(f, o = {}) {
   const nota = WORDS[o.nota] ? o.nota : 'pt', used = new Set([...f.c].map(ch => KIND[ch]));
   const pt = nota === 'pt', dc = nota === 'uk' ? 'tr' : 'dc', sc = nota === 'uk' ? 'dc' : 'sc';
@@ -128,6 +174,7 @@ export function filetIssues(B, G) {
 export function createFilet(api) {
   const { save, esc, toast, openDlg, go, uid, $, prefs, setPref, recipe, ask, notation, labelWord } = api;
   const designs = r => r?.filets || [];
+  const linked = (r, f) => !!(f.src?.lines?.length && rewriteSrc(r?.text, f, { nota: notation() }));
   const find = (rid, fid) => designs(recipe(rid)).find(f => f.id === fid);
   const sw = () => +prefs().filSw || 0, sh = () => +prefs().filSh || 0;
   const cm = (n, per) => per ? Math.round(n / per * 100) / 10 : 0;
@@ -160,13 +207,14 @@ export function createFilet(api) {
         <div class="frow2"><label class="f">${esc(tr('Largura que quero (cm)'))}<input name="cw" type="number" step="0.5" min="0" inputmode="decimal"></label>
           <label class="f">${esc(tr('Altura que quero (cm)'))}<input name="ch" type="number" step="0.5" min="0" inputmode="decimal"></label></div>
         <p class="hint" id="fcalcout"></p></fieldset>
-      ${isNew ? '' : `<p class="hint">${esc(tr('Aumentar ou diminuir a largura mexe igual nos dois lados; a altura muda em cima.'))}</p>`}
+      ${isNew ? '' : `<div class="frow2"><label class="f">${esc(tr('Mudar a largura'))}<select name="sx"><option value="c">${esc(tr('nos dois lados'))}</option><option value="r">${esc(tr('só à direita'))}</option><option value="l">${esc(tr('só à esquerda'))}</option></select></label>
+        <label class="f">${esc(tr('Mudar a altura'))}<select name="sy"><option value="t">${esc(tr('no fim (em cima)'))}</option><option value="b">${esc(tr('no começo (embaixo)'))}</option></select></label></div>`}
       <div class="actions end"><button type="button" class="btn ghost" data-close>${esc(tr('Cancelar'))}</button><button class="btn primary">${esc(tr(isNew ? 'Começar a desenhar' : 'Pronto'))}</button></div></form>`,
     async (fd) => {
       const w = Math.min(200, Math.max(2, +fd.get('w') || 0)), h = Math.min(300, Math.max(1, +fd.get('h') || 0));
       const a = +String(fd.get('sw')).replace(',', '.') || 0, b = +String(fd.get('sh')).replace(',', '.') || 0;
       if (a !== sw()) await setPref('filSw', a); if (b !== sh()) await setPref('filSh', b);
-      await onOk({ w, h, name: String(fd.get('name') || '').trim() });
+      await onOk({ w, h, name: String(fd.get('name') || '').trim(), sx: fd.get('sx') || 'c', sy: fd.get('sy') || 't' });
     });
     const F = $('.fsz'), out = $('#fcalcout');
     const calc = () => {
@@ -223,7 +271,7 @@ export function createFilet(api) {
     $('#fchk').addEventListener('click', async e => {
       const b = e.target.closest('[data-fopen]'); if (!b) return;
       const B = blocks[+b.dataset.fopen], G = blockGrid(B, dir);
-      const f = { id: uid(), name: B.part || tr('Desenho'), w: G.w, h: G.h, c: G.c, dir, start: B.rows[0].a, chain: false, createdAt: Date.now() };
+      const f = { id: uid(), name: B.part || tr('Desenho'), w: G.w, h: G.h, c: G.c, dir, start: B.rows[0].a, chain: false, src: { lines: B.rows.map(r => r.line) }, srcOff: 0, createdAt: Date.now() };
       await put(rid, f); go(`#file-${rid}-${f.id}`);
     });
     requestAnimationFrame(paint);
@@ -278,8 +326,8 @@ export function createFilet(api) {
           <label class="chk"><input type="checkbox" id="fchain"${f.chain !== false ? ' checked' : ''}> ${esc(tr('Com a corrente inicial'))}</label>
           <label>${esc(tr('A 1ª carreira do desenho começa pela'))} <select id="fdir"><option value="r"${f.dir !== 'l' ? ' selected' : ''}>${esc(tr('direita'))}</option><option value="l"${f.dir === 'l' ? ' selected' : ''}>${esc(tr('esquerda'))}</option></select></label></div>
         <pre class="ftxt" id="ftxt" translate="no"></pre>
-        <div class="actions"><button type="button" class="btn primary" data-fa="ins">${esc(tr(f.out && (r.text || '').includes(f.out) ? 'Atualizar na receita' : 'Colocar na receita'))}</button><button type="button" class="btn" data-fa="copy">${esc(tr('Copiar'))}</button></div>
-        <p class="hint">${esc(tr('Entra onde você estava escrevendo. Depois de colocar, mudanças no desenho atualizam o mesmo trecho.'))}</p></div>
+        <div class="actions"><button type="button" class="btn primary" data-fa="ins">${esc(tr(linked(r, f) ? 'Atualizar a receita original' : f.out && (r.text || '').includes(f.out) ? 'Atualizar na receita' : 'Colocar na receita'))}</button><button type="button" class="btn" data-fa="copy">${esc(tr('Copiar'))}</button></div>
+        <p class="hint">${esc(tr(linked(r, f) ? 'Este desenho veio das carreiras da receita. Atualizar troca só as contagens de cada carreira; comentários e tempos do vídeo ficam. Se mudar a largura, confira a corrente inicial.' : 'Entra onde você estava escrevendo. Depois de colocar, mudanças no desenho atualizam o mesmo trecho.'))}</p></div>
     </section>`;
   }
 
@@ -370,15 +418,15 @@ export function createFilet(api) {
     setPan();
     const sec = $('.fil');
     const refreshTools = () => { for (const b of sec.querySelectorAll('[data-ft]')) b.setAttribute('aria-pressed', b.dataset.ft === E.tool && !E.pan); sec.querySelector('[data-fa=pan]').setAttribute('aria-pressed', E.pan); sec.querySelector('[data-fa=mir]').setAttribute('aria-pressed', E.mirror); };
-    const resize = (w, h) => {
-      const dx = Math.floor((w - f.w) / 2), dy = h - f.h, out = [];
+    const resize = (w, h, sx = 'c', sy = 't') => {
+      const dx = sx === 'l' ? w - f.w : sx === 'r' ? 0 : Math.floor((w - f.w) / 2), dy = sy === 'b' ? 0 : h - f.h, out = [];
       for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const ox = x - dx, oy = y - dy; out.push(ox >= 0 && oy >= 0 && ox < f.w && oy < f.h ? f.c[oy * f.w + ox] : '0'); }
       // laçada ou barra cortada na borda vira aberto
       for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const i = y * w + x, v = out[i]; if ((v === '2' || v === '4') && (x === w - 1 || out[i + 1] !== String(+v + 1))) out[i] = '0'; if ((v === '3' || v === '5') && (x === 0 || out[i - 1] !== String(+v - 1))) out[i] = '0'; }
-      E.undo.push({ w: f.w, h: f.h, c: f.c }); E.redo = [];
-      f = { ...f, w, h, c: out.join('') }; put(rid, f); draw(); showText();
+      E.undo.push({ w: f.w, h: f.h, c: f.c, srcOff: f.srcOff }); E.redo = [];
+      f = { ...f, w, h, c: out.join(''), srcOff: (+f.srcOff || 0) + (sy === 'b' ? h - f.h : 0) }; put(rid, f); draw(); showText();
     };
-    const restore = (s, to) => { to.push(typeof s === 'string' ? f.c : { w: f.w, h: f.h, c: f.c }); f = typeof s === 'string' ? { ...f, c: s } : { ...f, ...s }; persist(); draw(); showText(); };
+    const restore = (s, to) => { to.push(typeof s === 'string' ? f.c : { w: f.w, h: f.h, c: f.c, srcOff: f.srcOff }); f = typeof s === 'string' ? { ...f, c: s } : { ...f, ...s }; persist(); draw(); showText(); };
     sec.addEventListener('click', async e => {
       const t = e.target.closest('[data-ft]'); if (t) { E.tool = t.dataset.ft; E.pan = false; setPan(); refreshTools(); return; }
       const b = e.target.closest('[data-fa]'); if (!b) return;
@@ -388,7 +436,7 @@ export function createFilet(api) {
       else if (a === 'undo') { const s = E.undo.pop(); if (s != null) restore(s, E.redo); else toast(tr('Nada para desfazer')); }
       else if (a === 'redo') { const s = E.redo.pop(); if (s != null) restore(s, E.undo); }
       else if (a === 'zi' || a === 'zo') { E.zoom = Math.max(8, Math.min(48, (cs || fit()) + (a === 'zi' ? 4 : -4))); draw(); }
-      else if (a === 'size') sizeDlg(rid, f, ({ w, h }) => { if (w !== f.w || h !== f.h) resize(w, h); else { draw(); showText(); } });
+      else if (a === 'size') sizeDlg(rid, f, ({ w, h, sx, sy }) => { if (w !== f.w || h !== f.h) resize(w, h, sx, sy); else { draw(); showText(); } });
       else if (a === 'ren') openDlg(`<form class="dform"><h2>${esc(tr('Renomear'))}</h2><label class="f">${esc(tr('Nome'))}<input name="n" value="${esc(f.name)}" required></label><div class="actions end"><button type="button" class="btn ghost" data-close>${esc(tr('Cancelar'))}</button><button class="btn primary">${esc(tr('Pronto'))}</button></div></form>`,
         async fd => { f = { ...f, name: String(fd.get('n')).trim() || f.name }; await put(rid, f); sec.querySelector('.fhead b').textContent = f.name; });
       else if (a === 'del') { if (!await ask(tr('Apagar este desenho? O texto que já está na receita continua lá.'))) return; const r = recipe(rid); await save('recipes', { ...r, filets: designs(r).filter(x => x.id !== f.id) }); go(`#escrever-${rid}`); }
@@ -396,6 +444,8 @@ export function createFilet(api) {
       else if (a === 'ins') {
         clearTimeout(timer);
         const r = recipe(rid), out = filetText(f, txtOpts()); let t = r.text || '';
+        const rw = f.src?.lines?.length ? rewriteSrc(t, f, txtOpts()) : null;
+        if (rw) { f = { ...f, src: { lines: rw.lines }, srcOff: 0, start: f.start }; const L = designs(r); await save('recipes', { ...r, text: rw.text, filets: L.map(x => x.id === f.id ? f : x) }); toast(tr('Receita original atualizada')); return go(`#escrever-${rid}`); }
         if (f.out && t.includes(f.out)) t = t.replace(f.out, out);
         else {
           let p = posOf(rid); if (p == null || p > t.length) p = t.length;

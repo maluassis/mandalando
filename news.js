@@ -1,5 +1,9 @@
 // Novidades de cada versão, da mais nova para a mais antiga. Ao lançar uma versão, acrescente uma entrada no topo.
 export const NEWS = [
+  { v: '0.59.1', d: '2027-01-01', items: [
+    'Modificar a receita original: abra o filé pelo 🔍 Conferir filé → “Abrir como desenho”, mude o que quiser (ex.: quadradinhos a mais no começo e no fim) e toque em “Atualizar a receita original”. O app troca só as contagens de cada carreira; seus comentários e os tempos do vídeo ficam.',
+    'Em 📐 Tamanho, dá para escolher onde aumentar a largura (nos dois lados, só à direita ou só à esquerda) e a altura (no começo ou no fim).',
+  ] },
   { v: '0.59.0', d: '2027-01-01', items: [
     'Conferir o filé: numa receita escrita com carreiras como “3 abertos, 25 cheios”, toque em 🔍 Conferir filé (na página da receita ou no ▦ do editor). O app desenha a grade a partir do texto e marca em vermelho as carreiras com número de quadrados diferente ou fora da simetria.',
     'Dá para ver de cabeça para baixo (peça feita de cima para baixo), tocar numa carreira do desenho para ler o texto dela e abrir como desenho para editar.',

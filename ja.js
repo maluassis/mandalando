@@ -1186,6 +1186,16 @@ const textos = {
   'Ver de cabeça para baixo (peça feita de cima para baixo)': '上下逆に見る（上から下へ編む作品）',
   'Conferir o filé desta receita': 'このレシピの方眼編みを確認',
   'Conferir filé': '方眼編みを確認',
+  'Atualizar a receita original': '元のレシピを更新',
+  'Este desenho veio das carreiras da receita. Atualizar troca só as contagens de cada carreira; comentários e tempos do vídeo ficam. Se mudar a largura, confira a corrente inicial.': 'この図はレシピの段から作られました。更新すると各段の数だけが変わり、コメントや動画の時間は残ります。幅を変えたら作り目を確認してください。',
+  'Receita original atualizada': '元のレシピを更新しました',
+  'Mudar a largura': '幅を変える',
+  'nos dois lados': '両側で',
+  'só à direita': '右側だけ',
+  'só à esquerda': '左側だけ',
+  'Mudar a altura': '高さを変える',
+  'no fim (em cima)': '最後（上）で',
+  'no começo (embaixo)': '最初（下）で',
 };
 
 const padroes = [

@@ -1229,6 +1229,16 @@ const textos = {
   'Ver de cabeça para baixo (peça feita de cima para baixo)': 'View upside down (piece worked top-down)',
   'Conferir o filé desta receita': 'Check this recipe’s filet',
   'Conferir filé': 'Check filet',
+  'Atualizar a receita original': 'Update the original recipe',
+  'Este desenho veio das carreiras da receita. Atualizar troca só as contagens de cada carreira; comentários e tempos do vídeo ficam. Se mudar a largura, confira a corrente inicial.': 'This chart came from the recipe rows. Updating only changes the counts in each row; comments and video times stay. If you change the width, check the starting chain.',
+  'Receita original atualizada': 'Original recipe updated',
+  'Mudar a largura': 'Change the width',
+  'nos dois lados': 'on both sides',
+  'só à direita': 'on the right only',
+  'só à esquerda': 'on the left only',
+  'Mudar a altura': 'Change the height',
+  'no fim (em cima)': 'at the end (top)',
+  'no começo (embaixo)': 'at the start (bottom)',
 };
 
 const padroes = [

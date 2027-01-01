@@ -1195,6 +1195,16 @@ const textos = {
   'Ver de cabeça para baixo (peça feita de cima para baixo)': 'Смотреть вверх ногами (вязание сверху вниз)',
   'Conferir o filé desta receita': 'Проверить филе в этом описании',
   'Conferir filé': 'Проверить филе',
+  'Atualizar a receita original': 'Обновить исходное описание',
+  'Este desenho veio das carreiras da receita. Atualizar troca só as contagens de cada carreira; comentários e tempos do vídeo ficam. Se mudar a largura, confira a corrente inicial.': 'Эта схема получена из рядов описания. Обновление меняет только числа в каждом ряду; комментарии и время в видео сохраняются. Если меняете ширину, проверьте начальную цепочку.',
+  'Receita original atualizada': 'Исходное описание обновлено',
+  'Mudar a largura': 'Изменить ширину',
+  'nos dois lados': 'с обеих сторон',
+  'só à direita': 'только справа',
+  'só à esquerda': 'только слева',
+  'Mudar a altura': 'Изменить высоту',
+  'no fim (em cima)': 'в конце (сверху)',
+  'no começo (embaixo)': 'в начале (снизу)',
 };
 
 const padroes = [
