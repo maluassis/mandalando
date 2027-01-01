@@ -1,5 +1,9 @@
 // Novidades de cada versão, da mais nova para a mais antiga. Ao lançar uma versão, acrescente uma entrada no topo.
 export const NEWS = [
+  { v: '0.59.0', d: '2027-01-01', items: [
+    'Conferir o filé: numa receita escrita com carreiras como “3 abertos, 25 cheios”, toque em 🔍 Conferir filé (na página da receita ou no ▦ do editor). O app desenha a grade a partir do texto e marca em vermelho as carreiras com número de quadrados diferente ou fora da simetria.',
+    'Dá para ver de cabeça para baixo (peça feita de cima para baixo), tocar numa carreira do desenho para ler o texto dela e abrir como desenho para editar.',
+  ] },
   { v: '0.58.0', d: '2027-01-01', items: [
     'Novo: desenho em filé! No editor da receita, toque em ▦, escolha o tamanho e pinte os quadradinhos: aberto, cheio, laçada e barra. O ⇋ Espelho desenha o outro lado sozinho.',
     'O app escreve as carreiras para você (“C12-18: 3 abertos, 25 cheios, 3 abertos”), junta as carreiras iguais e calcula a corrente inicial. “Colocar na receita” põe o texto onde você estava escrevendo; se mudar o desenho depois, o mesmo trecho é atualizado.',

@@ -61,6 +61,70 @@ export function filetText(f, o = {}) {
   return lines.join('\n');
 }
 
+/* ---------- ler carreiras já escritas ("3 abertos, 25 cheios") ---------- */
+const RUNK = [[/^(abertos?|vazios?|open|spaces?|meshe?s?)$/i, 'o'], [/^(cheios?|fechados?|preenchidos?|filled|blocks?|solids?)$/i, 'f'], [/^(la[çc]adas?|lacets?)$/i, 'l'], [/^(barras?|bars?)$/i, 'b']];
+const kindOf = w => RUNK.find(([re]) => re.test(w))?.[1];
+function runsOf(body) {
+  // tira notas {…}, tempos [v1 02:03] e comentários entre parênteses (fica "(31)")
+  let t = body.replace(/\{[^}]*\}/g, ' ').replace(/\[[^\]]*\]/g, ' ').replace(/\(([^)]*[A-Za-zÀ-ú?][^)]*)\)/g, ' ');
+  const out = [];
+  const re = /(\d+)\s*(?:quadrados?\s+|squares?\s+)?([A-Za-zÀ-ú]+)|(?:quadrados?\s+|squares?\s+)?([A-Za-zÀ-ú]+)\s*\((\d+)\)/g;
+  let m, used = 0;
+  while ((m = re.exec(t))) {
+    const w = m[2] || m[3], n = +(m[1] || m[4]), k = kindOf(w);
+    if (!k) continue;
+    used += m[0].length;
+    if (out.length && out[out.length - 1][0] === k) out[out.length - 1][1] += n; else out.push([k, n]);
+  }
+  return out;
+}
+const cellsOf = runs => runs.reduce((s, [k, n]) => s + (k === 'l' || k === 'b' ? 2 * n : n), 0);
+// blocos de carreiras de filé por parte da receita
+export function parseFilet(text) {
+  const blocks = []; let part = '', cur = null;
+  for (const line of String(text || '').split('\n')) {
+    const p = line.match(/^\s*#{1,3}\s*(.+)$/);
+    if (p) { part = p[1].replace(/\(\s*(fazer|make)[^)]*\)/i, '').trim(); cur = null; continue; }
+    const m = line.match(WR.LABEL); if (!m) continue;
+    const runs = runsOf(line.slice(m[0].length));
+    if (!runs.length) continue;
+    const a = +m[3], b = Math.max(a, +(m[4] || m[3]));
+    if (!cur) { cur = { part, rows: [] }; blocks.push(cur); }
+    cur.rows.push({ a, b, runs, n: cellsOf(runs), line: line.trim() });
+  }
+  for (const B of blocks) {
+    const cnt = {}; for (const r of B.rows) cnt[r.n] = (cnt[r.n] || 0) + (r.b - r.a + 1);
+    B.w = +Object.entries(cnt).sort((x, y) => y[1] - x[1] || y[0] - x[0])[0][0];
+  }
+  return blocks.filter(B => B.rows.reduce((s, r) => s + r.b - r.a + 1, 0) >= 2 && B.w >= 2);
+}
+// grade (de cima para baixo) a partir de um bloco; dir: lado em que começa a 1ª carreira
+export function blockGrid(B, dir = 'r') {
+  const w = B.w, lines = [], info = [];
+  let k = 0;
+  for (const r of B.rows) for (let n = r.a; n <= r.b; n++, k++) {
+    let s = '';
+    for (const [kd, q] of r.runs) for (let i = 0; i < q; i++) s += kd === 'o' ? '0' : kd === 'f' ? '1' : kd === 'l' ? '23' : '45';
+    const fromRight = (dir !== 'l') === (k % 2 === 0);
+    if (fromRight) s = [...s].reverse().map(ch => ({ 2: '3', 3: '2', 4: '5', 5: '4' })[ch] || ch).join('');
+    const fix = s.length > w ? s.slice(fromRight ? s.length - w : 0, fromRight ? s.length : w) : fromRight ? '0'.repeat(w - s.length) + s : s + '0'.repeat(w - s.length);
+    lines.push(fix); info.push({ num: n, row: r, len: s.length });
+  }
+  return { w, h: lines.length, c: lines.reverse().join(''), info: info.reverse() };
+}
+// o que parece errado: número de quadrados diferente e carreira fora da simetria
+export function filetIssues(B, G) {
+  const out = [], KINDS = s => [...s].map(ch => KIND[ch]).join('');
+  for (const r of B.rows) if (r.n !== B.w) out.push({ row: r, t: 'n' });
+  const sym = G.info.map((x, y) => { const s = G.c.slice(y * G.w, y * G.w + G.w); return KINDS(s) === KINDS([...s].reverse().join('')); });
+  const nsym = sym.filter(Boolean).length;
+  if (nsym >= sym.length * 0.75 && nsym < sym.length) {
+    const seen = new Set();
+    G.info.forEach((x, y) => { if (!sym[y] && x.row.n === B.w && !seen.has(x.row)) { seen.add(x.row); out.push({ row: x.row, t: 's' }); } });
+  }
+  return out.sort((x, y) => x.row.a - y.row.a);
+}
+
 export function createFilet(api) {
   const { save, esc, toast, openDlg, go, uid, $, prefs, setPref, recipe, ask, notation, labelWord } = api;
   const designs = r => r?.filets || [];
@@ -117,6 +181,54 @@ export function createFilet(api) {
     F.addEventListener('input', calc); calc();
   }
 
+  /* ---------- conferir uma receita escrita ---------- */
+  const hasFilet = r => r?.written && parseFilet(r.text).length > 0;
+  function check(rid) {
+    const r = recipe(rid), blocks = parseFilet(r?.text);
+    if (!blocks.length) return toast(tr('Não achei carreiras de filé nesta receita (ex.: “3 abertos, 25 cheios”).'));
+    let dir = prefs().filDir === 'l' ? 'l' : 'r', flip = !!prefs().filFlip;
+    const L = labelWord();
+    const paint = () => {
+      const box = $('#fchk'); if (!box) return;
+      box.innerHTML = blocks.map((B, i) => {
+        const G = blockGrid(B, dir), iss = filetIssues(B, G);
+        const lab = row => row.a === row.b ? WR.lab(L, row.a) : `${WR.lab(L, row.a)}-${row.b}`;
+        return `<div class="fcblock" data-i="${i}"><h3>${esc(B.part || tr('Receita'))} <small>${G.w} × ${G.h} ${esc(tr('quadrados'))}</small></h3>
+          <canvas class="fccv" data-i="${i}"></canvas><p class="hint fcline" data-i="${i}">${esc(tr('Toque numa carreira do desenho para ver o texto dela.'))}</p>
+          ${iss.length ? `<ul class="fciss">${iss.map(x => `<li>⚠️ <b>${esc(lab(x.row))}</b>: ${x.t === 'n' ? esc(tr('tem {a} quadrados; as outras têm {b}.').replace('{a}', x.row.n).replace('{b}', B.w)) : esc(tr('não é simétrica, e quase todas as outras são. Confira se é de propósito.'))}<br><small translate="no">${esc(x.row.line)}</small></li>`).join('')}</ul>` : `<p class="fcok">✓ ${esc(tr('Todas as carreiras têm {b} quadrados.').replace('{b}', B.w))}</p>`}
+          <button type="button" class="btn small" data-fopen="${i}" data-close>▦ ${esc(tr('Abrir como desenho'))}</button></div>`;
+      }).join('');
+      blocks.forEach((B, i) => {
+        const G = blockGrid(B, dir), iss = filetIssues(B, G), bad = new Set(iss.map(x => x.row));
+        const cv = box.querySelector(`.fccv[data-i="${i}"]`), cs = Math.max(4, Math.min(14, Math.floor((box.clientWidth - 8) / G.w))), dpr = devicePixelRatio || 1, col = colors();
+        cv.width = (G.w * cs + 8) * dpr; cv.height = G.h * cs * dpr; cv.style.width = (G.w * cs + 8) + 'px'; cv.style.height = G.h * cs + 'px';
+        const g = cv.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0);
+        const Y = y => flip ? G.h - 1 - y : y;
+        for (let yy = 0; yy < G.h; yy++) {
+          const y = Y(yy);
+          if (bad.has(G.info[y].row)) { g.fillStyle = '#e0443e'; g.fillRect(0, yy * cs, 5, cs); }
+          for (let x = 0; x < G.w; x++) { const ch = G.c[y * G.w + x]; g.fillStyle = ch === '1' ? col.fill : ch === '0' ? col.open : col.acc; g.fillRect(8 + x * cs, yy * cs, cs - (cs > 5 ? 1 : 0), cs - (cs > 5 ? 1 : 0)); }
+        }
+        g.strokeStyle = col.soft; g.strokeRect(8.5, .5, G.w * cs - 1, G.h * cs - 1);
+        cv.onclick = e => { const b = cv.getBoundingClientRect(), y = Math.floor((e.clientY - b.top) / cs); const x = G.info[Y(y)]; if (!x) return; box.querySelector(`.fcline[data-i="${i}"]`).textContent = `${WR.lab(L, x.num)} · ${x.row.line}`; };
+      });
+    };
+    openDlg(`<div class="dform fcheck"><h2>🔍 ${esc(tr('Conferir o filé'))}</h2>
+      <p class="hint">${esc(tr('O app desenhou a grade a partir das carreiras escritas. Confira se o desenho ficou certo.'))}</p>
+      <label class="fcdir">${esc(tr('A 1ª carreira do desenho começa pela'))} <select id="fcdir"><option value="r"${dir === 'r' ? ' selected' : ''}>${esc(tr('direita'))}</option><option value="l"${dir === 'l' ? ' selected' : ''}>${esc(tr('esquerda'))}</option></select></label>
+      <label class="chk fcdir"><input type="checkbox" id="fcflip"${flip ? ' checked' : ''}> ${esc(tr('Ver de cabeça para baixo (peça feita de cima para baixo)'))}</label>
+      <div id="fchk"></div><div class="actions end"><button type="button" class="btn ghost" data-close>${esc(tr('Fechar'))}</button></div></div>`);
+    $('#fcdir').onchange = e => { dir = e.target.value; setPref('filDir', dir); paint(); };
+    $('#fcflip').onchange = e => { flip = e.target.checked; setPref('filFlip', flip); paint(); };
+    $('#fchk').addEventListener('click', async e => {
+      const b = e.target.closest('[data-fopen]'); if (!b) return;
+      const B = blocks[+b.dataset.fopen], G = blockGrid(B, dir);
+      const f = { id: uid(), name: B.part || tr('Desenho'), w: G.w, h: G.h, c: G.c, dir, start: B.rows[0].a, chain: false, createdAt: Date.now() };
+      await put(rid, f); go(`#file-${rid}-${f.id}`);
+    });
+    requestAnimationFrame(paint);
+  }
+
   // escolher o desenho (vem do editor da receita)
   function pick(rid) {
     const L = designs(recipe(rid));
@@ -126,11 +238,12 @@ export function createFilet(api) {
       const f = { id: uid(), name: name || tr('Desenho'), w, h, c: '0'.repeat(w * h), dir: 'r', start, chain: start === 1, createdAt: Date.now() };
       await put(rid, f); go(`#file-${rid}-${f.id}`);
     });
-    if (!L.length) return create();
-    openDlg(`<div class="dform"><h2>▦ ${esc(tr('Desenhos em filé'))}</h2><div class="flist">${L.map(f => `<a class="fitem" href="#file-${rid}-${f.id}" data-close><canvas class="fthumb" data-fid="${f.id}" width="${f.w}" height="${f.h}"></canvas><span><b>${esc(f.name)}</b><small>${esc(sizeHint(f))}</small></span></a>`).join('')}</div>
+    if (!L.length && !hasFilet(recipe(rid))) return create();
+    openDlg(`<div class="dform"><h2>▦ ${esc(tr('Desenhos em filé'))}</h2>${hasFilet(recipe(rid)) ? `<button type="button" class="btn fchkbtn" id="fchkb">🔍 ${esc(tr('Conferir o filé desta receita'))}</button>` : ''}<div class="flist">${L.map(f => `<a class="fitem" href="#file-${rid}-${f.id}" data-close><canvas class="fthumb" data-fid="${f.id}" width="${f.w}" height="${f.h}"></canvas><span><b>${esc(f.name)}</b><small>${esc(sizeHint(f))}</small></span></a>`).join('')}</div>
       <div class="actions end"><button type="button" class="btn ghost" data-close>${esc(tr('Cancelar'))}</button><button type="button" class="btn primary" id="fnew">+ ${esc(tr('Novo desenho'))}</button></div></div>`);
     for (const cv of document.querySelectorAll('.fthumb')) thumb(cv, L.find(f => f.id === cv.dataset.fid));
     $('#fnew').onclick = create;
+    const cb = $('#fchkb'); if (cb) cb.onclick = () => check(rid);
   }
   function thumb(cv, f) {
     const g = cv.getContext('2d'), col = colors(); g.fillStyle = col.open; g.fillRect(0, 0, f.w, f.h);
@@ -301,5 +414,5 @@ export function createFilet(api) {
     addEventListener('resize', () => { if ($('#fcv') === cv && !E.zoom) draw(); });
     draw(); showText();
   }
-  return { view, mount, pick };
+  return { view, mount, pick, check, hasFilet };
 }

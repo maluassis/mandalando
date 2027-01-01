@@ -1218,6 +1218,17 @@ const textos = {
   'Cheio': 'Filled',
   'Laçada': 'Lacet',
   'Barra': 'Bar',
+  'Não achei carreiras de filé nesta receita (ex.: “3 abertos, 25 cheios”).': 'I couldn’t find filet rows in this recipe (e.g. “3 open, 25 filled”).',
+  'Toque numa carreira do desenho para ver o texto dela.': 'Tap a row of the chart to see its text.',
+  'tem {a} quadrados; as outras têm {b}.': 'has {a} squares; the others have {b}.',
+  'não é simétrica, e quase todas as outras são. Confira se é de propósito.': 'is not symmetrical, and almost all the others are. Check if that’s on purpose.',
+  'Todas as carreiras têm {b} quadrados.': 'All rows have {b} squares.',
+  'Abrir como desenho': 'Open as chart',
+  'Conferir o filé': 'Check the filet',
+  'O app desenhou a grade a partir das carreiras escritas. Confira se o desenho ficou certo.': 'The app drew the grid from the written rows. Check that the chart looks right.',
+  'Ver de cabeça para baixo (peça feita de cima para baixo)': 'View upside down (piece worked top-down)',
+  'Conferir o filé desta receita': 'Check this recipe’s filet',
+  'Conferir filé': 'Check filet',
 };
 
 const padroes = [

@@ -1184,6 +1184,17 @@ const textos = {
   'Cheio': 'Заполненная',
   'Laçada': 'Ажур',
   'Barra': 'Планка',
+  'Não achei carreiras de filé nesta receita (ex.: “3 abertos, 25 cheios”).': 'В описании не нашлось рядов филе (напр.: «3 пустые, 25 заполненных»).',
+  'Toque numa carreira do desenho para ver o texto dela.': 'Нажмите на ряд схемы, чтобы увидеть его текст.',
+  'tem {a} quadrados; as outras têm {b}.': '— {a} клеток, в остальных {b}.',
+  'não é simétrica, e quase todas as outras são. Confira se é de propósito.': '— не симметричный, а почти все остальные симметричны. Проверьте, так ли задумано.',
+  'Todas as carreiras têm {b} quadrados.': 'Во всех рядах {b} клеток.',
+  'Abrir como desenho': 'Открыть как схему',
+  'Conferir o filé': 'Проверить филе',
+  'O app desenhou a grade a partir das carreiras escritas. Confira se o desenho ficou certo.': 'Приложение нарисовало сетку по записанным рядам. Проверьте, правильно ли получилось.',
+  'Ver de cabeça para baixo (peça feita de cima para baixo)': 'Смотреть вверх ногами (вязание сверху вниз)',
+  'Conferir o filé desta receita': 'Проверить филе в этом описании',
+  'Conferir filé': 'Проверить филе',
 };
 
 const padroes = [

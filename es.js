@@ -1176,6 +1176,17 @@ const textos = {
   'Cheio': 'Lleno',
   'Laçada': 'Lazada',
   'Barra': 'Barra',
+  'Não achei carreiras de filé nesta receita (ex.: “3 abertos, 25 cheios”).': 'No encontré vueltas de filet en esta receta (ej.: “3 abiertos, 25 llenos”).',
+  'Toque numa carreira do desenho para ver o texto dela.': 'Toca una vuelta del gráfico para ver su texto.',
+  'tem {a} quadrados; as outras têm {b}.': 'tiene {a} cuadros; las demás tienen {b}.',
+  'não é simétrica, e quase todas as outras são. Confira se é de propósito.': 'no es simétrica, y casi todas las demás sí. Revisa si es a propósito.',
+  'Todas as carreiras têm {b} quadrados.': 'Todas las vueltas tienen {b} cuadros.',
+  'Abrir como desenho': 'Abrir como gráfico',
+  'Conferir o filé': 'Revisar el filet',
+  'O app desenhou a grade a partir das carreiras escritas. Confira se o desenho ficou certo.': 'La app dibujó la cuadrícula a partir de las vueltas escritas. Revisa que el dibujo esté bien.',
+  'Ver de cabeça para baixo (peça feita de cima para baixo)': 'Ver al revés (pieza tejida de arriba abajo)',
+  'Conferir o filé desta receita': 'Revisar el filet de esta receta',
+  'Conferir filé': 'Revisar filet',
 };
 
 const padroes = [

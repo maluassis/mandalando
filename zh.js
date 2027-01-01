@@ -1175,6 +1175,17 @@ const textos = {
   'Cheio': '实格',
   'Laçada': '网格花',
   'Barra': '横条',
+  'Não achei carreiras de filé nesta receita (ex.: “3 abertos, 25 cheios”).': '这个图解里没找到方眼钩的行（例如“3空格，25实格”）。',
+  'Toque numa carreira do desenho para ver o texto dela.': '点图案中的一行，查看它的文字。',
+  'tem {a} quadrados; as outras têm {b}.': '有{a}格；其他行是{b}格。',
+  'não é simétrica, e quase todas as outras são. Confira se é de propósito.': '不对称，而其他行几乎都对称。请确认是否故意。',
+  'Todas as carreiras têm {b} quadrados.': '所有行都是{b}格。',
+  'Abrir como desenho': '作为图案打开',
+  'Conferir o filé': '检查方眼钩',
+  'O app desenhou a grade a partir das carreiras escritas. Confira se o desenho ficou certo.': '应用根据文字行画出了格子。请检查图案是否正确。',
+  'Ver de cabeça para baixo (peça feita de cima para baixo)': '倒过来看（从上往下钩的作品）',
+  'Conferir o filé desta receita': '检查这个图解的方眼钩',
+  'Conferir filé': '检查方眼钩',
 };
 
 const padroes = [

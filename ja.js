@@ -1175,6 +1175,17 @@ const textos = {
   'Cheio': '埋めマス',
   'Laçada': 'ラセ',
   'Barra': 'バー',
+  'Não achei carreiras de filé nesta receita (ex.: “3 abertos, 25 cheios”).': 'このレシピに方眼編みの段が見つかりません（例：「空き3、埋め25」）。',
+  'Toque numa carreira do desenho para ver o texto dela.': '図の段をタップすると、その文章が見られます。',
+  'tem {a} quadrados; as outras têm {b}.': 'は{a}マスです。ほかの段は{b}マス。',
+  'não é simétrica, e quase todas as outras são. Confira se é de propósito.': 'は左右対称ではありません。ほかの段はほぼ対称です。意図的か確認してください。',
+  'Todas as carreiras têm {b} quadrados.': 'すべての段が{b}マスです。',
+  'Abrir como desenho': '図として開く',
+  'Conferir o filé': '方眼編みを確認',
+  'O app desenhou a grade a partir das carreiras escritas. Confira se o desenho ficou certo.': '書かれた段から方眼を描きました。図が正しいか確認してください。',
+  'Ver de cabeça para baixo (peça feita de cima para baixo)': '上下逆に見る（上から下へ編む作品）',
+  'Conferir o filé desta receita': 'このレシピの方眼編みを確認',
+  'Conferir filé': '方眼編みを確認',
 };
 
 const padroes = [

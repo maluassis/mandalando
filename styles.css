@@ -1211,3 +1211,13 @@ button.woc{font:inherit;color:inherit;background:transparent;cursor:pointer;-web
 .fitem span{display:grid}
 .fitem small{color:var(--muted)}
 .fthumb{width:56px;height:auto;image-rendering:pixelated;border:1px solid var(--line);border-radius:4px}
+
+.fcheck .fcdir{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:6px 0;font-size:.92em}
+.fcheck .fcdir select{padding:4px 8px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:inherit;font:inherit}
+.fcblock{border-top:1px dashed var(--line);padding-top:10px;margin-top:10px}
+.fcblock h3{margin:0 0 8px}.fcblock h3 small{color:var(--muted);font-weight:400}
+.fccv{display:block;cursor:pointer;margin-bottom:4px}
+.fciss{padding-left:0;list-style:none;display:grid;gap:6px;font-size:.92em}
+.fciss small{color:var(--muted)}
+.fcok{color:#2f8a4e;font-weight:700}
+.fchkbtn{width:100%;margin-bottom:6px}
