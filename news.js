@@ -1,5 +1,9 @@
 // Novidades de cada versão, da mais nova para a mais antiga. Ao lançar uma versão, acrescente uma entrada no topo.
 export const NEWS = [
+  { v: '0.61.0', d: '2027-01-01', items: [
+    'Filé no Trabalhar: nas carreiras de filé aparecem os blocos da carreira (ex.: ▢ 14 › ■ 9 › ▢ 14). Toque em cada um conforme terminar; o ✓ fica guardado. O 🔢 Contar já abre em “Abertos”.',
+    'Novo botão ▦ na barra de cima: mostra uma miniatura do desenho com a carreira atual destacada, as feitas mais clarinhas e uma setinha no lado em que a carreira começa. ↕ vira de cabeça para baixo e ⤢ aumenta.',
+  ] },
   { v: '0.60.0', d: '2027-01-01', items: [
     'Filé: no editor de desenho, 🖼 Foto transforma uma imagem em quadradinhos (com controle de claro ↔ escuro, inverter e limpar quadradinhos soltos). A imagem não sai do aparelho.',
     '🔤 Letras: digite um nome ou frase, escolha a altura das letras, o espaço e a fonte, e ponha por cima do desenho ou num desenho novo.',

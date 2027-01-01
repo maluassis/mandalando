@@ -1216,6 +1216,9 @@ const textos = {
   'Simples': '简单',
   'Trocar o desenho pelas letras': '用文字替换图案',
   'Escreva o texto primeiro': '请先输入文字',
+  'Miniatura do desenho': '图案缩略图',
+  'Virar de cabeça para baixo': '上下翻转',
+  'Abra pelo projeto para marcar os blocos': '从项目中打开才能标记色块',
 };
 
 const padroes = [

@@ -1216,6 +1216,9 @@ const textos = {
   'Simples': 'シンプル',
   'Trocar o desenho pelas letras': '文字で図を置き換える',
   'Escreva o texto primeiro': '先に文字を入力してください',
+  'Miniatura do desenho': '図のミニ表示',
+  'Virar de cabeça para baixo': '上下を反転',
+  'Abra pelo projeto para marcar os blocos': 'ブロックを記録するにはプロジェクトから開いてください',
 };
 
 const padroes = [

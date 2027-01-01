@@ -3,6 +3,7 @@
    marcas de tempo do vídeo que viram links e partes da peça. */
 import { tr, LANG } from './i18n.js';
 import * as WR from './wrender.js';
+import * as FL from './filet.js';
 const NOTATIONS = {
   us: { name: 'US (sc, hdc, dc)', label: 'R', st: ['all around', 'ch', 'sl st', 'sc', 'hdc', 'dc', 'tr', 'MR', 'inc', 'dec', 'sc2tog', 'dc2tog', 'FLO', 'BLO', 'popcorn', 'puff', 'bobble', 'st', 'sts', 'sk', 'rep', 'turn'] },
   uk: { name: 'UK (dc, htr, tr)', label: 'R', st: ['all around', 'ch', 'ss', 'dc', 'htr', 'tr', 'dtr', 'MR', 'inc', 'dec', 'dc2tog', 'tr2tog', 'FLO', 'BLO', 'popcorn', 'puff', 'bobble', 'st', 'sts', 'sk', 'rep', 'turn'] },
@@ -1049,6 +1050,59 @@ ${o.forPdf ? '' : `<button class="pdf" onclick="print()">${esc(T('Salvar como PD
         <div class="rcact"><button type="button" class="btn small primary" data-act="rcsave">✓ ${esc(tr('Salvar'))}</button><button type="button" class="btn small ghost" data-act="rcclear">${esc(tr('Apagar'))}</button><button type="button" class="btn small ghost" data-act="rnote">📝 ${esc(tr('Observação'))}</button></div></div>`;
     }
   }
+  /* ---------- filé no Trabalhar: blocos da carreira e miniatura da grade ---------- */
+  const FBI = { o: '▢', f: '■', l: '⋈', b: '═' };
+  const rowNum = el => +(el.querySelector('.rdots .at')?.textContent || el.dataset.a);
+  const fbKey = el => `${el.dataset.g}:${rowNum(el)}`;
+  const rowRuns = el => { const runs = FL.runsOf([...el.querySelectorAll('.rb > .ln')].map(x => x.textContent).join(' ')); return runs.reduce((s, [, n]) => s + n, 0) >= 3 ? runs : []; };
+  function fbFill(p) {
+    for (const el of $$('.frow')) {
+      el.querySelector(':scope > .wfblk')?.remove();
+      if (!el.classList.contains('cur') || el.dataset.open) continue;
+      const runs = rowRuns(el); if (!runs.length) continue;
+      if (!el.dataset.rcu) el.dataset.rcu = 'a';
+      const d = Math.min(runs.length, p?.rowBlk?.[fbKey(el)] || 0);
+      const box = document.createElement('div'); box.className = 'wfblk';
+      box.innerHTML = runs.map(([k, n], i) => `<button type="button" class="fbk${i < d ? ' on' : ''}" data-act="fbk" data-i="${i}" aria-pressed="${i < d}">${i < d ? '✓ ' : ''}${FBI[k]} ${n}</button>`).join('<span class="fbsep" aria-hidden="true">›</span>');
+      const rb = el.querySelector(':scope > .rb'); if (rb) rb.after(box); else el.append(box);
+    }
+  }
+  const normPart = s => String(s || '').replace(/\(\s*(fazer|make)[^)]*\)/i, '').replace(/^#+\s*/, '').trim().toLowerCase();
+  function fmFill(r) {
+    const sec = $('.wfollow'); if (!sec) return;
+    let box = $('#wfmini'); const el = $('.frow.cur');
+    const off = () => { box?.remove(); return null; };
+    if (!prefs().wfMini || !el || !r) return off();
+    const title = normPart(groupsOf(r).find(x => String(x.gs) === el.dataset.g)?.title), num = rowNum(el);
+    const bl = FL.parseFilet(r.text), B = bl.find(b => normPart(b.part) === title && b.rows.some(x => num >= x.a && num <= x.b)) || bl.find(b => normPart(b.part) === title);
+    if (!B) return off();
+    const dir = prefs().filDir === 'l' ? 'l' : 'r', flip = !!prefs().filFlip, G = FL.blockGrid(B, dir), big = !!prefs().wfMiniBig;
+    if (!box) { box = document.createElement('div'); box.id = 'wfmini'; box.className = 'wfmini'; box.innerHTML = `<canvas></canvas><div class="wfmbtns"><button type="button" class="chip small icon" data-act="fmflip" aria-label="${esc(tr('Virar de cabeça para baixo'))}" title="${esc(tr('Virar de cabeça para baixo'))}">↕</button><button type="button" class="chip small icon" data-act="fmbig" aria-label="${esc(tr('Aumentar'))}">⤢</button><button type="button" class="chip small icon" data-act="fmtoggle" aria-label="${esc(tr('Fechar'))}">✕</button></div>`; sec.append(box); }
+    box.classList.toggle('big', big);
+    const cv = box.querySelector('canvas'), maxW = Math.min(innerWidth * (big ? 0.9 : 0.42), big ? 520 : 220), cs = Math.max(2, Math.min(14, Math.floor((maxW - 12) / G.w))), dpr = devicePixelRatio || 1;
+    const W = G.w * cs + 12, H = G.h * cs;
+    cv.width = W * dpr; cv.height = H * dpr; cv.style.width = W + 'px'; cv.style.height = H + 'px';
+    const g = cv.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0);
+    const css = v => { const d = document.createElement('div'); d.style.color = `var(${v})`; box.append(d); const c = getComputedStyle(d).color; d.remove(); return c; };
+    const cFill = css('--ink'), cOpen = css('--card'), cAcc = css('--acc'), cLine = css('--line');
+    let curY = -1;
+    for (let y = 0; y < G.h; y++) {
+      const yy = flip ? G.h - 1 - y : y, info = G.info[y], done = info.num < num;
+      if (info.num === num) curY = yy;
+      g.globalAlpha = done ? 0.35 : 1;
+      for (let x = 0; x < G.w; x++) { const ch = G.c[y * G.w + x]; g.fillStyle = ch === '1' ? cFill : ch === '0' ? cOpen : cAcc; g.fillRect(6 + x * cs, yy * cs, cs - (cs > 4 ? 1 : 0), cs - (cs > 4 ? 1 : 0)); }
+    }
+    g.globalAlpha = 1;
+    if (curY >= 0) {
+      g.strokeStyle = cAcc; g.lineWidth = 1.5; g.strokeRect(4.5, curY * cs - 1.5, G.w * cs + 3, cs + 2);
+      // setinha: lado em que a carreira começa
+      const k = G.h - 1 - G.info.findIndex(x => x.num === num), fromRight = (dir !== 'l') === (k % 2 === 0), ym = curY * cs + cs / 2;
+      g.fillStyle = cAcc; g.beginPath();
+      if (fromRight) { g.moveTo(W, ym - 5); g.lineTo(W - 6, ym); g.lineTo(W, ym + 5); } else { g.moveTo(0, ym - 5); g.lineTo(6, ym); g.lineTo(0, ym + 5); }
+      g.fill();
+    }
+    g.strokeStyle = cLine; g.lineWidth = 1; g.strokeRect(5.5, .5, G.w * cs, H - 1);
+  }
   // observações da carreira: p.rowNote[chave] (só neste projeto) e r.rowNote[chave] (na receita) = { t, lab }
   function rnFillAll(r, p) {
     for (const el of $$('.frow')) {
@@ -1164,7 +1218,7 @@ ${o.forPdf ? '' : `<button class="pdf" onclick="print()">${esc(T('Salvar como PD
       if (s) for (const b of el.querySelectorAll('.rdots button')) { const k = +b.dataset.k; b.setAttribute('aria-label', a + k); b.textContent = a + k; }
       if (el.dataset.open) { openFill(el, p, gv(el)); sh[g] = s + Math.max(0, logOf(p, openKey(el, gv(el))).length - 1); }
     }
-    rcFillAll(p); rnFillAll(r, p);
+    fbFill(p); fmFill(r); rcFillAll(p); rnFillAll(r, p);
     for (const x of $$('.frow.wcycnow')) x.classList.remove('wcycnow');
     const oc = $('.frow.cur[data-cyc]'); if (oc) { const cy = cycOf(oc), len = logOf(p, openKey(oc, gv(oc))).length; rowText(oc.dataset.g, cy.f + len % cy.L)?.classList.add('wcycnow'); }
   }
@@ -1227,7 +1281,7 @@ ${o.forPdf ? '' : `<button class="pdf" onclick="print()">${esc(T('Salvar como PD
         <button type="button" class="chip small icon${E ? ' on' : ''}" data-act="wedit" data-id="${rid}" aria-pressed="${E}" aria-label="${esc(tr('Editar a receita'))}" title="${esc(tr('Editar a receita'))}">✎</button>
         <button type="button" class="chip small icon" data-act="wlook" aria-label="Aparência" title="Aparência">Aa</button>
         <button type="button" class="chip small icon" data-act="wruler" aria-pressed="${!!prefs().wfRuler}" aria-label="Régua de leitura" title="Régua de leitura">📏</button>
-        ${api.hasFilet?.(r) ? `<button type="button" class="chip small icon" data-act="filcheck" data-id="${rid}" aria-label="${esc(tr('Conferir filé'))}" title="${esc(tr('Conferir filé'))}">🔍</button>` : ''}
+        ${api.hasFilet?.(r) ? `<button type="button" class="chip small icon" data-act="filcheck" data-id="${rid}" aria-label="${esc(tr('Conferir filé'))}" title="${esc(tr('Conferir filé'))}">🔍</button><button type="button" class="chip small icon" data-act="fmtoggle" aria-pressed="${!!prefs().wfMini}" aria-label="${esc(tr('Miniatura do desenho'))}" title="${esc(tr('Miniatura do desenho'))}">▦</button>` : ''}
         <button type="button" class="chip small icon" data-act="wfs" data-d="-1" aria-label="Letra menor">A−</button><button type="button" class="chip small icon" data-act="wfs" data-d="1" aria-label="Letra maior">A+</button>
         ${`<span class="wfnavbtns"><button type="button" class="chip small icon" data-act="wfmenu" aria-label="Menu" title="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button><a class="chip small icon" href="#inicio" aria-label="Início" title="Início"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10.5 12 4l8 6.5V20h-5.5v-5.5h-5V20H4z"/></svg></a></span>`}
         ${(() => { // atalhos: onde parei + cada parte, para navegar pela receita inteira
@@ -1550,6 +1604,15 @@ ${o.forPdf ? '' : `<button class="pdf" onclick="print()">${esc(T('Salvar como PD
         setPos(curPos() + 1);
       },
       // medida opcional: fica na última carreira feita (ou edita uma anotada; vazio apaga)
+      fbk: async el => {
+        const row = el.closest('.frow'), p = readerProject(follow.rid, follow.pid); if (!row || !p) { toast(tr('Abra pelo projeto para marcar os blocos')); return; }
+        const key = fbKey(row), i = +el.dataset.i, d0 = p.rowBlk?.[key] || 0, d = d0 === i + 1 ? i : i + 1;
+        const all = { ...(p.rowBlk || {}) }; if (d) all[key] = d; else delete all[key];
+        await save('projects', { ...p, rowBlk: all }); fbFill(readerProject(follow.rid, follow.pid));
+      },
+      fmtoggle: async () => { await setPref('wfMini', !prefs().wfMini); fmFill(recipe(follow.rid)); },
+      fmflip: async () => { await setPref('filFlip', !prefs().filFlip); fmFill(recipe(follow.rid)); },
+      fmbig: async () => { await setPref('wfMiniBig', !prefs().wfMiniBig); fmFill(recipe(follow.rid)); },
       rcopen: el => { const row = el.closest('.frow'); if (!row) return; if (!row.classList.contains('cur')) { toast(tr('Para mudar, vá até essa carreira')); return; } row.dataset.rco = '1'; rcFillAll(readerProject(follow.rid, follow.pid)); },
       rcunit: el => { const row = el.closest('.frow'), i = rcIdx(el), u = el.dataset.u; if (row && !i) row.dataset.rcu = u; rcPut(el, (c, rw) => rcAt({ ...c, u: c.u || rw.dataset.rcu }, i, o => ({ ...o, u }))); },
       rcstep: el => { if (prefs().vibrate) navigator.vibrate?.(12); const i = rcIdx(el); rcPut(el, (c, rw) => rcAt({ ...c, u: c.u || rw.dataset.rcu }, i, o => ({ ...o, n: Math.max(0, (o.n || 0) + +el.dataset.d) }))); },

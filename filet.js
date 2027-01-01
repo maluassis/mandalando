@@ -110,7 +110,7 @@ export function filetText(f, o = {}) {
 /* ---------- ler carreiras já escritas ("3 abertos, 25 cheios") ---------- */
 const RUNK = [[/^(abertos?|vazios?|open|spaces?|meshe?s?)$/i, 'o'], [/^(cheios?|fechados?|preenchidos?|filled|blocks?|solids?)$/i, 'f'], [/^(la[çc]adas?|lacets?)$/i, 'l'], [/^(barras?|bars?)$/i, 'b']];
 const kindOf = w => RUNK.find(([re]) => re.test(w))?.[1];
-function runsOf(body) {
+export function runsOf(body) {
   // tira notas {…}, tempos [v1 02:03] e comentários entre parênteses (fica "(31)")
   let t = body.replace(/\{[^}]*\}/g, ' ').replace(/\[[^\]]*\]/g, ' ').replace(/\(([^)]*[A-Za-zÀ-ú?][^)]*)\)/g, ' ');
   const out = [];

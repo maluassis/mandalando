@@ -1225,6 +1225,9 @@ const textos = {
   'Simples': 'Простой',
   'Trocar o desenho pelas letras': 'Заменить схему буквами',
   'Escreva o texto primeiro': 'Сначала напишите текст',
+  'Miniatura do desenho': 'Миниатюра схемы',
+  'Virar de cabeça para baixo': 'Перевернуть',
+  'Abra pelo projeto para marcar os blocos': 'Откройте из проекта, чтобы отмечать блоки',
 };
 
 const padroes = [

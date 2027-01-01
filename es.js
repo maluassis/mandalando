@@ -1217,6 +1217,9 @@ const textos = {
   'Simples': 'Simple',
   'Trocar o desenho pelas letras': 'Cambiar el gráfico por las letras',
   'Escreva o texto primeiro': 'Escribe el texto primero',
+  'Miniatura do desenho': 'Miniatura del gráfico',
+  'Virar de cabeça para baixo': 'Poner al revés',
+  'Abra pelo projeto para marcar os blocos': 'Ábrelo desde el proyecto para marcar los bloques',
 };
 
 const padroes = [
