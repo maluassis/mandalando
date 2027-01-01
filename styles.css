@@ -1221,3 +1221,7 @@ button.woc{font:inherit;color:inherit;background:transparent;cursor:pointer;-web
 .fciss small{color:var(--muted)}
 .fcok{color:#2f8a4e;font-weight:700}
 .fchkbtn{width:100%;margin-bottom:6px}
+.fimg .fpick{display:inline-flex;margin:6px 0}
+.fprev{display:block;margin:8px auto;max-width:100%;border:1px solid var(--line);border-radius:4px}
+.fimg input[type=range]{width:100%}
+.fimg .chk,.ftxtd .chk{display:flex;gap:8px;align-items:center;margin:6px 0}

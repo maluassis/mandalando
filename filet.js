@@ -171,6 +171,68 @@ export function filetIssues(B, G) {
   return out.sort((x, y) => x.row.a - y.row.a);
 }
 
+/* ---------- foto e letras ---------- */
+// reduz uma imagem (ou canvas) para bw × bh tons de cinza (0 escuro … 255 claro), em passos para não serrilhar
+export function grayOf(img, bw, bh) {
+  let cw = img.width || img.naturalWidth, ch = img.height || img.naturalHeight, src = img;
+  while (cw / 2 > bw * 2 && ch / 2 > bh * 2) {
+    const c = document.createElement('canvas'); c.width = Math.ceil(cw / 2); c.height = Math.ceil(ch / 2);
+    const g = c.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(src, 0, 0, c.width, c.height); src = c; cw = c.width; ch = c.height;
+  }
+  const c = document.createElement('canvas'); c.width = bw; c.height = bh;
+  const g = c.getContext('2d', { willReadFrequently: true }); g.fillStyle = '#fff'; g.fillRect(0, 0, bw, bh); g.imageSmoothingQuality = 'high'; g.drawImage(src, 0, 0, bw, bh);
+  const d = g.getImageData(0, 0, bw, bh).data, out = new Uint8Array(bw * bh);
+  for (let i = 0; i < out.length; i++) { const a = d[i * 4 + 3] / 255; out[i] = Math.round((0.299 * d[i * 4] + 0.587 * d[i * 4 + 1] + 0.114 * d[i * 4 + 2]) * a + 255 * (1 - a)); }
+  return out;
+}
+// limiar automático (Otsu): separa claro e escuro
+export function autoThr(gray) {
+  const hist = new Array(256).fill(0); for (const v of gray) hist[v]++;
+  const n = gray.length; let sum = 0; for (let i = 0; i < 256; i++) sum += i * hist[i];
+  let sB = 0, wB = 0, best = 0, thr = 128;
+  for (let t = 0; t < 256; t++) { wB += hist[t]; if (!wB) continue; const wF = n - wB; if (!wF) break; sB += t * hist[t]; const mB = sB / wB, mF = (sum - sB) / wF, v = wB * wF * (mB - mF) ** 2; if (v > best) { best = v; thr = t; } }
+  return thr;
+}
+export function toBits(gray, bw, bh, thr, inv, clean) {
+  const b = new Uint8Array(bw * bh); for (let i = 0; i < b.length; i++) b[i] = (gray[i] < thr) !== !!inv ? 1 : 0;
+  if (clean) { // quadradinho sozinho (sem vizinho igual) vira o que está em volta
+    const o = b.slice();
+    for (let y = 0; y < bh; y++) for (let x = 0; x < bw; x++) { const v = o[y * bw + x]; let same = 0; for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const X = x + dx, Y = y + dy; if (X >= 0 && Y >= 0 && X < bw && Y < bh && o[Y * bw + X] === v) same++; } if (!same) b[y * bw + x] = 1 - v; }
+  }
+  return { w: bw, h: bh, b };
+}
+// texto → quadradinhos; altura = altura de uma letra maiúscula, em quadrados
+export function textBits(text, { height = 9, font = 'sans-serif', weight = 'bold', gap = 1, lineGap = 2 } = {}) {
+  const S = 10, lines = String(text || '').split('\n').map(l => l.trim()).filter(Boolean), bms = [];
+  for (const line of lines) {
+    const c = document.createElement('canvas'), g = c.getContext('2d', { willReadFrequently: true });
+    const base = 100; g.font = `${weight} ${base}px ${font}`;
+    const capH = g.measureText('H').actualBoundingBoxAscent || base * 0.7, size = base * height * S / capH;
+    g.font = `${weight} ${size}px ${font}`;
+    const chars = [...line], widths = chars.map(ch => g.measureText(ch).width);
+    const W = Math.ceil(widths.reduce((a, b) => a + b, 0) + gap * S * chars.length + size), H = Math.ceil(size * 2);
+    c.width = W; c.height = H; g.font = `${weight} ${size}px ${font}`; g.fillStyle = '#000'; g.textBaseline = 'alphabetic';
+    let x = size * 0.2; const y = Math.round(size * 1.3);
+    chars.forEach((ch, i) => { g.fillText(ch, x, y); x += widths[i] + gap * S; });
+    const d = g.getImageData(0, 0, W, H).data;
+    let x0 = W, x1 = -1, y0 = H, y1 = -1;
+    for (let yy = 0; yy < H; yy++) for (let xx = 0; xx < W; xx++) if (d[(yy * W + xx) * 4 + 3] > 100) { if (xx < x0) x0 = xx; if (xx > x1) x1 = xx; if (yy < y0) y0 = yy; if (yy > y1) y1 = yy; }
+    if (x1 < 0) continue;
+    // a grade começa na altura da linha de base, para as letras ficarem alinhadas
+    const top = y - Math.ceil((y - y0) / S) * S, bw = Math.ceil((x1 - x0 + 1) / S), bh = Math.ceil((y1 + 1 - top) / S), b = new Uint8Array(bw * bh);
+    for (let by = 0; by < bh; by++) for (let bx = 0; bx < bw; bx++) {
+      let on = 0; for (let yy = 0; yy < S; yy++) for (let xx = 0; xx < S; xx++) { const X = x0 + bx * S + xx, Y = top + by * S + yy; if (X < W && Y < H && d[(Y * W + X) * 4 + 3] > 100) on++; }
+      b[by * bw + bx] = on >= S * S * 0.42 ? 1 : 0;
+    }
+    bms.push({ w: bw, h: bh, b });
+  }
+  if (!bms.length) return null;
+  const w = Math.max(...bms.map(m => m.w)), h = bms.reduce((s, m) => s + m.h, 0) + lineGap * (bms.length - 1), b = new Uint8Array(w * h);
+  let oy = 0;
+  for (const m of bms) { const ox = Math.floor((w - m.w) / 2); for (let y = 0; y < m.h; y++) for (let x = 0; x < m.w; x++) b[(oy + y) * w + ox + x] = m.b[y * m.w + x]; oy += m.h + lineGap; }
+  return { w, h, b };
+}
+
 export function createFilet(api) {
   const { save, esc, toast, openDlg, go, uid, $, prefs, setPref, recipe, ask, notation, labelWord } = api;
   const designs = r => r?.filets || [];
@@ -318,7 +380,8 @@ export function createFilet(api) {
       <div class="ftools"><button type="button" class="chip small" data-fa="mir" aria-pressed="${E.mirror}">⇋ ${esc(tr('Espelho'))}</button><button type="button" class="chip small" data-fa="pan" aria-pressed="${E.pan}">✋ ${esc(tr('Mover'))}</button>
         <button type="button" class="chip small icon" data-fa="undo" aria-label="${esc(tr('Desfazer'))}">↶</button><button type="button" class="chip small icon" data-fa="redo" aria-label="${esc(tr('Refazer'))}">↷</button>
         <button type="button" class="chip small icon" data-fa="zo" aria-label="${esc(tr('Diminuir'))}">−</button><button type="button" class="chip small icon" data-fa="zi" aria-label="${esc(tr('Aumentar'))}">+</button>
-        <button type="button" class="chip small" data-fa="size">📐 ${esc(tr('Tamanho'))}</button></div>
+        <button type="button" class="chip small" data-fa="size">📐 ${esc(tr('Tamanho'))}</button>
+        <button type="button" class="chip small" data-fa="img">🖼 ${esc(tr('Foto'))}</button><button type="button" class="chip small" data-fa="txt">🔤 ${esc(tr('Letras'))}</button></div>
       <div class="fwrap" id="fwrap"><canvas id="fcv"></canvas></div>
       <p class="hint fsize" id="fsize">${esc(sizeHint(f))}</p>
       <div class="card fout"><div class="sechead"><h2>📝 ${esc(tr('Receita escrita'))}</h2></div>
@@ -426,6 +489,79 @@ export function createFilet(api) {
       E.undo.push({ w: f.w, h: f.h, c: f.c, srcOff: f.srcOff }); E.redo = [];
       f = { ...f, w, h, c: out.join(''), srcOff: (+f.srcOff || 0) + (sy === 'b' ? h - f.h : 0) }; put(rid, f); draw(); showText();
     };
+    const pairsOk = (out, w, h) => { for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const i = y * w + x, v = out[i]; if ((v === '2' || v === '4') && (x === w - 1 || out[i + 1] !== String(+v + 1))) out[i] = '0'; if ((v === '3' || v === '5') && (x === 0 || out[i - 1] !== String(+v - 1))) out[i] = '0'; } return out; };
+    // mode 'new': o desenho vira só isso (com margem); 'over': cheios por cima, no meio (a grade cresce se precisar)
+    const stamp = (bm, mode, m = 0) => {
+      E.undo.push({ w: f.w, h: f.h, c: f.c, srcOff: f.srcOff }); E.redo = [];
+      let w, h, out;
+      if (mode === 'new') { w = bm.w + 2 * m; h = bm.h + 2 * m; out = new Array(w * h).fill('0'); }
+      else {
+        w = Math.max(f.w, bm.w + 2 * m); h = Math.max(f.h, bm.h + 2 * m); out = new Array(w * h).fill('0');
+        const dx = Math.floor((w - f.w) / 2), dy = h - f.h;
+        for (let y = 0; y < f.h; y++) for (let x = 0; x < f.w; x++) out[(y + dy) * w + x + dx] = f.c[y * f.w + x];
+      }
+      const ox = Math.floor((w - bm.w) / 2), oy = Math.floor((h - bm.h) / 2);
+      for (let y = 0; y < bm.h; y++) for (let x = 0; x < bm.w; x++) { const i = (oy + y) * w + ox + x; if (bm.b[y * bm.w + x]) out[i] = '1'; else if (mode === 'new') out[i] = '0'; }
+      f = { ...f, w, h, c: pairsOk(out, w, h).join('') }; E.zoom = 0; put(rid, f); draw(); showText();
+    };
+    const preview = (cv, bm) => {
+      if (!bm) { cv.width = 0; return; }
+      const cs = Math.max(2, Math.min(12, Math.floor(280 / Math.max(bm.w, bm.h * 0.9)))), dpr = devicePixelRatio || 1, col = colors();
+      cv.width = bm.w * cs * dpr; cv.height = bm.h * cs * dpr; cv.style.width = bm.w * cs + 'px'; cv.style.height = bm.h * cs + 'px';
+      const g = cv.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.fillStyle = col.open; g.fillRect(0, 0, bm.w * cs, bm.h * cs); g.fillStyle = col.fill;
+      for (let i = 0; i < bm.b.length; i++) if (bm.b[i]) g.fillRect((i % bm.w) * cs, Math.floor(i / bm.w) * cs, cs - (cs > 3 ? .5 : 0), cs - (cs > 3 ? .5 : 0));
+    };
+    function imgDlg() {
+      openDlg(`<form class="dform fimg"><h2>🖼 ${esc(tr('Foto ou desenho em filé'))}</h2>
+        <p class="hint">${esc(tr('Funciona melhor com imagens de contraste forte: silhuetas, desenhos em preto e branco, logotipos. A imagem não sai do aparelho.'))}</p>
+        <label class="btn fpick">📷 ${esc(tr('Escolher imagem'))}<input type="file" name="file" accept="image/*" hidden></label>
+        <div class="fimgbox" hidden><canvas class="fprev"></canvas><p class="hint fdim"></p>
+          <div class="frow2"><label class="f">${esc(tr('Largura (quadrados)'))}<input name="w" type="number" min="5" max="200" value="${Math.max(15, f.w)}" inputmode="numeric"></label>
+            <label class="f">${esc(tr('Margem de abertos'))}<input name="m" type="number" min="0" max="20" value="2" inputmode="numeric"></label></div>
+          <label class="f">${esc(tr('Claro ↔ escuro'))}<input name="t" type="range" min="1" max="254" value="128"></label>
+          <label class="chk"><input type="checkbox" name="inv"> ${esc(tr('Inverter (claro vira cheio)'))}</label>
+          <label class="chk"><input type="checkbox" name="clean" checked> ${esc(tr('Limpar quadradinhos soltos'))}</label>
+          <label class="f">${esc(tr('Onde pôr'))}<select name="mode"><option value="new">${esc(tr('Trocar o desenho por esta imagem'))}</option><option value="over">${esc(tr('Pôr por cima do desenho, no meio'))}</option></select></label></div>
+        <div class="actions end"><button type="button" class="btn ghost" data-close>${esc(tr('Cancelar'))}</button><button class="btn primary" disabled>${esc(tr('Usar'))}</button></div></form>`,
+      async fd => { if (!cur) return false; stamp(cur, fd.get('mode'), +fd.get('m') || 0); });
+      const F = $('.fimg'), cv = F.querySelector('.fprev'); let img = null, gray = null, gw = 0, gh = 0, cur = null, auto = true;
+      const calc = () => {
+        if (!img) return;
+        const w = Math.max(5, Math.min(200, +F.w.value || 30)), asp = (img.naturalHeight || img.height) / (img.naturalWidth || img.width);
+        // quadrado de filé costuma ser mais largo que alto? usa a amostra se houver
+        const ratio = sw() && sh() ? sh() / sw() : 1, h = Math.max(3, Math.min(300, Math.round(w * asp * ratio)));
+        if (w !== gw || h !== gh) { gray = grayOf(img, w, h); gw = w; gh = h; if (auto) F.t.value = autoThr(gray); }
+        cur = toBits(gray, w, h, +F.t.value, F.inv.checked, F.clean.checked); preview(cv, cur);
+        F.querySelector('.fdim').textContent = `${w} × ${h} ${tr('quadrados')}` + (sw() && sh() ? ` · ≈ ${fmt(cm(w, sw()))} × ${fmt(cm(h, sh()))} cm` : '');
+      };
+      F.file.onchange = () => {
+        const file = F.file.files[0]; if (!file) return;
+        const im = new Image(); im.onload = () => { img = im; gw = 0; auto = true; F.querySelector('.fimgbox').hidden = false; F.querySelector('button.primary').disabled = false; calc(); }; im.onerror = () => toast(tr('Não consegui abrir esta imagem')); im.src = URL.createObjectURL(file);
+      };
+      F.addEventListener('input', e => { if (e.target.name === 't') auto = false; if (e.target.name !== 'file') calc(); });
+    }
+    function txtDlg() {
+      const FONTS = [['sans-serif', 'bold', 'Simples'], ['serif', 'bold', 'Clássica'], ['monospace', 'bold', 'Máquina de escrever'], ['"Comfortaa", sans-serif', 'bold', 'Arredondada'], ['"Patrick Hand", cursive', 'normal', 'Manuscrita']];
+      WR.loadFont('arredondada'); WR.loadFont('manuscrita');
+      openDlg(`<form class="dform ftxtd"><h2>🔤 ${esc(tr('Letras em filé'))}</h2>
+        <label class="f">${esc(tr('Texto'))}<textarea name="t" rows="2" placeholder="${esc(tr('Ex.: AMOR'))}"></textarea></label>
+        <div class="frow2"><label class="f">${esc(tr('Altura das letras (quadrados)'))}<input name="h" type="number" min="5" max="40" value="9" inputmode="numeric"></label>
+          <label class="f">${esc(tr('Espaço entre letras'))}<input name="g" type="number" min="0" max="4" value="1" inputmode="numeric"></label></div>
+        <label class="f">${esc(tr('Fonte'))}<select name="font">${FONTS.map((x, i) => `<option value="${i}">${esc(tr(x[2]))}</option>`).join('')}</select></label>
+        <canvas class="fprev"></canvas><p class="hint fdim"></p>
+        <div class="frow2"><label class="f">${esc(tr('Onde pôr'))}<select name="mode"><option value="over">${esc(tr('Pôr por cima do desenho, no meio'))}</option><option value="new">${esc(tr('Trocar o desenho pelas letras'))}</option></select></label>
+          <label class="f">${esc(tr('Margem de abertos'))}<input name="m" type="number" min="0" max="20" value="2" inputmode="numeric"></label></div>
+        <div class="actions end"><button type="button" class="btn ghost" data-close>${esc(tr('Cancelar'))}</button><button class="btn primary">${esc(tr('Usar'))}</button></div></form>`,
+      async fd => { if (!cur) { toast(tr('Escreva o texto primeiro')); return false; } stamp(cur, fd.get('mode'), +fd.get('m') || 0); });
+      const F = $('.ftxtd'), cv = F.querySelector('.fprev'); let cur = null;
+      const calc = () => {
+        const [font, weight] = FONTS[+F.font.value] || FONTS[0];
+        cur = textBits(F.t.value, { height: Math.max(5, Math.min(40, +F.h.value || 9)), font, weight, gap: Math.max(0, +F.g.value || 0) });
+        preview(cv, cur); F.querySelector('.fdim').textContent = cur ? `${cur.w} × ${cur.h} ${tr('quadrados')}` : '';
+      };
+      F.addEventListener('input', calc); document.fonts?.ready.then(calc);
+      F.t.focus();
+    }
     const restore = (s, to) => { to.push(typeof s === 'string' ? f.c : { w: f.w, h: f.h, c: f.c, srcOff: f.srcOff }); f = typeof s === 'string' ? { ...f, c: s } : { ...f, ...s }; persist(); draw(); showText(); };
     sec.addEventListener('click', async e => {
       const t = e.target.closest('[data-ft]'); if (t) { E.tool = t.dataset.ft; E.pan = false; setPan(); refreshTools(); return; }
@@ -436,6 +572,8 @@ export function createFilet(api) {
       else if (a === 'undo') { const s = E.undo.pop(); if (s != null) restore(s, E.redo); else toast(tr('Nada para desfazer')); }
       else if (a === 'redo') { const s = E.redo.pop(); if (s != null) restore(s, E.undo); }
       else if (a === 'zi' || a === 'zo') { E.zoom = Math.max(8, Math.min(48, (cs || fit()) + (a === 'zi' ? 4 : -4))); draw(); }
+      else if (a === 'img') imgDlg();
+      else if (a === 'txt') txtDlg();
       else if (a === 'size') sizeDlg(rid, f, ({ w, h, sx, sy }) => { if (w !== f.w || h !== f.h) resize(w, h, sx, sy); else { draw(); showText(); } });
       else if (a === 'ren') openDlg(`<form class="dform"><h2>${esc(tr('Renomear'))}</h2><label class="f">${esc(tr('Nome'))}<input name="n" value="${esc(f.name)}" required></label><div class="actions end"><button type="button" class="btn ghost" data-close>${esc(tr('Cancelar'))}</button><button class="btn primary">${esc(tr('Pronto'))}</button></div></form>`,
         async fd => { f = { ...f, name: String(fd.get('n')).trim() || f.name }; await put(rid, f); sec.querySelector('.fhead b').textContent = f.name; });

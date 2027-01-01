@@ -1,5 +1,9 @@
 // Novidades de cada versão, da mais nova para a mais antiga. Ao lançar uma versão, acrescente uma entrada no topo.
 export const NEWS = [
+  { v: '0.60.0', d: '2027-01-01', items: [
+    'Filé: no editor de desenho, 🖼 Foto transforma uma imagem em quadradinhos (com controle de claro ↔ escuro, inverter e limpar quadradinhos soltos). A imagem não sai do aparelho.',
+    '🔤 Letras: digite um nome ou frase, escolha a altura das letras, o espaço e a fonte, e ponha por cima do desenho ou num desenho novo.',
+  ] },
   { v: '0.59.2', d: '2027-01-01', items: [
     'A lupinha 🔍 Conferir filé agora também aparece no Trabalhar, na barra de cima (ao lado da régua 📏), em receitas com carreiras de filé.',
   ] },
