@@ -31,7 +31,18 @@ export function createSync(api) {
   const needsLogin = () => connected() && !!auth().needsLogin;
   const saveAuth = a => api.setMeta('msauth', a);
   const saveMap = () => api.setMeta('syncmap', { items: map() });
-  const setStatus = (status, error = '') => { state.status = status; state.error = error; const el = document.getElementById('syncstatus'); if (el) el.textContent = statusText(); };
+  const setStatus = (status, error = '') => { state.status = status; state.error = error; const el = document.getElementById('syncstatus'); if (el) el.textContent = statusText(); pillPaint(); };
+  // sinalzinho discreto (na tela inicial): mostra que sincronizou sozinho; tocar sincroniza na hora
+  const pillText = () => {
+    if (state.status === 'run') return ['run', '⟳ Sincronizando…'];
+    if (state.error) return ['err', '⚠ Não sincronizou · toque para tentar'];
+    const t = state.last || S.meta.synclast?.at; if (!t) return ['', '☁ Sincronizar'];
+    const m = Math.floor((Date.now() - t) / 60000);
+    return ['ok', '✓ Sincronizado ' + (m < 1 ? 'agora' : m < 60 ? `há ${m} min` : m < 24 * 60 ? 'às ' + new Date(t).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }) : 'em ' + new Date(t).toLocaleDateString('pt-BR', { day: 'numeric', month: 'short' }))];
+  };
+  const pill = () => { if (!configured() || !connected() || needsLogin()) return ''; const [k, t] = pillText(); return `<button type="button" class="syncpill ${k}" data-act="sync-now" aria-label="Sincronizar agora">${t}</button>`; };
+  function pillPaint() { const [k, t] = pillText(); for (const el of document.querySelectorAll('.syncpill')) { el.className = 'syncpill ' + k; el.textContent = t; } }
+  setInterval(pillPaint, 30e3);
   const statusText = () => {
     if (needsLogin()) return 'Sincronização pausada: entre de novo na conta Microsoft.';
     if (state.status === 'run') return 'Sincronizando…';
@@ -772,5 +783,5 @@ export function createSync(api) {
     setInterval(() => { if (!document.hidden) schedule(100); }, 90 * 1000);
   }
 
-  return { handleRedirect, start, schedule, run, login, disconnect, onDelete, onSession, settingsCard, saveSettings, banner, setVault, vault: () => cfg().vault, connected, configured, fetchMissingBlobs, fetchRecipePdf, movePart, adoptPart, browse, downloadItem, _state: state };
+  return { pill, handleRedirect, start, schedule, run, login, disconnect, onDelete, onSession, settingsCard, saveSettings, banner, setVault, vault: () => cfg().vault, connected, configured, fetchMissingBlobs, fetchRecipePdf, movePart, adoptPart, browse, downloadItem, _state: state };
 }

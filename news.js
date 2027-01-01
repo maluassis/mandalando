@@ -1,5 +1,8 @@
 // Novidades de cada versão, da mais nova para a mais antiga. Ao lançar uma versão, acrescente uma entrada no topo.
 export const NEWS = [
+  { v: '0.62.2', d: '2027-01-02', items: [
+    'Na tela inicial, embaixo da saudação, aparece quando foi a última sincronização (ex.: “✓ Sincronizado há 2 min”). Ela acontece sozinha; tocar no sinal sincroniza na hora.',
+  ] },
   { v: '0.62.1', d: '2027-01-02', items: [
     'Corrigido: depois de colocar um desenho de filé na receita, “Salvar e terminar” voltava para o desenho, e o “‹ Receita” voltava para o editor, num vai e volta. Agora termina na receita (ou na tela de onde você abriu o editor).',
   ] },

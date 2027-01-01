@@ -10,7 +10,7 @@ import { createMeasures } from './measures.js';
 import { createCatalog } from './catalog.js';
 import { createWriter } from './writer.js';
 import { createFilet } from './filet.js';
-const APP_VERSION = '0.62.1';
+const APP_VERSION = '0.62.2';
 
 /* ---------- utilidades ---------- */
 const $ = (s, r = document) => r.querySelector(s);
@@ -598,7 +598,7 @@ function vToday() {
   const cfg = homeCfg();
   return `<header class="today band">
     <div class="ttxt"><p class="brand">Mandalando <span>· Crochê Track</span></p><h1>${greeting()}${name ? `, ${esc(name)}` : ''}!</h1>
-    <p class="tsub">${active.length ? `${active.length} ${active.length === 1 ? 'projeto' : 'projetos'} nas agulhas` : 'Que tal começar algo novo?'}</p></div>
+    <p class="tsub">${active.length ? `${active.length} ${active.length === 1 ? 'projeto' : 'projetos'} nas agulhas` : 'Que tal começar algo novo?'}</p>${sync.pill()}</div>
     ${mandalaSvg('spin')}
   </header>
   ${timerBanner()}
@@ -3045,7 +3045,7 @@ const ACT = {
     sync.onDelete('insp', i); await removeRec('insp', i.id, { remote: true }); render();
   },
   'sync-connect': () => sync.login(),
-  'sync-now': () => { toast('Sincronizando…'); sync.run(); },
+  'sync-now': el => { if (!el?.classList?.contains('syncpill')) toast('Sincronizando…'); sync.run(); },
   'sync-vault': () => vaultDialog(),
   'sync-off': async () => { if (!await ask('Desconectar do OneDrive? As notas continuam no cofre e os dados continuam neste aparelho.', 'Desconectar')) return; await sync.disconnect(); toast('Desconectado'); render(); },
   ctag: el => { VS[el.dataset.k].tag = el.dataset.t; render(); },

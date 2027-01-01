@@ -1240,3 +1240,5 @@ button.woc{font:inherit;color:inherit;background:transparent;cursor:pointer;-web
 .wfmini canvas{display:block}
 .wfmini .wfmbtns{display:flex;gap:4px;justify-content:flex-end;margin-top:4px}
 .wfmini.big{left:5vw;right:5vw;display:flex;flex-direction:column;align-items:center}
+.syncpill{margin-top:10px;border:0;white-space:nowrap;background:color-mix(in srgb,currentColor 12%,transparent);color:inherit;font:inherit;font-size:.78em;font-weight:700;border-radius:999px;padding:3px 10px;opacity:.8;cursor:pointer}
+.syncpill.run{opacity:.6}.syncpill.err{background:color-mix(in srgb,#d9534f 25%,transparent);opacity:1}
