@@ -10,7 +10,7 @@ import { createMeasures } from './measures.js';
 import { createCatalog } from './catalog.js';
 import { createWriter } from './writer.js';
 import { createFilet } from './filet.js';
-const APP_VERSION = '0.62.0';
+const APP_VERSION = '0.62.1';
 
 /* ---------- utilidades ---------- */
 const $ = (s, r = document) => r.querySelector(s);

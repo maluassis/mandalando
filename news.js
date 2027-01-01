@@ -1,5 +1,8 @@
 // Novidades de cada versão, da mais nova para a mais antiga. Ao lançar uma versão, acrescente uma entrada no topo.
 export const NEWS = [
+  { v: '0.62.1', d: '2027-01-02', items: [
+    'Corrigido: depois de colocar um desenho de filé na receita, “Salvar e terminar” voltava para o desenho, e o “‹ Receita” voltava para o editor, num vai e volta. Agora termina na receita (ou na tela de onde você abriu o editor).',
+  ] },
   { v: '0.62.0', d: '2027-01-01', items: [
     'Cronômetro automático: no Trabalhar, ao tocar + (carreira, contador ou bloco de filé) ou concluir uma carreira, a ▶ Sessão começa sozinha se ainda não estiver correndo. Dá para desligar em Ajustes › Contador e leitor.',
   ] },

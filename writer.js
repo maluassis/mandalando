@@ -245,7 +245,8 @@ export function createWriter(api) {
   addEventListener('hashchange', e => {
     const to = location.hash, from = new URL(e.oldURL).hash;
     const m = to.match(/^#escrever-(.+)$/);
-    if (m && !from.startsWith('#escrever-')) { cameFrom = { id: m[1], hash: ideaNext === m[1] ? '' : from }; ideaNext = ''; }
+    // vindo do desenho em filé (que é parte do editor), mantém a tela de antes: senão "Salvar e terminar" volta ao desenho e vira um vai e volta
+    if (m && !from.startsWith('#escrever-') && !(from.startsWith('#file-') && cameFrom.id === m[1])) { cameFrom = { id: m[1], hash: ideaNext === m[1] ? '' : from }; ideaNext = ''; }
   });
   // a tela pode ter sido desenhada antes deste aviso: acerta o link na hora do toque
   document.addEventListener('click', e => { const b = e.target.closest?.('#wdone'); const m = location.hash.match(/^#escrever-(.+)$/); if (b && m) b.href = backTo(m[1]); }, true);
