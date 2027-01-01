@@ -1,0 +1,305 @@
+/* Crochê filé: desenhar numa grade e o app escreve as carreiras ("3 abertos, 25 cheios, 3 abertos").
+   O desenho fica guardado na receita (r.filets) e pode ser aberto de novo para mudar.
+   Cada quadradinho: 0 aberto · 1 cheio · 2/3 laçada (início/fim, ocupa 2) · 4/5 barra (início/fim, ocupa 2).
+   A grade é guardada de cima para baixo; a 1ª carreira trabalhada é a de baixo. */
+import { tr } from './i18n.js';
+import * as WR from './wrender.js';
+
+const KIND = { 0: 'o', 1: 'f', 2: 'l', 3: 'l', 4: 'b', 5: 'b' };
+const START = { l: '2', b: '4' }, END = { l: '3', b: '5' };
+const WORDS = {
+  pt: { o: ['aberto', 'abertos'], f: ['cheio', 'cheios'], l: ['laçada', 'laçadas'], b: ['barra', 'barras'], ch: 'corr' },
+  us: { o: ['open', 'open'], f: ['filled', 'filled'], l: ['lacet', 'lacets'], b: ['bar', 'bars'], ch: 'ch' },
+  uk: { o: ['open', 'open'], f: ['filled', 'filled'], l: ['lacet', 'lacets'], b: ['bar', 'bars'], ch: 'ch' },
+};
+
+// carreiras na ordem de trabalho: [{ label, text }]
+export function filetRows(f, o = {}) {
+  const nota = WORDS[o.nota] ? o.nota : 'pt', Wd = WORDS[nota], L = o.label || 'C';
+  const w = f.w, h = f.h, c = f.c, start = Math.max(1, +f.start || 1), chain = f.chain !== false;
+  const row = y => c.slice(y * w, y * w + w);
+  const runs = (s) => {
+    const out = [];
+    for (let x = 0; x < s.length;) {
+      const k = KIND[s[x]] || 'o'; let cells = 0;
+      while (x < s.length && (KIND[s[x]] || 'o') === k) { cells++; x++; }
+      const n = k === 'l' || k === 'b' ? Math.ceil(cells / 2) : cells;
+      out.push(`${n} ${Wd[k][n === 1 ? 0 : 1]}`);
+    }
+    return out.join(', ');
+  };
+  const rows = [];
+  let num = start;
+  if (chain) {
+    const first = row(h - 1), fromRight = f.dir !== 'l';
+    const firstCell = fromRight ? first[w - 1] : first[0];
+    const open = KIND[firstCell] !== 'f';
+    const n = 3 * w + (open ? 5 : 3);
+    rows.push({ a: num, b: num, text: nota === 'pt' ? `${n} corr (3 por quadrado + ${open ? 5 : 3})` : `ch ${n} (3 per square + ${open ? 5 : 3})` });
+    num++;
+  }
+  for (let k = 0; k < h; k++) {
+    const y = h - 1 - k, fromRight = (f.dir !== 'l') === (k % 2 === 0);
+    const s = fromRight ? [...row(y)].reverse().map(ch => ch === '2' ? '3' : ch === '3' ? '2' : ch === '4' ? '5' : ch === '5' ? '4' : ch).join('') : row(y);
+    let text = runs(s);
+    if (k === 0 && chain) { const open = KIND[s[0]] !== 'f'; text += nota === 'pt' ? ` (1º pa na ${open ? 8 : 4}ª corr da agulha)` : ` (1st ${nota === 'uk' ? 'tr' : 'dc'} in ${open ? 8 : 4}th ch from hook)`; }
+    const prev = rows[rows.length - 1];
+    if (prev && k > 0 && prev.text === text && !(k === 1 && chain)) prev.b = num; else rows.push({ a: num, b: num, text });
+    num++;
+  }
+  return rows.map(r => ({ label: r.a === r.b ? WR.lab(L, r.a) : `${WR.lab(L, r.a)}-${r.b}`, text: r.text }));
+}
+export function filetText(f, o = {}) {
+  const nota = WORDS[o.nota] ? o.nota : 'pt', used = new Set([...f.c].map(ch => KIND[ch]));
+  const pt = nota === 'pt', dc = nota === 'uk' ? 'tr' : 'dc', sc = nota === 'uk' ? 'dc' : 'sc';
+  const leg = pt
+    ? ['aberto = 2 corr, pule 2, 1 pa', 'cheio = 3 pa', used.has('l') && 'laçada (2 quadrados) = 3 corr, 1 pb, 3 corr, 1 pa', used.has('b') && 'barra (2 quadrados) = 5 corr, 1 pa']
+    : [`open = ch 2, skip 2, 1 ${dc}`, `filled = 3 ${dc}`, used.has('l') && `lacet (2 squares) = ch 3, 1 ${sc}, ch 3, 1 ${dc}`, used.has('b') && `bar (2 squares) = ch 5, 1 ${dc}`];
+  const sym = Array.from({ length: f.h }, (_, y) => f.c.slice(y * f.w, y * f.w + f.w)).every(s => [...s].map(ch => KIND[ch]).join('') === [...s].reverse().map(ch => KIND[ch]).join(''));
+  const lines = [`{${pt ? 'Filé' : 'Filet'}: ${leg.filter(Boolean).join(' · ')}. ${pt ? 'Cada carreira começa com 3 corr (vale o 1º pa) se o 1º quadrado for cheio, ou 5 corr se for aberto.' : `Each row starts with ch 3 (counts as 1st ${dc}) if the 1st square is filled, or ch 5 if it is open.`}${sym ? '' : pt ? ` Leia na ordem em que você trabalha: a 1ª carreira do desenho começa pela ${f.dir === 'l' ? 'esquerda' : 'direita'}.` : ` Read in working order: the 1st row of the chart starts at the ${f.dir === 'l' ? 'left' : 'right'}.`}}`];
+  for (const r of filetRows(f, o)) lines.push(`${r.label}: ${r.text}`);
+  return lines.join('\n');
+}
+
+export function createFilet(api) {
+  const { save, esc, toast, openDlg, go, uid, $, prefs, setPref, recipe, ask, notation, labelWord } = api;
+  const designs = r => r?.filets || [];
+  const find = (rid, fid) => designs(recipe(rid)).find(f => f.id === fid);
+  const sw = () => +prefs().filSw || 0, sh = () => +prefs().filSh || 0;
+  const cm = (n, per) => per ? Math.round(n / per * 100) / 10 : 0;
+  const fmt = n => String(n).replace('.', ',');
+  const sizeHint = f => { const a = cm(f.w, sw()), b = cm(f.h, sh()); return `${f.w} × ${f.h} ${tr('quadrados')}${a && b ? ` · ≈ ${fmt(a)} × ${fmt(b)} cm` : ''}`; };
+
+  async function put(rid, f) {
+    const r = recipe(rid); if (!r) return;
+    const L = designs(r); const i = L.findIndex(x => x.id === f.id);
+    await save('recipes', { ...r, filets: i < 0 ? [...L, f] : L.map(x => x.id === f.id ? f : x) });
+  }
+  // próxima carreira depois do ponto em que a pessoa estava escrevendo
+  function nextNum(text, pos) {
+    let n = 0;
+    for (const l of String(text || '').slice(0, pos).split('\n')) { if (/^\s*#/.test(l)) n = 0; const m = l.match(WR.LABEL); if (m) n = +(m[4] || m[3]); }
+    return n + 1;
+  }
+  const posOf = rid => { const v = sessionStorage.getItem('filpos:' + rid); return v == null ? null : +v; };
+
+  /* ---------- tamanho: grade, amostra e calculadora ---------- */
+  function sizeDlg(rid, f, onOk) {
+    const isNew = !f;
+    openDlg(`<form class="dform fsz"><h2>▦ ${esc(tr(isNew ? 'Novo desenho em filé' : 'Tamanho do desenho'))}</h2>
+      ${isNew ? `<label class="f">${esc(tr('Nome'))}<input name="name" value="${esc(tr('Desenho') + ' ' + (designs(recipe(rid)).length + 1))}"></label>` : ''}
+      <div class="frow2"><label class="f">${esc(tr('Largura (quadrados)'))}<input name="w" type="number" min="2" max="200" inputmode="numeric" value="${f?.w || 31}" required></label>
+        <label class="f">${esc(tr('Altura (carreiras)'))}<input name="h" type="number" min="1" max="300" inputmode="numeric" value="${f?.h || 40}" required></label></div>
+      <fieldset class="fcalc"><legend>📏 ${esc(tr('Amostra e medidas'))}</legend>
+        <div class="frow2"><label class="f">${esc(tr('Quadrados em 10 cm'))}<input name="sw" type="number" step="0.5" min="0" inputmode="decimal" value="${sw() || ''}" placeholder="13"></label>
+          <label class="f">${esc(tr('Carreiras em 10 cm'))}<input name="sh" type="number" step="0.5" min="0" inputmode="decimal" value="${sh() || ''}" placeholder="12"></label></div>
+        <div class="frow2"><label class="f">${esc(tr('Largura que quero (cm)'))}<input name="cw" type="number" step="0.5" min="0" inputmode="decimal"></label>
+          <label class="f">${esc(tr('Altura que quero (cm)'))}<input name="ch" type="number" step="0.5" min="0" inputmode="decimal"></label></div>
+        <p class="hint" id="fcalcout"></p></fieldset>
+      ${isNew ? '' : `<p class="hint">${esc(tr('Aumentar ou diminuir a largura mexe igual nos dois lados; a altura muda em cima.'))}</p>`}
+      <div class="actions end"><button type="button" class="btn ghost" data-close>${esc(tr('Cancelar'))}</button><button class="btn primary">${esc(tr(isNew ? 'Começar a desenhar' : 'Pronto'))}</button></div></form>`,
+    async (fd) => {
+      const w = Math.min(200, Math.max(2, +fd.get('w') || 0)), h = Math.min(300, Math.max(1, +fd.get('h') || 0));
+      const a = +String(fd.get('sw')).replace(',', '.') || 0, b = +String(fd.get('sh')).replace(',', '.') || 0;
+      if (a !== sw()) await setPref('filSw', a); if (b !== sh()) await setPref('filSh', b);
+      await onOk({ w, h, name: String(fd.get('name') || '').trim() });
+    });
+    const F = $('.fsz'), out = $('#fcalcout');
+    const calc = () => {
+      const a = +F.sw.value || 0, b = +F.sh.value || 0, cw = +F.cw.value || 0, ch = +F.ch.value || 0, w = +F.w.value || 0, h = +F.h.value || 0;
+      const bits = [];
+      if (a && w) bits.push(`${tr('Largura')}: ${w} ${tr('quadrados')} ≈ ${fmt(cm(w, a))} cm`);
+      if (b && h) bits.push(`${tr('Altura')}: ${h} ${tr('carreiras')} ≈ ${fmt(cm(h, b))} cm`);
+      const nw = a && cw ? Math.round(cw * a / 10) : 0, nh = b && ch ? Math.round(ch * b / 10) : 0;
+      out.innerHTML = esc(bits.join(' · ')) + (nw || nh ? `<br><button type="button" class="chip small" id="fuse">${esc(tr('Usar'))} ${nw ? `${nw} ${esc(tr('quadrados'))}` : ''}${nw && nh ? ' × ' : ''}${nh ? `${nh} ${esc(tr('carreiras'))}` : ''}</button>` : '') + (!a && !b ? esc(tr('Com a amostra, o app mostra o tamanho em cm e calcula quantos quadrados cabem na medida que você quer.')) : '');
+      const u = $('#fuse'); if (u) u.onclick = () => { if (nw) F.w.value = nw; if (nh) F.h.value = nh; F.cw.value = ''; F.ch.value = ''; calc(); };
+    };
+    F.addEventListener('input', calc); calc();
+  }
+
+  // escolher o desenho (vem do editor da receita)
+  function pick(rid) {
+    const L = designs(recipe(rid));
+    const create = () => sizeDlg(rid, null, async ({ w, h, name }) => {
+      const r = recipe(rid), pos = posOf(rid) ?? (r.text || '').length;
+      const start = nextNum(r.text, pos);
+      const f = { id: uid(), name: name || tr('Desenho'), w, h, c: '0'.repeat(w * h), dir: 'r', start, chain: start === 1, createdAt: Date.now() };
+      await put(rid, f); go(`#file-${rid}-${f.id}`);
+    });
+    if (!L.length) return create();
+    openDlg(`<div class="dform"><h2>▦ ${esc(tr('Desenhos em filé'))}</h2><div class="flist">${L.map(f => `<a class="fitem" href="#file-${rid}-${f.id}" data-close><canvas class="fthumb" data-fid="${f.id}" width="${f.w}" height="${f.h}"></canvas><span><b>${esc(f.name)}</b><small>${esc(sizeHint(f))}</small></span></a>`).join('')}</div>
+      <div class="actions end"><button type="button" class="btn ghost" data-close>${esc(tr('Cancelar'))}</button><button type="button" class="btn primary" id="fnew">+ ${esc(tr('Novo desenho'))}</button></div></div>`);
+    for (const cv of document.querySelectorAll('.fthumb')) thumb(cv, L.find(f => f.id === cv.dataset.fid));
+    $('#fnew').onclick = create;
+  }
+  function thumb(cv, f) {
+    const g = cv.getContext('2d'), col = colors(); g.fillStyle = col.open; g.fillRect(0, 0, f.w, f.h);
+    for (let i = 0; i < f.c.length; i++) { const k = KIND[f.c[i]]; if (k === 'o') continue; g.fillStyle = k === 'f' ? col.fill : col.acc; g.fillRect(i % f.w, Math.floor(i / f.w), 1, 1); }
+  }
+  let colCache = null;
+  function colors() {
+    if (colCache && colCache.t === document.documentElement.className + matchMedia('(prefers-color-scheme: dark)').matches) return colCache;
+    const d = document.createElement('div'); document.body.append(d);
+    const get = v => { d.style.color = `var(${v})`; return getComputedStyle(d).color; };
+    colCache = { t: document.documentElement.className + matchMedia('(prefers-color-scheme: dark)').matches, fill: get('--ink'), open: get('--card'), line: get('--muted'), acc: get('--acc'), soft: get('--line') };
+    d.remove(); return colCache;
+  }
+
+  /* ---------- editor ---------- */
+  const E = { tool: 'f', mirror: false, pan: false, zoom: 0, undo: [], redo: [] };
+  function view(rid, fid) {
+    const r = recipe(rid), f = find(rid, fid);
+    if (!r || !f) return `<section class="band empty"><h2>${esc(tr('Desenho não encontrado'))}</h2><a class="btn" href="#escrever-${rid}">${esc(tr('Voltar'))}</a></section>`;
+    const T = (k, ic, lab) => `<button type="button" class="chip small ftool" data-ft="${k}" aria-pressed="${E.tool === k && !E.pan}">${ic} ${esc(tr(lab))}</button>`;
+    return `<section class="band fil">
+      <div class="fhead"><a class="chip small" href="#escrever-${rid}">‹ ${esc(tr('Receita'))}</a><b translate="no">${esc(f.name)}</b><button type="button" class="chip small icon" data-fa="ren" aria-label="${esc(tr('Renomear'))}">✎</button><button type="button" class="chip small icon" data-fa="del" aria-label="${esc(tr('Apagar desenho'))}">🗑</button></div>
+      <div class="ftools">${T('o', '▢', 'Aberto')}${T('f', '■', 'Cheio')}${T('l', '⋈', 'Laçada')}${T('b', '═', 'Barra')}</div>
+      <div class="ftools"><button type="button" class="chip small" data-fa="mir" aria-pressed="${E.mirror}">⇋ ${esc(tr('Espelho'))}</button><button type="button" class="chip small" data-fa="pan" aria-pressed="${E.pan}">✋ ${esc(tr('Mover'))}</button>
+        <button type="button" class="chip small icon" data-fa="undo" aria-label="${esc(tr('Desfazer'))}">↶</button><button type="button" class="chip small icon" data-fa="redo" aria-label="${esc(tr('Refazer'))}">↷</button>
+        <button type="button" class="chip small icon" data-fa="zo" aria-label="${esc(tr('Diminuir'))}">−</button><button type="button" class="chip small icon" data-fa="zi" aria-label="${esc(tr('Aumentar'))}">+</button>
+        <button type="button" class="chip small" data-fa="size">📐 ${esc(tr('Tamanho'))}</button></div>
+      <div class="fwrap" id="fwrap"><canvas id="fcv"></canvas></div>
+      <p class="hint fsize" id="fsize">${esc(sizeHint(f))}</p>
+      <div class="card fout"><div class="sechead"><h2>📝 ${esc(tr('Receita escrita'))}</h2></div>
+        <div class="fopts"><label>${esc(tr('Primeira carreira'))} <input type="number" min="1" id="fstart" value="${f.start || 1}" inputmode="numeric"></label>
+          <label class="chk"><input type="checkbox" id="fchain"${f.chain !== false ? ' checked' : ''}> ${esc(tr('Com a corrente inicial'))}</label>
+          <label>${esc(tr('A 1ª carreira do desenho começa pela'))} <select id="fdir"><option value="r"${f.dir !== 'l' ? ' selected' : ''}>${esc(tr('direita'))}</option><option value="l"${f.dir === 'l' ? ' selected' : ''}>${esc(tr('esquerda'))}</option></select></label></div>
+        <pre class="ftxt" id="ftxt" translate="no"></pre>
+        <div class="actions"><button type="button" class="btn primary" data-fa="ins">${esc(tr(f.out && (r.text || '').includes(f.out) ? 'Atualizar na receita' : 'Colocar na receita'))}</button><button type="button" class="btn" data-fa="copy">${esc(tr('Copiar'))}</button></div>
+        <p class="hint">${esc(tr('Entra onde você estava escrevendo. Depois de colocar, mudanças no desenho atualizam o mesmo trecho.'))}</p></div>
+    </section>`;
+  }
+
+  function mount(rid, fid) {
+    const cv = $('#fcv'), wrap = $('#fwrap'); if (!cv) return;
+    let f = { ...find(rid, fid) };
+    E.undo = []; E.redo = [];
+    const txtOpts = () => ({ nota: notation(), label: labelWord() });
+    let timer = null;
+    const persist = () => { clearTimeout(timer); timer = setTimeout(() => put(rid, f), 500); };
+    const showText = () => { $('#ftxt').textContent = filetText(f, txtOpts()); $('#fsize').textContent = sizeHint(f); };
+    const LW = 30, BH = 20;
+    let cs = 0;
+    const fit = () => Math.max(10, Math.min(36, Math.floor((wrap.clientWidth - LW - 4) / f.w)));
+    function draw() {
+      if (!E.zoom) cs = fit(); else cs = E.zoom;
+      const W = LW + f.w * cs + 1, H = f.h * cs + BH + 1, dpr = devicePixelRatio || 1;
+      cv.width = W * dpr; cv.height = H * dpr; cv.style.width = W + 'px'; cv.style.height = H + 'px';
+      const g = cv.getContext('2d'), col = colors(); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, W, H);
+      g.fillStyle = col.open; g.fillRect(LW, 0, f.w * cs, f.h * cs);
+      for (let y = 0; y < f.h; y++) for (let x = 0; x < f.w; x++) {
+        const ch = f.c[y * f.w + x], px = LW + x * cs, py = y * cs;
+        if (ch === '1') { g.fillStyle = col.fill; g.fillRect(px, py, cs, cs); }
+        else if (ch === '2' || ch === '4') {
+          g.fillStyle = col.soft; g.fillRect(px, py, cs * 2, cs); g.strokeStyle = col.acc; g.lineWidth = Math.max(1.5, cs / 8); g.beginPath();
+          if (ch === '2') { g.moveTo(px + 2, py + 3); g.lineTo(px + cs, py + cs - 3); g.lineTo(px + 2 * cs - 2, py + 3); }
+          else { g.moveTo(px + 2, py + cs / 2); g.lineTo(px + 2 * cs - 2, py + cs / 2); }
+          g.stroke();
+        }
+      }
+      // linhas da grade (mais fortes a cada 5)
+      g.lineWidth = 1;
+      for (let x = 0; x <= f.w; x++) { g.strokeStyle = (f.w - x) % 5 === 0 ? col.line : col.soft; g.beginPath(); g.moveTo(LW + x * cs + .5, 0); g.lineTo(LW + x * cs + .5, f.h * cs); g.stroke(); }
+      for (let y = 0; y <= f.h; y++) { g.strokeStyle = (f.h - y) % 5 === 0 ? col.line : col.soft; g.beginPath(); g.moveTo(LW, y * cs + .5); g.lineTo(LW + f.w * cs, y * cs + .5); g.stroke(); }
+      // laçada e barra: sem a linha do meio
+      for (let i = 0; i < f.c.length; i++) if (f.c[i] === '2' || f.c[i] === '4') { const x = i % f.w, y = Math.floor(i / f.w); g.fillStyle = col.soft; g.fillRect(LW + (x + 1) * cs - .5, y * cs + 1.5, 1.5, cs - 2); }
+      if (E.mirror) { g.strokeStyle = col.acc; g.setLineDash([4, 4]); g.lineWidth = 2; g.beginPath(); g.moveTo(LW + f.w * cs / 2, 0); g.lineTo(LW + f.w * cs / 2, f.h * cs); g.stroke(); g.setLineDash([]); }
+      // números: carreiras à esquerda (a de baixo é a 1ª do desenho), colunas embaixo
+      const first = (+f.start || 1) + (f.chain !== false ? 1 : 0);
+      g.fillStyle = col.line; g.font = `${Math.min(12, Math.max(9, cs * .6))}px system-ui, sans-serif`; g.textAlign = 'right'; g.textBaseline = 'middle';
+      const every = cs >= 18 ? 1 : 5;
+      for (let k = 0; k < f.h; k++) { if ((k + 1) % every && k) continue; g.fillText(String(first + k), LW - 4, (f.h - 1 - k) * cs + cs / 2); }
+      g.textAlign = 'center'; g.textBaseline = 'top';
+      for (let x = 0; x < f.w; x++) { const n = f.dir === 'l' ? x + 1 : f.w - x; if (n % 5 && n !== 1) continue; g.fillText(String(n), LW + x * cs + cs / 2, f.h * cs + 4); }
+    }
+    const cellAt = e => { const b = cv.getBoundingClientRect(); const x = Math.floor((e.clientX - b.left - LW) / cs), y = Math.floor((e.clientY - b.top) / cs); return x >= 0 && y >= 0 && x < f.w && y < f.h ? [x, y] : null; };
+    const get = (x, y) => f.c[y * f.w + x];
+    let arr = null;
+    const setC = (x, y, v) => {
+      if (x < 0 || x >= f.w) return; const i = y * f.w + x, old = arr[i];
+      if (old === '2' || old === '4') { if (x + 1 < f.w) arr[i + 1] = '0'; }
+      else if (old === '3' || old === '5') { if (x > 0) arr[i - 1] = '0'; }
+      arr[i] = v;
+    };
+    const setPair = (x, y, k) => { if (x + 1 >= f.w) x = f.w - 2; if (x < 0) return; setC(x, y, START[k]); setC(x + 1, y, END[k]); };
+    const apply = (x, y, mode) => {
+      const one = xx => {
+        if (mode === 'o' || mode === 'f') setC(xx, y, mode === 'o' ? '0' : '1');
+        else if (mode === 'clear') { const v = arr[y * f.w + xx]; if (v === '3' || v === '5') setC(xx - 1, y, '0'); setC(xx, y, '0'); }
+        else setPair(xx, y, mode);
+      };
+      one(x);
+      if (E.mirror) {
+        if (mode === 'l' || mode === 'b') { const px = Math.min(x, f.w - 2), mx = f.w - 2 - px; if (Math.abs(mx - px) >= 2) one(mx); }
+        else if (f.w - 1 - x !== x) one(f.w - 1 - x);
+      }
+    };
+    let drag = null;
+    cv.addEventListener('pointerdown', e => {
+      if (E.pan) return;
+      const p = cellAt(e); if (!p) return;
+      e.preventDefault(); cv.setPointerCapture(e.pointerId);
+      const [x, y] = p, cur = KIND[get(x, y)], t = E.tool;
+      const mode = t === 'f' ? (cur === 'f' ? 'o' : 'f') : t === 'o' ? 'o' : (cur === t ? 'clear' : t);
+      const before = f.c; arr = [...f.c];
+      apply(x, y, mode); f.c = arr.join(''); draw();
+      drag = { mode, before, last: `${x},${y}`, lx: x };
+    });
+    cv.addEventListener('pointermove', e => {
+      if (!drag) return; const p = cellAt(e); if (!p) return;
+      const k = `${p[0]},${p[1]}`; if (k === drag.last) return;
+      if ((drag.mode === 'l' || drag.mode === 'b') && p[1] === +drag.last.split(',')[1] && Math.abs(p[0] - drag.lx) < 2) return;
+      drag.last = k; drag.lx = p[0]; arr = [...f.c]; apply(p[0], p[1], drag.mode); f.c = arr.join(''); draw();
+    });
+    const end = () => { if (!drag) return; if (drag.before !== f.c) { E.undo.push(drag.before); if (E.undo.length > 80) E.undo.shift(); E.redo = []; persist(); showText(); } drag = null; };
+    cv.addEventListener('pointerup', end); cv.addEventListener('pointercancel', end);
+    const setPan = () => { cv.style.touchAction = E.pan ? 'auto' : 'none'; };
+    setPan();
+    const sec = $('.fil');
+    const refreshTools = () => { for (const b of sec.querySelectorAll('[data-ft]')) b.setAttribute('aria-pressed', b.dataset.ft === E.tool && !E.pan); sec.querySelector('[data-fa=pan]').setAttribute('aria-pressed', E.pan); sec.querySelector('[data-fa=mir]').setAttribute('aria-pressed', E.mirror); };
+    const resize = (w, h) => {
+      const dx = Math.floor((w - f.w) / 2), dy = h - f.h, out = [];
+      for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const ox = x - dx, oy = y - dy; out.push(ox >= 0 && oy >= 0 && ox < f.w && oy < f.h ? f.c[oy * f.w + ox] : '0'); }
+      // laçada ou barra cortada na borda vira aberto
+      for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const i = y * w + x, v = out[i]; if ((v === '2' || v === '4') && (x === w - 1 || out[i + 1] !== String(+v + 1))) out[i] = '0'; if ((v === '3' || v === '5') && (x === 0 || out[i - 1] !== String(+v - 1))) out[i] = '0'; }
+      E.undo.push({ w: f.w, h: f.h, c: f.c }); E.redo = [];
+      f = { ...f, w, h, c: out.join('') }; put(rid, f); draw(); showText();
+    };
+    const restore = (s, to) => { to.push(typeof s === 'string' ? f.c : { w: f.w, h: f.h, c: f.c }); f = typeof s === 'string' ? { ...f, c: s } : { ...f, ...s }; persist(); draw(); showText(); };
+    sec.addEventListener('click', async e => {
+      const t = e.target.closest('[data-ft]'); if (t) { E.tool = t.dataset.ft; E.pan = false; setPan(); refreshTools(); return; }
+      const b = e.target.closest('[data-fa]'); if (!b) return;
+      const a = b.dataset.fa;
+      if (a === 'mir') { E.mirror = !E.mirror; refreshTools(); draw(); }
+      else if (a === 'pan') { E.pan = !E.pan; setPan(); refreshTools(); }
+      else if (a === 'undo') { const s = E.undo.pop(); if (s != null) restore(s, E.redo); else toast(tr('Nada para desfazer')); }
+      else if (a === 'redo') { const s = E.redo.pop(); if (s != null) restore(s, E.undo); }
+      else if (a === 'zi' || a === 'zo') { E.zoom = Math.max(8, Math.min(48, (cs || fit()) + (a === 'zi' ? 4 : -4))); draw(); }
+      else if (a === 'size') sizeDlg(rid, f, ({ w, h }) => { if (w !== f.w || h !== f.h) resize(w, h); else { draw(); showText(); } });
+      else if (a === 'ren') openDlg(`<form class="dform"><h2>${esc(tr('Renomear'))}</h2><label class="f">${esc(tr('Nome'))}<input name="n" value="${esc(f.name)}" required></label><div class="actions end"><button type="button" class="btn ghost" data-close>${esc(tr('Cancelar'))}</button><button class="btn primary">${esc(tr('Pronto'))}</button></div></form>`,
+        async fd => { f = { ...f, name: String(fd.get('n')).trim() || f.name }; await put(rid, f); sec.querySelector('.fhead b').textContent = f.name; });
+      else if (a === 'del') { if (!await ask(tr('Apagar este desenho? O texto que já está na receita continua lá.'))) return; const r = recipe(rid); await save('recipes', { ...r, filets: designs(r).filter(x => x.id !== f.id) }); go(`#escrever-${rid}`); }
+      else if (a === 'copy') { try { await navigator.clipboard.writeText(filetText(f, txtOpts())); toast(tr('Copiado')); } catch { toast(tr('Não deu para copiar')); } }
+      else if (a === 'ins') {
+        clearTimeout(timer);
+        const r = recipe(rid), out = filetText(f, txtOpts()); let t = r.text || '';
+        if (f.out && t.includes(f.out)) t = t.replace(f.out, out);
+        else {
+          let p = posOf(rid); if (p == null || p > t.length) p = t.length;
+          const le = t.indexOf('\n', p); p = le < 0 ? t.length : le;
+          const pre = t.slice(0, p), post = t.slice(p);
+          t = pre + (pre && !pre.endsWith('\n') ? '\n' : '') + out + (post && !post.startsWith('\n') ? '\n' : '') + post;
+        }
+        f = { ...f, out };
+        const L = designs(r); await save('recipes', { ...r, text: t, filets: L.map(x => x.id === f.id ? f : x) });
+        sessionStorage.removeItem('filpos:' + rid);
+        toast(tr('Carreiras colocadas na receita')); go(`#escrever-${rid}`);
+      }
+    });
+    const opt = () => { f = { ...f, start: Math.max(1, +$('#fstart').value || 1), chain: $('#fchain').checked, dir: $('#fdir').value }; persist(); draw(); showText(); };
+    for (const id of ['#fstart', '#fchain', '#fdir']) $(id).addEventListener('change', opt);
+    addEventListener('resize', () => { if ($('#fcv') === cv && !E.zoom) draw(); });
+    draw(); showText();
+  }
+  return { view, mount, pick };
+}

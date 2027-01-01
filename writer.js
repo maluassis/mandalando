@@ -352,6 +352,7 @@ export function createWriter(api) {
         <button type="button" class="wb lab" data-wact="color" title="Cor do fio" aria-label="Cor do fio">🎨</button>
         <button type="button" class="wb lab" data-wact="mat" title="Materiais" aria-label="Materiais">🧶</button>
         <button type="button" class="wb lab" data-wact="asm" title="Passo de montagem" aria-label="Passo de montagem">🪡</button>
+        <button type="button" class="wb lab" data-wact="filet" title="${esc(tr('Desenho em filé'))}" aria-label="${esc(tr('Desenho em filé'))}">▦</button>
         <button type="button" class="wb lab" data-wact="help" title="Como escrever" aria-label="Como escrever">?</button>
       </div>
       <div class="wrowb wst">${N.st.map(s => b(s)).join('')}${custom().map(s => b(s, 'mine')).join('')}
@@ -507,6 +508,7 @@ export function createWriter(api) {
       if (btn.dataset.ins) { insertStitch(ta, btn.dataset.ins); return ta.focus(); }
       const act = btn.dataset.wact, v = ta.value, a = ta.selectionStart;
       const atStart = !v.slice(0, a) || v[a - 1] === '\n';
+      if (act === 'filet') { try { sessionStorage.setItem('filpos:' + id, String(a)); } catch { /* */ } queue(id, v); flush().then(() => api.openFilet(id)); return; }
       if (act === 'rnd') insert(ta, (atStart ? '' : '\n') + nextLabel(ta));
       if (act === 'open') insert(ta, (atStart ? '' : '\n') + nextLabel(ta).replace(/: $/, '-?: '));
       else if (act === 'part') { const t = (atStart ? '' : '\n') + (v && !/\n\n$/.test(v.slice(0, a)) && v.slice(0, a).trim() ? '\n' : '') + '### '; const nm = tr('Nome da parte'); insert(ta, t + nm + '\n', t.length, t.length + nm.length); }

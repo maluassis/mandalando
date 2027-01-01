@@ -1,5 +1,10 @@
 // Novidades de cada versão, da mais nova para a mais antiga. Ao lançar uma versão, acrescente uma entrada no topo.
 export const NEWS = [
+  { v: '0.58.0', d: '2027-01-01', items: [
+    'Novo: desenho em filé! No editor da receita, toque em ▦, escolha o tamanho e pinte os quadradinhos: aberto, cheio, laçada e barra. O ⇋ Espelho desenha o outro lado sozinho.',
+    'O app escreve as carreiras para você (“C12-18: 3 abertos, 25 cheios, 3 abertos”), junta as carreiras iguais e calcula a corrente inicial. “Colocar na receita” põe o texto onde você estava escrevendo; se mudar o desenho depois, o mesmo trecho é atualizado.',
+    'Em 📐 Tamanho: com a sua amostra, o app mostra o tamanho em cm e diz quantos quadrados cabem na largura que você quer.',
+  ] },
   { v: '0.57.2', d: '2026-12-31', items: [
     'Contadores da carreira: cada um tem um botão ▾ para encolher. Encolhido, ele fica numa linha só, com o número e os botões − e +, e dá para continuar contando. O ▸ abre de novo.',
   ] },

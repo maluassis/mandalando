@@ -9,7 +9,8 @@ import { createStock, ICON_SCAN } from './stock.js';
 import { createMeasures } from './measures.js';
 import { createCatalog } from './catalog.js';
 import { createWriter } from './writer.js';
-const APP_VERSION = '0.57.2';
+import { createFilet } from './filet.js';
+const APP_VERSION = '0.58.0';
 
 /* ---------- utilidades ---------- */
 const $ = (s, r = document) => r.querySelector(s);
@@ -504,6 +505,7 @@ function render() {
   else if ((m = h.match(/^rec-([a-z0-9]+)$/))) { sec = 'receitas'; html = vRecipe(m[1]); }
   else if ((m = h.match(/^ler-([a-z0-9]+)(?:-([a-z0-9]+))?$/))) { sec = 'receitas'; html = vReader(m[1], m[2]); }
   else if ((m = h.match(/^escrever-([a-z0-9]+)$/))) { sec = 'receitas'; html = writer.view(m[1]); }
+  else if ((m = h.match(/^file-([a-z0-9]+)-([a-z0-9]+)$/))) { sec = 'receitas'; html = filet.view(m[1], m[2]); }
   else if ((m = h.match(/^seguir-([a-z0-9]+)(?:-([a-z0-9]+))?$/))) { sec = 'receitas'; html = writer.followView(m[1], m[2]); sec = 'projetos'; }
   else if (h === 'etiquetas') { sec = tagFrom === 'recipes' ? 'receitas' : 'inspiracoes'; html = vTags(); }
   else if (h === 'categorias') { sec = catFrom === 'recipes' ? 'receitas' : 'inspiracoes'; html = vCats(); }
@@ -513,10 +515,11 @@ function render() {
   const last = S.meta.last?.projectId;
   const ct = counterTarget();
   navSec = sec; buildNav(); closeMenu(); $('#homeBtn').hidden = sec === 'inicio';
-  document.body.classList.toggle('wmode', /^(escrever|seguir)-/.test(h));
+  document.body.classList.toggle('wmode', /^(escrever|seguir|file)-/.test(h));
   if (changed) window.scrollTo(0, 0);
   if (rm) mountReader(rm[1], rm[2]);
   if (m && h.startsWith('escrever-')) writer.mount(m[1]);
+  if (m && h.startsWith('file-')) filet.mount(m[1], m[2]);
   if (m && h.startsWith('seguir-')) writer.followMount(m[1], m[2]);
   if ($('.wfollow.wemb')) { const pr = proj(h.match(/^p-([a-z0-9]+)/)?.[1]); if (pr) writer.followMount(pr.recipeId, pr.id); }
   afterRender();
@@ -3164,7 +3167,7 @@ let refreshPending = false;
 function refresh() {
   fixDupParts().catch(() => {});
   // não redesenha no meio de um formulário ou diálogo aberto; espera fechar
-  if (dlg.open || HEDIT || /^(novo|editar-|escrever-|seguir-)/.test(lastHash || '') || $('.wfollow.wemb') || VS.insp.sel || VS.recipes.sel || PSEL || REORD) { refreshPending = true; return; }
+  if (dlg.open || HEDIT || /^(novo|editar-|escrever-|seguir-|file-)/.test(lastHash || '') || $('.wfollow.wemb') || VS.insp.sel || VS.recipes.sel || PSEL || REORD) { refreshPending = true; return; }
   refreshPending = false; render();
 }
 dlg.addEventListener('close', () => { if (refreshPending) setTimeout(refresh, 50); });
@@ -3184,7 +3187,9 @@ Object.assign(ACT, measures.acts);
 const catalog = createCatalog({ pdfReady: f => writer.pdfReady(f), S, save, setMeta, esc, toast, openDlg, ask, render, uid, imgUrl, $, $$, dlg, fmtMin, minutesOf, photosOf, coverOf, fmtDate, shrink, blobToDataUrl, LOCALE,
   priceOf: p => bizPrefs().on ? bizCall('priceText', p) : '', mandala: mandalaSvg, statusName: s => STATUS[s] || '' });
 Object.assign(ACT, catalog.acts);
-const writer = createWriter({ S, save, esc, toast, toastUndo, readerStyle, rulerDim, openDlg, go, render, uid, $, $$, prefs, setPref, setMeta, safeUrl, recipe, ask, shrink, today, proj, counters, readerProject, fmtDate,
+const notationNow = () => ['us', 'uk', 'pt'].includes(prefs().notation) ? prefs().notation : (document.documentElement.lang || 'pt').startsWith('pt') ? 'pt' : 'us';
+const filet = createFilet({ save, esc, toast, openDlg, go, uid, $, prefs, setPref, recipe, ask, notation: notationNow, labelWord: () => notationNow() === 'pt' ? 'C' : 'R' });
+const writer = createWriter({ openFilet: rid => filet.pick(rid), S, save, esc, toast, toastUndo, readerStyle, rulerDim, openDlg, go, render, uid, $, $$, prefs, setPref, setMeta, safeUrl, recipe, ask, shrink, today, proj, counters, readerProject, fmtDate,
   timerBtn, wake: { on: () => !!wakeLock, set: on => setWake(on, true) },
   setRows: async (p, v) => { const c = counters(p); if (v > c.rows && c.autoReset) c.stitches = 0; c.rows = v; if (p.status !== 'andamento' || !p.startDate) await touchProject(p); else await save('projects', p); },
   toImage, isImg,
