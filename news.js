@@ -1,5 +1,8 @@
 // Novidades de cada versão, da mais nova para a mais antiga. Ao lançar uma versão, acrescente uma entrada no topo.
 export const NEWS = [
+  { v: '0.62.3', d: '2027-01-02', items: [
+    'Filé no Trabalhar: os blocos da carreira agora vêm só da linha da carreira (as explicações embaixo dela não entram mais na conta), e correntinhas no meio, como a ponte da cava, separam os blocos.',
+  ] },
   { v: '0.62.2', d: '2027-01-02', items: [
     'Na tela inicial, embaixo da saudação, aparece quando foi a última sincronização (ex.: “✓ Sincronizado há 2 min”). Ela acontece sozinha; tocar no sinal sincroniza na hora.',
   ] },

@@ -115,12 +115,14 @@ export function runsOf(body) {
   let t = body.replace(/\{[^}]*\}/g, ' ').replace(/\[[^\]]*\]/g, ' ').replace(/\(([^)]*[A-Za-zÀ-ú?][^)]*)\)/g, ' ');
   const out = [];
   const re = /(\d+)\s*(?:quadrados?\s+|squares?\s+)?([A-Za-zÀ-ú]+)|(?:quadrados?\s+|squares?\s+)?([A-Za-zÀ-ú]+)\s*\((\d+)\)/g;
-  let m, used = 0;
+  let m, used = 0, end = 0;
   while ((m = re.exec(t))) {
     const w = m[2] || m[3], n = +(m[1] || m[4]), k = kindOf(w);
     if (!k) continue;
     used += m[0].length;
-    if (out.length && out[out.length - 1][0] === k) out[out.length - 1][1] += n; else out.push([k, n]);
+    // correntinhas no meio (ex.: a ponte da cava) separam blocos do mesmo tipo: são partes diferentes da carreira
+    const gap = /\bcorr/i.test(t.slice(end, m.index)); end = m.index + m[0].length;
+    if (out.length && out[out.length - 1][0] === k && !gap) out[out.length - 1][1] += n; else out.push([k, n]);
   }
   return out;
 }

@@ -1062,7 +1062,8 @@ ${o.forPdf ? '' : `<button class="pdf" onclick="print()">${esc(T('Salvar como PD
     api.startTimer(follow.pid).then(() => toast('⏱ ' + tr('Sessão iniciada')));
   };
   const fbSt = (p, el) => { const v = p?.rowBlk?.[fbKey(el)]; return typeof v === 'number' ? { d: v, n: 0 } : { d: v?.d || 0, n: v?.n || 0 }; };
-  const rowRuns = el => { const runs = FL.runsOf([...el.querySelectorAll('.rb > .ln')].map(x => x.textContent).join(' ')); return runs.reduce((s, [, n]) => s + n, 0) >= 3 ? runs : []; };
+  const rowRuns = el => { const runs = FL.runsOf(el.querySelector('.rb > .ln')?.textContent || ''); // só a linha da carreira: as explicações embaixo dela não contam
+    return runs.reduce((s, [, n]) => s + n, 0) >= 3 ? runs : []; };
   function fbFill(p) {
     for (const el of $$('.frow')) {
       el.querySelector(':scope > .wfblk')?.remove();
